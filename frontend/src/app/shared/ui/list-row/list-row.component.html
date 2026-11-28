@@ -1,0 +1,50 @@
+<ng-template #body>
+  @if (icon(); as iconName) {
+    <hw-icon [name]="iconName" />
+  }
+  <span class="texts">
+    <span class="text">{{ text() }}</span>
+    @if (secondary(); as secondaryText) {
+      <span class="secondary">{{ secondaryText }}</span>
+    }
+  </span>
+  @if (value(); as valueText) {
+    <span class="value">{{ valueText }}</span>
+  }
+  @if (badge() !== null) {
+    <span class="badge">{{ badge() }}</span>
+  }
+  @if (dot()) {
+    <span
+      class="dot"
+      [attr.role]="dotLabel() ? 'img' : null"
+      [attr.aria-label]="dotLabel()"
+      [attr.aria-hidden]="dotLabel() ? null : 'true'"
+    ></span>
+  }
+  <ng-content />
+  @if (showChevron()) {
+    <hw-icon name="chevron-right" />
+  }
+</ng-template>
+
+@if (routerLink(); as link) {
+  <a
+    class="row"
+    [routerLink]="link"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </a>
+} @else if (interactive()) {
+  <button
+    type="button"
+    class="row"
+    [disabled]="disabled()"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </button>
+} @else {
+  <div class="row">
+    <ng-container *ngTemplateOutlet="body" />
+  </div>
+}

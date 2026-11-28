@@ -1,0 +1,35 @@
+<div
+  #stack
+  class="host"
+  role="status"
+  aria-live="polite"
+  aria-atomic="false"
+  [class.has-toasts]="toasts().length > 0"
+>
+  @for (toast of toasts(); track toast.id) {
+    <div
+      class="toast"
+      [attr.data-tone]="toast.tone"
+      (pointermove)="pause(toast)"
+      (mouseleave)="resume(toast)"
+      (focusin)="pause(toast)"
+      (focusout)="resume(toast)"
+    >
+      <hw-icon [name]="iconFor(toast.tone)" />
+      <span class="message">{{ toast.message }}</span>
+      @if (toast.action; as action) {
+        <hw-button
+          variant="text"
+          (click)="runAction(toast)"
+        >
+          {{ action.label }}
+        </hw-button>
+      }
+      <hw-icon-button
+        icon="close"
+        [label]="strings.dismiss"
+        (click)="dismiss(toast)"
+      />
+    </div>
+  }
+</div>

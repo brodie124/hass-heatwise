@@ -1,0 +1,17 @@
+<input
+  #picker
+  class="picker"
+  type="file"
+  tabindex="-1"
+  aria-hidden="true"
+  [attr.accept]="accept() === '' ? null : accept()"
+  (change)="changed()"
+/>
+<hw-button
+  [variant]="variant()"
+  [icon]="icon()"
+  [disabled]="disabled()"
+  (click)="open()"
+>
+  <ng-content />
+</hw-button>

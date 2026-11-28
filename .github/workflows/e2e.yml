@@ -1,0 +1,89 @@
+# Browser e2e suite (e2e/README.md): Playwright against a disposable Home Assistant 2026.11.2 container.
+#
+# NOTE: this definition has NOT been executed (the harness was built on a machine without GitHub Actions);
+# every step mirrors a command that was run locally (npm run env:up / test:matrix / env:down). First CI run
+# may need small adjustments (runner image pull time, timeouts). One job per Playwright project: a project takes
+# 15-50 minutes (e2e/README.md, Running everything); the visual baselines (tests/visual) run inside each project job
+# in the Playwright container, which is the only place they are compared.
+name: E2E
+
+on:
+  pull_request:
+    paths:
+      - "e2e/**"
+      - "dev/e2e/**"
+      - "frontend/**"
+      - "custom_components/**"
+      - "scripts/build-ui.mjs"
+      - ".github/workflows/e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-light, desktop-dark, m360-light, m360-dark, m390-light, m390-dark, m412-light, m412-dark, text200]
+    env:
+      # Same defaults as local runs; override per job to run several instances side by side.
+      HW_E2E_NAME: heatwise-e2e-ha
+      HW_E2E_PORT: "8124"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      # HA only serves /heatwise/ when www/ exists at startup, so the UI is built first.
+      - name: Build the UI into the integration
+        run: |
+          npm ci
+          npm run build
+          node ../scripts/build-ui.mjs
+        working-directory: frontend
+
+      - name: Install e2e dependencies
+        run: npm ci
+        working-directory: e2e
+
+      # Onboarding, users, areas, Heatwise entry, snapshot. Pulls the HA image on first use.
+      - name: Start and bootstrap the disposable Home Assistant
+        run: npm run env:up -- --skip-build
+        working-directory: e2e
+
+      # Container mode: the official Playwright image matching the pinned @playwright/test version.
+      # Folder by folder with an env:reset before each (boost-expiry needs a fresh Home Assistant); tests/ha runs in desktop-light + m360-light only.
+      - name: Run the suite (container)
+        run: npm run test:matrix -- --reset --projects ${{ matrix.project }}
+        working-directory: e2e
+
+      - name: Upload the HTML report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+      # Always remove containers, network and volumes, also after a failed run.
+      - name: Tear down
+        if: ${{ always() }}
+        run: npm run env:down
+        working-directory: e2e

@@ -1,0 +1,19 @@
+<label class="checkbox">
+  <input
+    class="input"
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel()"
+    (change)="handleChange($event)"
+  />
+  <span
+    class="box"
+    aria-hidden="true"
+  >
+    @if (checked()) {
+      <hw-icon name="check" />
+    }
+  </span>
+  <span class="text"><ng-content /></span>
+</label>

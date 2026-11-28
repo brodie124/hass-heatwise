@@ -1,0 +1,37 @@
+<ng-template #body>
+  <ng-content />
+</ng-template>
+
+@if (routerLink(); as link) {
+  <a
+    class="tile"
+    [class.dimmed]="dimmed()"
+    [attr.data-tone]="tone()"
+    [attr.aria-busy]="busy() ? 'true' : null"
+    [attr.aria-label]="ariaLabel()"
+    [routerLink]="link"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </a>
+} @else if (interactive()) {
+  <button
+    type="button"
+    class="tile"
+    [class.dimmed]="dimmed()"
+    [attr.data-tone]="tone()"
+    [attr.aria-busy]="busy() ? 'true' : null"
+    [attr.aria-label]="ariaLabel()"
+    [disabled]="disabled()"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </button>
+} @else {
+  <div
+    class="tile"
+    [class.dimmed]="dimmed()"
+    [attr.data-tone]="tone()"
+    [attr.aria-busy]="busy() ? 'true' : null"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </div>
+}

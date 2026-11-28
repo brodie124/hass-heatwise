@@ -1,0 +1,196 @@
+<hw-page-header
+  [heading]="s.title"
+  [backUrl]="paths.settings"
+/>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="screen"
+      role="status"
+      [attr.aria-label]="s.loading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.loadFailedTitle"
+      [message]="s.loadFailedMessage"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @default {
+    <div class="screen">
+      @if (!isAdmin()) {
+        <hw-banner
+          severity="info"
+          icon="lock"
+        >
+          {{ s.readOnlyHint }}
+        </hw-banner>
+      }
+
+      <div class="toolbar">
+        <hw-button
+          class="add-room"
+          variant="primary"
+          icon="plus"
+          [disabled]="!canAct()"
+          (click)="addRoom()"
+        >
+          {{ s.addRoom }}
+        </hw-button>
+        <hw-button
+          class="import-areas"
+          variant="secondary"
+          [disabled]="!canAct()"
+          (click)="importFromAreasAsync()"
+        >
+          {{ s.importFromAreas }}
+        </hw-button>
+      </div>
+
+      @if (suggestions().length > 0) {
+        <section
+          class="section prompts"
+          aria-labelledby="hw-prompts-heading"
+        >
+          <h2
+            id="hw-prompts-heading"
+            class="section-title"
+          >
+            {{ s.suggestionsTitle(suggestions().length) }}
+          </h2>
+          @for (suggestion of suggestions(); track suggestion.id) {
+            <hw-suggestion-card
+              [suggestion]="suggestion"
+              [targetRoomName]="targetRoomName(suggestion)"
+              [disabled]="!canAct()"
+              [busy]="busyId() === suggestion.id"
+              (addToTarget)="addToTargetAsync(suggestion)"
+              (chooseRoom)="chooseRoomAsync(suggestion)"
+              (createRoom)="createRoomAsync(suggestion)"
+              (ignore)="ignoreAsync(suggestion)"
+            />
+          }
+        </section>
+      }
+
+      <section
+        class="section"
+        aria-labelledby="hw-active-heading"
+      >
+        <h2
+          id="hw-active-heading"
+          class="section-title"
+        >
+          {{ s.activeRooms }}
+        </h2>
+        @if (active().length === 0) {
+          <p class="empty">{{ s.noActiveRooms }}</p>
+        } @else {
+          <p class="hint">{{ s.reorderHint }}</p>
+          <ul
+            class="rooms"
+            cdkDropList
+            cdkDropListLockAxis="y"
+            [cdkDropListDisabled]="!canAct() || reordering()"
+            (cdkDropListDropped)="onDrop($event)"
+          >
+            @for (room of active(); track room.id; let index = $index; let first = $first; let last = $last) {
+              <li
+                class="room"
+                cdkDrag
+                [cdkDragDisabled]="!canAct() || reordering()"
+              >
+                <span
+                  class="handle"
+                  cdkDragHandle
+                  [attr.aria-label]="s.dragHandle(room.name)"
+                  role="img"
+                >
+                  <hw-icon name="drag-handle" />
+                </span>
+                <hw-list-row
+                  class="room-link"
+                  [text]="rowText(room)"
+                  [secondary]="rowSecondary(room)"
+                  [routerLink]="paths.manageRoom(room.id)"
+                  [icon]="hasUnavailableZone(room) ? 'warning' : null"
+                  [attr.aria-label]="s.rowOpen(room.name)"
+                />
+                <hw-icon-button
+                  class="move-up"
+                  icon="arrow-up"
+                  [label]="s.moveUp(room.name)"
+                  [disabled]="!canAct() || reordering() || first"
+                  (click)="moveUp(index)"
+                />
+                <hw-icon-button
+                  class="move-down"
+                  icon="arrow-down"
+                  [label]="s.moveDown(room.name)"
+                  [disabled]="!canAct() || reordering() || last"
+                  (click)="moveDown(index)"
+                />
+              </li>
+            }
+          </ul>
+        }
+        <p
+          class="hw-visually-hidden"
+          aria-live="polite"
+          role="status"
+        >
+          {{ announcement() }}
+        </p>
+      </section>
+
+      @if (archived().length > 0) {
+        <section
+          class="section"
+          aria-labelledby="hw-archived-heading"
+        >
+          <h2
+            id="hw-archived-heading"
+            class="section-title"
+          >
+            {{ s.archivedRooms }}
+          </h2>
+          <ul class="rooms">
+            @for (room of archived(); track room.id) {
+              <li class="room archived">
+                <hw-list-row
+                  class="room-link"
+                  [text]="room.name"
+                  [secondary]="archivedSecondary(room)"
+                  [routerLink]="paths.manageRoom(room.id)"
+                />
+                <hw-button
+                  class="restore"
+                  variant="secondary"
+                  [ariaLabel]="s.restoreLabel(room.name)"
+                  [disabled]="!canAct() || busyId() !== null"
+                  [loading]="busyId() === room.id"
+                  (click)="restoreAsync(room)"
+                >
+                  {{ s.restore }}
+                </hw-button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+}

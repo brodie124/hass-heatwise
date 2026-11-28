@@ -1,0 +1,29 @@
+<div
+  class="group"
+  role="radiogroup"
+  [attr.aria-label]="label()"
+  [attr.aria-labelledby]="labelledBy()"
+>
+  @for (option of options(); track $index; let i = $index) {
+    <button
+      #segment
+      type="button"
+      role="radio"
+      class="segment"
+      [class.selected]="option.value === value()"
+      [attr.aria-checked]="option.value === value()"
+      [attr.tabindex]="i === tabbableIndex() ? 0 : -1"
+      [disabled]="option.disabled"
+      [attr.aria-disabled]="isDisabled() ? 'true' : null"
+      (click)="select(option)"
+      (keydown)="handleKeydown($event, i)"
+    >
+      @if (option.value === value()) {
+        <hw-icon name="check" />
+      } @else if (option.icon; as iconName) {
+        <hw-icon [name]="iconName" />
+      }
+      <span>{{ option.label }}</span>
+    </button>
+  }
+</div>

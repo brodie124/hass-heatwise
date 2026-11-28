@@ -1,0 +1,13 @@
+:host {
+  display: inline-block;
+  position: relative;
+}
+
+// The native file input stays out of the way: the kit button opens it.
+.picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

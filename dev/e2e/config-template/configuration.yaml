@@ -1,0 +1,216 @@
+# Home Assistant config template for the Heatwise browser e2e suite (e2e/README.md).
+# Modelled on dev/config/configuration.yaml. Simulated thermostats only: no Tado hardware.
+#
+#   - the "room temperature" of a thermostat is an input_number the tests move,
+#   - the "boiler valve" is an input_boolean the thermostat switches,
+#   - `npm run env:up` assigns entities to areas (see e2e/lib/sim-data.ts):
+#       Lounge   : Lounge left + Lounge right thermostats (multi-zone room), lounge sensors
+#       Study    : Study thermostat, study sensor
+#       Bathroom : Bathroom thermostat; bootstrap sets its zone profile to tado_homekit
+#       (none)   : Garage + Workshop thermostats -> "new thermostat" suggestions
+#   - no `target_temp:` on the thermostats on purpose: a configured value would override the restored
+#     state on every HA start (generic_thermostat), unlike a real device that keeps its setpoint. env:up
+#     sets the seed targets (lib/sim-data.ts SEED.targets) through climate.set_temperature instead.
+homeassistant:
+  name: Heatwise e2e
+  latitude: 51.5
+  longitude: -0.12
+  elevation: 10
+  unit_system: metric
+  time_zone: Europe/London
+  country: GB
+  currency: GBP
+  language: en
+
+default_config:
+
+logger:
+  default: warning
+  logs:
+    custom_components.heatwise: debug
+
+input_number:
+  lounge_left_temp:
+    name: Lounge left temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 19.5
+    unit_of_measurement: "°C"
+    mode: box
+  lounge_right_temp:
+    name: Lounge right temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 19
+    unit_of_measurement: "°C"
+    mode: box
+  study_temp:
+    name: Study temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 18
+    unit_of_measurement: "°C"
+    mode: box
+  bathroom_temp:
+    name: Bathroom temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 17
+    unit_of_measurement: "°C"
+    mode: box
+  garage_temp:
+    name: Garage temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 12
+    unit_of_measurement: "°C"
+    mode: box
+  workshop_temp:
+    name: Workshop temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 13
+    unit_of_measurement: "°C"
+    mode: box
+  lounge_humidity:
+    name: Lounge humidity
+    min: 0
+    max: 100
+    step: 1
+    initial: 45
+    unit_of_measurement: "%"
+    mode: box
+
+input_boolean:
+  lounge_left_valve:
+    name: Lounge left valve
+  lounge_right_valve:
+    name: Lounge right valve
+  study_valve:
+    name: Study valve
+  bathroom_valve:
+    name: Bathroom valve
+  garage_valve:
+    name: Garage valve
+  workshop_valve:
+    name: Workshop valve
+  lounge_window_open:
+    name: Lounge window open
+
+template:
+  - sensor:
+      - name: Lounge left sensor
+        unique_id: e2e_lounge_left_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.lounge_left_temp') }}"
+      - name: Lounge right sensor
+        unique_id: e2e_lounge_right_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.lounge_right_temp') }}"
+      - name: Study sensor
+        unique_id: e2e_study_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.study_temp') }}"
+      - name: Bathroom sensor
+        unique_id: e2e_bathroom_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.bathroom_temp') }}"
+      - name: Garage sensor
+        unique_id: e2e_garage_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.garage_temp') }}"
+      - name: Workshop sensor
+        unique_id: e2e_workshop_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.workshop_temp') }}"
+      - name: Lounge humidity sensor
+        unique_id: e2e_lounge_humidity_sensor
+        unit_of_measurement: "%"
+        device_class: humidity
+        state_class: measurement
+        state: "{{ states('input_number.lounge_humidity') }}"
+  - binary_sensor:
+      - name: Lounge window
+        unique_id: e2e_lounge_window
+        device_class: window
+        state: "{{ is_state('input_boolean.lounge_window_open', 'on') }}"
+
+climate:
+  - platform: generic_thermostat
+    name: Lounge left thermostat
+    unique_id: e2e_lounge_left_thermostat
+    heater: input_boolean.lounge_left_valve
+    target_sensor: sensor.lounge_left_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Lounge right thermostat
+    unique_id: e2e_lounge_right_thermostat
+    heater: input_boolean.lounge_right_valve
+    target_sensor: sensor.lounge_right_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Study thermostat
+    unique_id: e2e_study_thermostat
+    heater: input_boolean.study_valve
+    target_sensor: sensor.study_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Bathroom thermostat
+    unique_id: e2e_bathroom_thermostat
+    heater: input_boolean.bathroom_valve
+    target_sensor: sensor.bathroom_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Garage thermostat
+    unique_id: e2e_garage_thermostat
+    heater: input_boolean.garage_valve
+    target_sensor: sensor.garage_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Workshop thermostat
+    unique_id: e2e_workshop_thermostat
+    heater: input_boolean.workshop_valve
+    target_sensor: sensor.workshop_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat

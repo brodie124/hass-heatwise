@@ -1,0 +1,51 @@
+# Disposable Home Assistant for the Heatwise browser e2e suite (e2e/README.md).
+# Never run this file by hand: `npm run env:up` (in e2e/) sets every variable below and picks the
+# compose project name from HW_E2E_NAME, so several instances can run side by side.
+# It never touches `heatwise-dev-ha`, port 8123 or `dev/config/`.
+services:
+  ha:
+    image: ghcr.io/home-assistant/home-assistant:2026.11.2
+    # Same as the compose project name: tests restart/stop/start the container by this name.
+    container_name: ${HW_E2E_NAME:?set by e2e scripts}
+    ports:
+      # Loopback only: the suite is the only client.
+      - "127.0.0.1:${HW_E2E_PORT:?set by e2e scripts}:8123"
+    environment:
+      TZ: Europe/London
+    volumes:
+      # Runtime config incl. a COPY of custom_components/heatwise with the built UI in www/.
+      - ${HW_E2E_RUNTIME:?set by e2e scripts}/config:/config
+    labels:
+      heatwise.e2e: "true"
+
+  # Playwright runner (default test mode). Started on demand with `docker compose run`, never by
+  # `up`. Joins the HA network, so it reaches HA by service name; runner/forward.mjs publishes it
+  # on localhost:<HW_E2E_PORT> inside the runner so the app origin is identical to native runs.
+  runner:
+    profiles: ["runner"]
+    image: mcr.microsoft.com/playwright:v${HW_E2E_PW_VERSION:?set by e2e scripts}-noble
+    working_dir: /repo/e2e
+    ipc: host
+    init: true
+    depends_on:
+      - ha
+    entrypoint: ["sh", "/repo/e2e/runner/entrypoint.sh"]
+    environment:
+      HW_E2E_IN_DOCKER: "1"
+      PW_IN_DOCKER: "1"
+      HW_E2E_NAME: ${HW_E2E_NAME}
+      HW_E2E_PORT: ${HW_E2E_PORT}
+      HW_E2E_HA_TARGET: ha:8123
+      CI: ${CI:-}
+      # evidence/<set>/ (npm run evidence / evidence:after)
+      HW_EVIDENCE_SET: ${HW_EVIDENCE_SET:-before}
+    volumes:
+      # The whole repo: tests, the shared runtime folder (www/ edits, snapshots) and results.
+      - ${HW_E2E_REPO:?set by e2e scripts}:/repo
+      # Hides the host's (Windows) node_modules; removed with the project by env:down.
+      - e2e_node_modules:/repo/e2e/node_modules
+      # Container control: tests stop/start/restart the HA container through the Docker Engine API.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  e2e_node_modules:

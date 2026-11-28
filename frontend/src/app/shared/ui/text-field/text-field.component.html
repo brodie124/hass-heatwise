@@ -1,0 +1,34 @@
+<hw-form-field
+  [label]="label()"
+  [hint]="hint()"
+  [required]="required()"
+  [control]="control()"
+  [errors]="errors()"
+  [serverError]="serverError()"
+>
+  <div class="control">
+    @if (prefix(); as prefixText) {
+      <span class="affix">{{ prefixText }}</span>
+    }
+    <input
+      hwFormControl
+      class="input"
+      [attr.type]="kind()"
+      [value]="value() ?? ''"
+      [attr.placeholder]="placeholder() || null"
+      [attr.inputmode]="effectiveInputMode()"
+      [attr.min]="min()"
+      [attr.max]="max()"
+      [attr.step]="step()"
+      [attr.maxlength]="maxLength()"
+      [attr.autocomplete]="autocomplete()"
+      [disabled]="isDisabled()"
+      [readOnly]="readonly()"
+      (input)="handleInput($event)"
+      (blur)="handleBlur()"
+    />
+    @if (suffix(); as suffixText) {
+      <span class="affix">{{ suffixText }}</span>
+    }
+  </div>
+</hw-form-field>

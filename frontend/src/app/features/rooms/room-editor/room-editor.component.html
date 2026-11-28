@@ -1,0 +1,256 @@
+<hw-page-header
+  [heading]="heading()"
+  [backUrl]="backUrl"
+>
+  @if (loadState() === 'ready' && isAdmin() && !isArchived()) {
+    <hw-button
+      class="save"
+      variant="primary"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (click)="saveAsync()"
+    >
+      {{ s.save }}
+    </hw-button>
+  }
+</hw-page-header>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="screen"
+      role="status"
+      [attr.aria-label]="s.loading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('missing') {
+    <hw-empty-state
+      icon="home"
+      [heading]="s.roomMissingTitle"
+      [message]="s.roomMissingMessage"
+    />
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.loadFailedTitle"
+      [message]="s.loadFailedMessage"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @case ('ready') {
+    @if (isArchived()) {
+      <div class="screen archived">
+        <hw-banner
+          severity="info"
+          icon="info"
+        >
+          {{ archivedSummary() }}
+        </hw-banner>
+        <h2 class="room-name">{{ room()?.name }}</h2>
+        <ul class="archived-zones">
+          @for (zone of room()?.zones ?? []; track zone.entity_id) {
+            <li>{{ zoneName(zone.entity_id) }}</li>
+          }
+        </ul>
+        <div class="footer">
+          <hw-button
+            class="restore"
+            variant="primary"
+            icon="resume"
+            [disabled]="!canAct()"
+            [loading]="busy()"
+            (click)="restoreAsync()"
+          >
+            {{ s.restore }}
+          </hw-button>
+        </div>
+      </div>
+    } @else {
+      <form
+        class="screen"
+        novalidate
+        [formGroup]="form"
+        (ngSubmit)="saveAsync()"
+      >
+        @if (!isAdmin()) {
+          <hw-banner
+            severity="info"
+            icon="lock"
+          >
+            {{ s.readOnlyHint }}
+          </hw-banner>
+        }
+        @if (formError(); as message) {
+          <hw-banner
+            severity="error"
+            live="assertive"
+          >
+            {{ message }}
+          </hw-banner>
+        }
+
+        <hw-text-field
+          class="name"
+          formControlName="name"
+          [label]="s.nameLabel"
+          [required]="true"
+          [maxLength]="maxNameLength"
+          [disabled]="!canAct()"
+          [errors]="nameErrors"
+          [serverError]="nameError()"
+        />
+
+        <hw-select
+          class="area"
+          formControlName="areaId"
+          [label]="s.areaLabel"
+          [hint]="s.areaHint"
+          [options]="areaOptions()"
+        />
+
+        @if (!isCreate()) {
+          <div class="enabled">
+            <div class="toggle-row">
+              <span class="toggle-label">{{ s.enabledLabel }}</span>
+              <hw-toggle
+                class="row-control"
+                formControlName="enabled"
+                [ariaLabel]="s.enabledLabel"
+              />
+            </div>
+            <p class="hint">{{ s.enabledHint }}</p>
+          </div>
+        }
+
+        <hw-form-field
+          class="zones"
+          [label]="s.zonesLabel"
+          [hint]="s.zonesHint"
+          [required]="true"
+          [serverError]="zonesError()"
+        >
+          <div
+            class="zone-groups"
+            role="group"
+            [attr.aria-label]="s.zonesLabel"
+          >
+            @if (zoneGroups().length === 0) {
+              <p class="hint">{{ s.zonesNone }}</p>
+            }
+            @for (group of zoneGroups(); track group.areaName) {
+              <div class="zone-group">
+                <h2 class="group-title">{{ group.areaName ?? s.zonesNoArea }}</h2>
+                <ul class="zone-list">
+                  @for (zone of group.zones; track zone.entityId) {
+                    <li class="zone">
+                      <hw-checkbox
+                        [checked]="isSelected(zone)"
+                        [disabled]="zoneDisabled(zone)"
+                        (checkedChange)="toggleZone(zone, $event)"
+                      >
+                        <span class="zone-name">{{ zone.name }}</span>
+                        @if (zone.deviceName && zone.deviceName !== zone.name) {
+                          <span class="zone-detail">{{ zone.deviceName }}</span>
+                        }
+                        @if (zoneBlockedBy(zone); as blockedBy) {
+                          <span class="zone-detail">{{ blockedBy }}</span>
+                        }
+                      </hw-checkbox>
+                      @if (isSelected(zone)) {
+                        <hw-select
+                          class="zone-profile"
+                          [label]="s.zoneProfileLabel(zone.name)"
+                          [options]="profileOptions"
+                          [value]="profileOf(zone)"
+                          [disabled]="!canAct()"
+                          (valueChange)="setProfile(zone, $event)"
+                        />
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        </hw-form-field>
+
+        @if (showWriteMode()) {
+          <div class="write-mode">
+            <hw-select
+              formControlName="writeMode"
+              [label]="s.writeModeLabel"
+              [hint]="s.writeModeHint"
+              [options]="writeModeOptions"
+            />
+            @if (primaryMode()) {
+              <hw-select
+                class="primary-zone"
+                formControlName="primaryZone"
+                [label]="s.primaryZoneLabel"
+                [options]="primaryOptions()"
+                [serverError]="primaryError()"
+              />
+            }
+          </div>
+        }
+
+        <section
+          class="sensors"
+          aria-labelledby="hw-sensors-heading"
+        >
+          <h2
+            id="hw-sensors-heading"
+            class="section-title"
+          >
+            {{ s.sensorsTitle }}
+          </h2>
+          <hw-select
+            class="temperature-sensor"
+            formControlName="temperatureSensor"
+            [label]="s.temperatureSensorLabel"
+            [hint]="s.temperatureSensorHint"
+            [options]="temperatureOptions()"
+          />
+          <hw-select
+            class="humidity-sensor"
+            formControlName="humiditySensor"
+            [label]="s.humiditySensorLabel"
+            [options]="humidityOptions()"
+          />
+        </section>
+
+        @if (!isCreate() && isAdmin()) {
+          <div class="footer">
+            <hw-button
+              class="split"
+              variant="secondary"
+              [disabled]="!canSplit()"
+              (click)="openSplit()"
+            >
+              {{ s.splitRoom }}
+            </hw-button>
+            <hw-button
+              class="delete"
+              variant="danger"
+              icon="trash"
+              [disabled]="!canAct()"
+              (click)="deleteAsync()"
+            >
+              {{ s.deleteRoom }}
+            </hw-button>
+          </div>
+        }
+      </form>
+    }
+  }
+}

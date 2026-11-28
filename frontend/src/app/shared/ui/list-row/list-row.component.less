@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+
+// The row wraps instead of squeezing its text (IR-25): when icon, text, value, badge and chevron do not fit one line (200 % text
+// on a 360 px phone) the trailing parts drop to a second line. Not a container query: inline-size containment would make a
+// row that is sized by its content (a grid item with justify-items: start) collapse to nothing.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-3);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-2) var(--hw-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--hw-text);
+  text-align: start;
+  text-decoration: none;
+}
+
+a.row:hover,
+button.row:hover {
+  background: var(--hw-surface-2);
+}
+
+button.row:disabled {
+  opacity: 0.55;
+}
+
+.texts {
+  display: flex;
+  flex: 1 1 5rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+.secondary,
+.value {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+// Trailing value: never wider than a third of the row, wraps instead of pushing the text out (IR-25).
+.value {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.row > hw-icon,
+.badge,
+.dot {
+  flex: none;
+}
+
+.badge {
+  min-width: 1.5rem;
+  padding: 0 var(--hw-space-2);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-alert-soft);
+  border: 1px solid var(--hw-alert);
+  font-size: var(--hw-font-size-sm);
+  text-align: center;
+}
+
+.dot {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--hw-alert);
+}

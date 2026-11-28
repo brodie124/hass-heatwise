@@ -1,0 +1,119 @@
+# Release workflow (docs/11 § Integration release steps, OQ-024 zip_release).
+# DEFINED ONLY: it runs when a version tag is pushed. Tags are exactly X.Y.Z (the manifest.json
+# version); X.Y.Z-<suffix> tags are published as GitHub pre-releases (11 step 7).
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build, test and publish heatwise.zip
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release and attach the ZIP
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the api_version check compares with the previous tag
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+
+      # 11 step 2: tag = manifest.json = UI build version = CHANGELOG entry.
+      - name: Check versions against the tag
+        run: node scripts/check-versions.mjs --tag "${GITHUB_REF_NAME}"
+
+      # 11 step 3: production UI build, embedded into the bundle and the service-worker cache name.
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+      - name: Lint and test the UI
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm test
+      - name: Build the UI (production)
+        working-directory: frontend
+        run: npm run build
+      - name: Assemble the UI into custom_components/heatwise/www
+        run: node scripts/build-ui.mjs --enforce-budget
+      - name: Script tests
+        run: node --test scripts/test/
+
+      # 11 step 4: full test suite against the built tree, including migration fixtures.
+      - name: Install Python test requirements
+        run: pip install -r requirements_test.txt
+      - name: Python lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Python tests
+        run: pytest
+
+      # 11 CI validation: api_version / min_client_api_version changes need a changelog entry
+      # under "Compatibility". Looks for changes to constants of those names in const.py since
+      # the previous release tag.
+      - name: Check the api_version changelog rule
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match '[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          if [ -z "$previous" ]; then
+            echo "No previous release tag: first release, nothing to compare."
+            exit 0
+          fi
+          if git diff "$previous" "${GITHUB_REF_NAME}" -- custom_components/heatwise/const.py \
+            | grep -qiE '^[+-][[:space:]]*(MIN_CLIENT_API_VERSION|API_VERSION)[[:space:]]*(:[^=]*)?='; then
+            echo "api_version or min_client_api_version changed since ${previous}."
+            if ! awk -v v="${GITHUB_REF_NAME}" '
+                index($0, "## [" v "]") == 1 { inentry = 1; next }
+                inentry && /^## \[/ { exit }
+                inentry && /^### Compatibility/ { incompat = 1; next }
+                inentry && incompat && /^### / { incompat = 0 }
+                inentry && incompat && /api_version/ { found = 1 }
+                END { exit found ? 0 : 1 }
+              ' CHANGELOG.md; then
+              echo "::error::CHANGELOG.md entry ${GITHUB_REF_NAME} needs a 'Compatibility' section that mentions api_version."
+              exit 1
+            fi
+          fi
+
+      # 11 step 5: ZIP of the integration folder contents, built UI included (hacs.json filename).
+      - name: Create heatwise.zip
+        run: |
+          test -f custom_components/heatwise/www/index.html
+          test -f custom_components/heatwise/www/sw.js
+          (cd custom_components/heatwise && zip -r -X ../../heatwise.zip . -x '*/__pycache__/*' '__pycache__/*' '*.pyc')
+          unzip -l heatwise.zip | grep -q ' www/index.html$'
+          unzip -l heatwise.zip | grep -q ' manifest.json$'
+          ls -l heatwise.zip
+
+      - name: Extract the changelog entry for the release notes
+        run: |
+          awk -v v="${GITHUB_REF_NAME}" '
+            index($0, "## [" v "]") == 1 { inentry = 1; next }
+            inentry && /^## \[/ { exit }
+            inentry { print }
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+
+      - name: Publish the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: heatwise.zip
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}

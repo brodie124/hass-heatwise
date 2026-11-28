@@ -1,0 +1,223 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Heatwise",
+        "description": "Heatwise schedules and controls your heating zones (thermostats already in Home Assistant) and replaces the Tado app for daily use.\n\nSetup prerequisite: Heatwise expects one Home Assistant area per heating room. Put levels such as Upstairs and Downstairs in Home Assistant floors, not areas, and assign every thermostat to its room's area.\n\nWith Tado thermostats, also work through the [Tado app settings checklist]({tado_checklist_url}) before you let Heatwise control a room.\n\nAfter setup, open Heatwise from the sidebar to add rooms, edit schedules and change settings. Select Submit to continue."
+      },
+      "import_areas": {
+        "title": "Create rooms from your areas",
+        "description": "Heatwise found thermostats in these Home Assistant areas and suggests one room per area. Every room gets its thermostats, the temperature, humidity and window sensors of the area, and the default schedule.\n\nIf an area covers several rooms, deselect it and create those rooms in the Heatwise app. One area per heating room; levels belong in Home Assistant floors.{no_area_note}",
+        "data": {
+          "import_area_ids": "Rooms to create"
+        },
+        "data_description": {
+          "import_area_ids": "Deselect an area to skip it. You can add every room later in the Heatwise app."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Heatwise is already set up. Only a single instance is allowed."
+    }
+  },
+  "entity": {
+    "climate": {
+      "room": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "none": "None",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "target": {
+        "name": "Target temperature"
+      },
+      "heating_demand": {
+        "name": "Heating demand"
+      },
+      "humidity": {
+        "name": "Humidity"
+      }
+    },
+    "binary_sensor": {
+      "override": {
+        "name": "Override active"
+      },
+      "heating": {
+        "name": "Heating"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "home": "Home",
+          "off": "Off"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "store_migration_failed": {
+      "message": "Heatwise could not migrate or validate its stored data ({error}). Nothing was overwritten. Restore .storage/heatwise from an Home Assistant backup."
+    },
+    "store_version_unsupported": {
+      "message": "Heatwise data was written by a newer version (data version {found_version}, this release supports {supported_version}). Nothing was overwritten. Reinstall the newer release or restore the pre-update backup."
+    }
+  },
+  "issues": {
+    "store_migration_failed": {
+      "title": "Heatwise could not migrate its data",
+      "description": "Heatwise stopped because migrating or validating its stored data failed: {error}.\n\nThe data file was not changed. If a major update was attempted, a copy of the unmigrated data is kept as .storage/heatwise.pre_migration (copy: {pre_migration_path}). Restore .storage/heatwise from a Home Assistant backup (or reinstall the previous Heatwise release), then restart Home Assistant."
+    },
+    "store_version_unsupported": {
+      "title": "Heatwise data is newer than this version",
+      "description": "The Heatwise data file was written by a newer Heatwise release (data version {found_version}); this release supports up to version {supported_version}. Heatwise stopped and did not touch the file.\n\nReinstall the newer Heatwise release, or restore the backup you took before updating."
+    },
+    "write_failing": {
+      "title": "Heatwise cannot set {entity_id}",
+      "description": "Heatwise wrote a target to {entity_id} three times in a row and the thermostat did not take it, even after a retry.\n\nCheck that the thermostat is reachable in Home Assistant (for HomeKit Controller: the pairing and the Bluetooth/Thread connection). The issue clears itself after the next write that the thermostat confirms."
+    },
+    "lease_renewal_failing": {
+      "title": "Heatwise cannot renew the schedule hold on {entity_id}",
+      "description": "Heatwise re-sends the target to {entity_id} regularly so that the thermostat's own manual-control timer never runs out, and several renewals in a row failed.\n\nIf the thermostat stays unreachable it will fall back to its own schedule when the timer ends. Check the connection of {entity_id} in Home Assistant. The issue clears itself after the next successful write."
+    },
+    "lease_config_invalid": {
+      "title": "Heatwise lease settings are invalid",
+      "description": "The lease renewal interval ({interval_min} min) must be at least 20 minutes shorter than the timer ({timer_min} min), otherwise the thermostat's own timer can run out before the renewal.\n\nOpen the Heatwise app, go to Settings and lower the renewal interval or raise the timer (it must equal the manual-control Timer set in the Tado app)."
+    },
+    "zones_unavailable": {
+      "title": "All thermostats in {room} are unavailable",
+      "description": "Every thermostat of the room {room} has been unavailable for a while, so Heatwise cannot heat it.\n\nCheck the thermostats in Home Assistant. For Tado devices via HomeKit Controller this usually means the HomeKit pairing or the bridge connection was lost. The issue clears itself as soon as one thermostat is available."
+    },
+    "all_zones_unavailable": {
+      "title": "All thermostats are unavailable",
+      "description": "Every thermostat of every Heatwise room has been unavailable for a while. This is typical of a lost HomeKit pairing or a bridge or network outage.\n\nCheck the thermostats' integration (for Tado via HomeKit Controller: the HomeKit pairing) in Home Assistant. The issue clears itself as soon as one thermostat is available."
+    },
+    "zone_missing": {
+      "title": "A device of the room {room} is missing",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "A device of the room {room} is missing",
+            "description": "These entities of the room {room} no longer exist in Home Assistant: {entities}.\n\nHeatwise keeps the reference and treats a missing thermostat as unavailable until the device is back.",
+            "menu_options": {
+              "remove": "Remove it from the room",
+              "keep": "Keep waiting"
+            }
+          }
+        },
+        "abort": {
+          "keep_waiting": "Heatwise keeps the references and waits for the devices to come back. The issue is dismissed.",
+          "room_needs_zone": "Every thermostat of this room is missing, so none can be removed. Delete the room in the Heatwise app instead.",
+          "name_conflict": "The room could not be changed because of a name conflict. Use the Heatwise app instead.",
+          "zone_in_use": "A thermostat of this room is in use by another room. Use the Heatwise app instead.",
+          "entity_not_eligible": "A device of this room can no longer be used. Use the Heatwise app instead.",
+          "room_not_found": "This room no longer exists.",
+          "suggestion_not_found": "This suggestion no longer exists.",
+          "not_loaded": "Heatwise is not loaded. Try again after it has started.",
+          "failed": "Heatwise could not change the room. See the Home Assistant log, or use the Heatwise app."
+        }
+      }
+    },
+    "new_climate": {
+      "title": "New thermostat found: {name}",
+      "description": "Home Assistant has a new thermostat ({entity_id}) that is not part of any Heatwise room.\n\nOpen the Heatwise app to add it to a room, create a new room for it, or ignore it."
+    },
+    "new_climate_add_to_room": {
+      "title": "New thermostat: {device}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "New thermostat: {device}",
+            "description": "{device} ({entity_id}) is new; add it to {room}?\n\nYou can also do this in the Heatwise app.",
+            "menu_options": {
+              "add": "Add to {room}",
+              "create": "Create room {area}",
+              "ignore": "Ignore"
+            }
+          }
+        },
+        "abort": {
+          "suggestion_not_found": "This suggestion no longer exists.",
+          "room_not_found": "The room no longer exists. Use the Heatwise app instead.",
+          "name_conflict": "A room with that name already exists. Add the thermostat to it, or create the room in the Heatwise app with another name.",
+          "zone_in_use": "This thermostat is already part of another room.",
+          "entity_not_eligible": "This entity can no longer be used as a thermostat.",
+          "not_loaded": "Heatwise is not loaded. Try again after it has started.",
+          "failed": "Heatwise could not apply this. See the Home Assistant log, or use the Heatwise app."
+        }
+      }
+    },
+    "new_climate_new_room": {
+      "title": "New thermostat: {device}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "New thermostat: {device}",
+            "description": "{device} ({entity_id}) is new in {area}; create a room?\n\nYou can also do this in the Heatwise app.",
+            "menu_options": {
+              "create": "Create room {area}",
+              "ignore": "Ignore"
+            }
+          }
+        },
+        "abort": {
+          "suggestion_not_found": "This suggestion no longer exists.",
+          "room_not_found": "The room no longer exists. Use the Heatwise app instead.",
+          "name_conflict": "A room with that name already exists. Create the room in the Heatwise app with another name.",
+          "zone_in_use": "This thermostat is already part of another room.",
+          "entity_not_eligible": "This entity can no longer be used as a thermostat.",
+          "not_loaded": "Heatwise is not loaded. Try again after it has started.",
+          "failed": "Heatwise could not apply this. See the Home Assistant log, or use the Heatwise app."
+        }
+      }
+    },
+    "new_climate_no_area": {
+      "title": "New thermostat: {device}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "New thermostat: {device}",
+            "description": "{device} ({entity_id}) is new and has no area; create a room?\n\nYou can also do this in the Heatwise app.",
+            "menu_options": {
+              "create": "Create room {device}",
+              "ignore": "Ignore"
+            }
+          }
+        },
+        "abort": {
+          "suggestion_not_found": "This suggestion no longer exists.",
+          "room_not_found": "The room no longer exists. Use the Heatwise app instead.",
+          "name_conflict": "A room with that name already exists. Create the room in the Heatwise app with another name.",
+          "zone_in_use": "This thermostat is already part of another room.",
+          "entity_not_eligible": "This entity can no longer be used as a thermostat.",
+          "not_loaded": "Heatwise is not loaded. Try again after it has started.",
+          "failed": "Heatwise could not apply this. See the Home Assistant log, or use the Heatwise app."
+        }
+      }
+    },
+    "tado_settings_check": {
+      "title": "Check the Tado app settings",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Check the Tado app settings",
+            "description": "Check these settings in the Tado app, for every room with a Tado thermostat:\n\n1. **Manual Control on the tado° device = Timer, 2 hours.** Never \"Until you resume schedule\". If 2 hours is not selectable, pick the nearest longer value and set the same value in the Heatwise app (Settings, Lease timer).\n2. **A fallback Smart Schedule in every room, without Off blocks.** Use a heating block at the frost protection temperature instead, and enter the same schedule in Heatwise.\n3. **Open Window Detection.** It may stay on until Heatwise window handling ships; switch it off in rooms where Heatwise window handling is enabled.\n4. **Geofencing and automatic Home/Away off,** with the home left in Home.\n5. **Early Start off in every room.**\n\nSelect Submit to confirm that you checked them."
+          }
+        },
+        "abort": {
+          "not_loaded": "Heatwise is not loaded. Try again after it has started."
+        }
+      }
+    }
+  }
+}

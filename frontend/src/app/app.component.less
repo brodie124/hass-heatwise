@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.shell {
+  max-width: var(--hw-content-max);
+  margin: 0 auto;
+  // Room for the toast stack (shared/ui/toast): the last controls can always be scrolled above it.
+  padding-bottom: var(--hw-toast-inset, 0px);
+}
+
+// The banner sits on the same 16 px gutter as the page content (UX issue 1: one grid), not full-bleed.
+.banner-slot {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--hw-space-2) var(--hw-gutter) 0;
+  background: var(--hw-bg);
+
+  &:empty,
+  &:has(hw-banner-slot:empty) {
+    padding: 0;
+  }
+
+  // The admin notice is informational and, with its specific text and action, tall at 200 % text: it scrolls away
+  // with the page instead of covering the screen. Connection, update and data-reset banners stay pinned.
+  &:has(hw-banner-slot[data-banner-kind='admin-notice']) {
+    position: static;
+  }
+}
+
+// 05 UI states: values are dimmed whenever they are not live (stale, reconnecting, unreachable, loading).
+.content.dimmed {
+  opacity: var(--hw-stale-opacity);
+  transition: opacity var(--hw-motion-medium);
+}

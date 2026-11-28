@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.bar {
+  height: 0.1875rem;
+  background: linear-gradient(90deg, transparent, var(--hw-manual), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  background-position: 50% 0;
+}
+
+// IR-24: a static centred bar under reduced motion; the sweep only exists when motion is allowed.
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: hw-progress-slide 1.2s linear infinite;
+  }
+}
+
+@keyframes hw-progress-slide {
+  from {
+    background-position: -50% 0;
+  }
+
+  to {
+    background-position: 150% 0;
+  }
+}

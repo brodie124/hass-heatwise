@@ -1,0 +1,15 @@
+# Local Heatwise dev environment: a real Home Assistant with simulated thermostats.
+# Not part of the integration; never shipped. See dev/README.md.
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.11.2
+    container_name: heatwise-dev-ha
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+    environment:
+      TZ: Europe/London
+    volumes:
+      - ./config:/config
+      # The integration under development, live from the repo (built UI included in www/).
+      - ../custom_components/heatwise:/config/custom_components/heatwise

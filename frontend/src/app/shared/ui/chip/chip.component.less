@@ -1,0 +1,62 @@
+:host {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hit {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hw-tap);
+  min-width: var(--hw-tap);
+  max-width: 100%;
+  padding: var(--hw-space-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--hw-space-1) var(--hw-space-3);
+  overflow-wrap: anywhere;
+  text-align: start;
+  border: 1px solid var(--hw-border-soft);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-surface-2);
+  color: var(--hw-text);
+  font-size: var(--hw-font-size-sm);
+  font-weight: var(--hw-font-weight-medium);
+
+  hw-icon {
+    flex: none;
+    --hw-icon-size: 1.125rem;
+  }
+}
+
+.hit[aria-pressed='true'] .chip {
+  border-width: 2px;
+  border-color: var(--hw-text);
+}
+
+.hit:disabled {
+  opacity: 0.55;
+}
+
+// Tint from the state token; text stays --hw-text, the icon carries the state colour.
+@tones: heat, cool, comfort, off, manual, alert, stale;
+
+each(@tones, {
+  .chip[data-tone='@{value}'] {
+    background: ~'var(--hw-@{value}-soft)';
+    border-color: ~'var(--hw-@{value})';
+
+    hw-icon {
+      color: ~'var(--hw-@{value})';
+    }
+  }
+});

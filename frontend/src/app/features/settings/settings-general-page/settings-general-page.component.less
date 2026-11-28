@@ -1,0 +1,73 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-5);
+  max-width: var(--hw-content-max);
+  margin-inline: auto;
+  // The page gutter (--hw-gutter), the same as .hw-page: the full-bleed rows below undo exactly that gutter (IR-25).
+  padding: var(--hw-space-2) var(--hw-gutter);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-2);
+}
+
+.section {
+  margin: 0;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+  font-weight: var(--hw-font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hint {
+  margin: 0;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--hw-border-soft);
+  border-radius: var(--hw-radius-md);
+  background: var(--hw-surface);
+}
+
+// A term and its value share a line while they fit and wrap onto two lines when they do not (200 % text, IR-25);
+// `break-word` (unlike `anywhere`) keeps a short value such as 1.0.0 whole by moving it to the next line first.
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hw-space-1) var(--hw-space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-2) var(--hw-space-4);
+
+  & + & {
+    border-top: 1px solid var(--hw-border-soft);
+  }
+
+  dt {
+    color: var(--hw-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+    text-align: end;
+    overflow-wrap: break-word;
+  }
+}

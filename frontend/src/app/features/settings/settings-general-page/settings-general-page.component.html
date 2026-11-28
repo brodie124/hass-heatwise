@@ -1,0 +1,60 @@
+<hw-page-header
+  [heading]="s.generalTitle"
+  [backUrl]="backUrl"
+/>
+
+<div class="screen">
+  <section aria-labelledby="general-theme">
+    <h2
+      id="general-theme"
+      class="section"
+    >
+      {{ s.appearance }}
+    </h2>
+    <hw-select
+      [label]="s.themeLabel"
+      [hint]="s.themeHint"
+      [options]="themeOptions"
+      [value]="theme()"
+      (valueChange)="setTheme($event)"
+    />
+  </section>
+
+  <section aria-labelledby="general-about">
+    <h2
+      id="general-about"
+      class="section"
+    >
+      {{ s.aboutHeading }}
+    </h2>
+    <dl class="about">
+      <div class="item">
+        <dt>{{ s.aboutUiVersion }}</dt>
+        <dd>{{ uiVersion }}</dd>
+      </div>
+      <div class="item">
+        <dt>{{ s.aboutIntegrationVersion }}</dt>
+        <dd>{{ integrationVersion() }}</dd>
+      </div>
+      <div class="item">
+        <dt>{{ s.aboutApiVersion }}</dt>
+        <dd>{{ apiVersion() }}</dd>
+      </div>
+      <div class="item">
+        <dt>{{ s.aboutHaUrl }}</dt>
+        <dd>{{ haUrl() }}</dd>
+      </div>
+    </dl>
+    <p class="hint">{{ s.uninstallNote }}</p>
+  </section>
+
+  <hw-button
+    variant="secondary"
+    icon="sign-out"
+    [loading]="signingOut()"
+    [ariaLabel]="s.signOutLabel"
+    (click)="signOutAsync()"
+  >
+    {{ s.signOut }}
+  </hw-button>
+</div>

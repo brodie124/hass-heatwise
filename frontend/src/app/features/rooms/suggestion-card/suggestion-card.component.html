@@ -1,0 +1,53 @@
+<hw-tile tone="alert">
+  <div class="card">
+    <p class="label">
+      <hw-icon name="warning" />
+      {{ s.suggestionActionNeeded }}
+    </p>
+    <h3 class="title">{{ title() }}</h3>
+    @if (!hasArea()) {
+      <p class="detail">{{ s.suggestionNoAreaHint }}</p>
+    } @else {
+      <p class="detail">{{ s.suggestionThermostat(deviceName()) }}</p>
+    }
+    <div class="actions">
+      <div class="choices">
+        @if (canAddToTarget()) {
+          <hw-button
+            class="add-to-room"
+            variant="primary"
+            [disabled]="disabled()"
+            [loading]="busy()"
+            (click)="addToTarget.emit()"
+          >
+            {{ s.addToRoom(targetRoomName() ?? '') }}
+          </hw-button>
+        }
+        <hw-button
+          class="choose-room"
+          variant="secondary"
+          [disabled]="disabled() || busy()"
+          (click)="chooseRoom.emit()"
+        >
+          {{ s.chooseRoom }}
+        </hw-button>
+        <hw-button
+          class="create-room"
+          [variant]="canAddToTarget() ? 'secondary' : 'primary'"
+          [disabled]="disabled() || busy()"
+          (click)="createRoom.emit()"
+        >
+          {{ createLabel() }}
+        </hw-button>
+      </div>
+      <hw-button
+        class="ignore"
+        variant="text"
+        [disabled]="disabled() || busy()"
+        (click)="ignore.emit()"
+      >
+        {{ s.ignore }}
+      </hw-button>
+    </div>
+  </div>
+</hw-tile>

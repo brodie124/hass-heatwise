@@ -1,0 +1,52 @@
+# ADR-006: Bundled standalone PWA served by the integration, HA OAuth, sidebar panel
+
+- **Status:** Accepted (2026-11-21) — flagged, see [OQ-052](../open-questions.md#oq-052): Service worker scope on the HA origin. [OQ-005](../open-questions.md#oq-005) (sidebar panel) decided on 2026-11-22.
+- **Amended 2026-11-21:** inside the Android app the UI no longer runs its own OAuth login; it receives access tokens from the native Auth Tab login through the bridge ([OQ-038](../open-questions.md#oq-038)).
+- **Amended 2026-11-22:** the sidebar panel is **link-only** (an "Open Heatwise" button that opens `/heatwise/` in a new tab); the embedded mode (`panel_custom` mounting the app, iframe panel) is dropped, and the UI has two hosts: browser/PWA and the Android WebView ([OQ-005](../open-questions.md#oq-005)).
+- **Design constraint:** [DC-3](../design-constraints.md#dc-3)
+- **Related documents:** [05 – Screens](../05-web-ui.md#screens) · [05 – Authentication in the UI](../05-web-ui.md#authentication-in-the-ui) · [05 – PWA manifest](../05-web-ui.md#pwa-manifest) · [05 – Service worker](../05-web-ui.md#service-worker) · [05 – UI states](../05-web-ui.md#ui-states) · [04 – Static UI serving and panel](../04-ha-integration.md#static-ui-serving-and-panel) · [07 – Threat model](../07-auth-and-networking.md#threat-model) · [ADR-007](ADR-007-android-webview-wrapper.md) · [ADR-016](ADR-016-versioning-and-migrations.md) · [ADR-020](ADR-020-angular-web-ui.md) (Angular)
+
+## Context
+
+[DC-3](../design-constraints.md#dc-3) calls for a simple, Tado-like UI that is deliberately *not* styled like HA's frontend. It must be installable as its own app (own icon and name, no HA sidebar), usable by household members, and hosted inside the Android wrapper ([ADR-007](ADR-007-android-webview-wrapper.md)). It must not need separate hosting. It should also be discoverable from HA's sidebar.
+
+## Decision
+
+- The integration **must** serve its own static web app at `/heatwise/`, with its own `index.html`, CSS, JS, web manifest and icons. It is installable as a standalone PWA (manifest `scope` and `start_url` under `/heatwise/`). Serving details are in [04](../04-ha-integration.md#static-ui-serving-and-panel).
+- Authentication **must** use HA's standard OAuth flow via `home-assistant-js-websocket`. The client uses `clientId` = `<origin>/heatwise/`, `limitHassInstance: true`, and its **own** localStorage key (e.g. `heatwise.tokens`). It **must never** read or write HA's `hassTokens`. Inside the Android app the login runs in an Auth Tab in native code, and the bundled UI receives only access tokens through the origin-restricted bridge (an "external auth" callback for `home-assistant-js-websocket`); the refresh token never enters the WebView ([ADR-007](ADR-007-android-webview-wrapper.md), [OQ-038](../open-questions.md#oq-038)).
+- The app **must** register its own service worker scoped to `/heatwise/`, with a versioned cache ([ADR-016](ADR-016-versioning-and-migrations.md)).
+- A sidebar panel **must** be registered for discoverability at a url_path other than `heatwise`; the pinned value is `heatwise-panel`. It is **link-only**, the literal [DC-3](../design-constraints.md#dc-3) wording ("a sidebar panel that links to the same app"): a minimal `panel_custom` element that shows a short explanation and an "Open Heatwise" button opening `/heatwise/` in a new browser tab ([04 – Sidebar panel](../04-ha-integration.md#sidebar-panel), [05 – Sidebar panel](../05-web-ui.md#sidebar-panel-embedded-mode)). It **must not** embed the app, use `hass.connection` or frame Authentik. The web UI therefore has exactly two hosts: the browser/PWA and the Android WebView ([OQ-005](../open-questions.md#oq-005)).
+- The design principles of [DC-3](../design-constraints.md#dc-3) apply: rooms list, dial with override until next block and "Resume schedule", global Home/Away/Off, block-strip schedule editor, advanced options in settings, and read-only last-known values behind an "unreachable" banner ([05 – Screens](../05-web-ui.md#screens), [05 – UI states](../05-web-ui.md#ui-states)).
+
+## Alternatives considered
+
+| Alternative | Why rejected |
+|---|---|
+| Lovelace dashboard with custom cards | Tied to HA's frontend look, sidebar and header. It cannot be a standalone PWA with its own icon. That conflicts with [DC-3](../design-constraints.md#dc-3) (standalone PWA, not styled like HA's frontend). |
+| Separately hosted web app (own container or domain) | Extra hosting, cross-origin OAuth and CORS, and it breaks "one install" ([ADR-001](ADR-001-hacs-custom-integration.md)). |
+| Reuse HA's stored `hassTokens` instead of own OAuth | Research: undocumented internal format, only present with "keep me logged in", never present in the WebView, and a shared refresh token means logging out of one logs out the other. Verified ([source](https://github.com/home-assistant/frontend/blob/dev/src/common/auth/token_storage.ts), accessed 2026-11-21). |
+| Iframe panel that runs its own OAuth inside the frame | See flag: the login cannot render inside the frame once `auth_oidc` redirects to Authentik. |
+| Variant A: `panel_custom` element that mounts the app in an embedded mode using the HA frontend's `hass.connection` | Decided ([OQ-005](../open-questions.md#oq-005), 2026-11-22): rejected in favour of the link-only panel (literal [DC-3](../design-constraints.md#dc-3)). `hass.connection` is a frontend-internal contract whose stability is Unverified, and an embedded mode would be a third UI host to build and test. |
+| Variant B: built-in iframe panel whose login opens `/heatwise/` in a new window and returns tokens through the `storage` event | Decided ([OQ-005](../open-questions.md#oq-005), 2026-11-22): rejected in favour of the link-only panel. The sandbox lacks `allow-top-navigation`, so login needs a cross-window token hand-off, and Authentik is reported to refuse framing (Unverified, see flag). |
+| Rely on HA's service worker (no own worker) | See flag: HA's worker serves `/heatwise/*` stale for up to 24 h and may fall back to the HA shell. |
+
+## Consequences
+
+**Positive**
+- `redirect_uri` on the same host as `client_id` is accepted without any client registration or fetch. Verified ([source](https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/auth/indieauth.py), accessed 2026-11-21).
+- The library handles PKCE, token refresh, reconnect with backoff and resubscription. Verified ([source](https://github.com/home-assistant/home-assistant-js-websocket), accessed 2026-11-21).
+- One bundle serves browser, PWA and Android WebView, and updates together with the integration. The link-only panel needs no token, no HA frontend internals and no framing.
+
+**Negative**
+- Static paths are unauthenticated, and `cache_headers=True` means 31 days. Only hashed assets may use it; `index.html`, `sw.js` and the manifest must not be long-cached. Verified ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/components/http/static.py), accessed 2026-11-21).
+- Directory URLs do not serve `index.html`, so an unauthenticated view must serve the SPA shell. Verified ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/components/http/server.py), accessed 2026-11-21).
+- **Same origin = shared trust boundary.** An XSS in any HA card or panel can read the app's tokens, and an XSS in the app exposes HA. The app must never inject entity, room or device names as HTML ([07 – Threat model](../07-auth-and-networking.md#threat-model)).
+- With `limitHassInstance` set, the app is protected against the 2023 "fake WS server" class of attack. Verified ([source](https://github.com/home-assistant/core/security/advisories/GHSA-cr83-q7r2-7f5q), accessed 2026-11-21).
+
+## Research flags
+
+> **Decided ([OQ-005](../open-questions.md#oq-005), 2026-11-22):** the sidebar panel is a link-only `panel_custom` element at `heatwise-panel` with an "Open Heatwise" button that opens `/heatwise/` in a new tab. It never embeds the app, never uses `hass.connection` and never frames Authentik; variants A and B below are rejected (see Alternatives considered).
+
+Background (research): HA has no link-only panel type. The options are an `iframe` panel (sandbox without `allow-top-navigation`) or `panel_custom`, a web component that receives `hass`. Verified ([source](https://github.com/home-assistant/frontend/blob/dev/src/panels/iframe/ha-panel-iframe.ts), accessed 2026-11-21); ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/components/panel_custom/__init__.py), accessed 2026-11-21). An iframe panel would run its own OAuth, which `auth_oidc` redirects to Authentik. Authentik is reported to send `X-Frame-Options: DENY`, which would break the first login inside the frame. Unverified, secondary source ([source](https://github.com/goauthentik/authentik/issues/9712), accessed 2026-11-21). A panel at url_path `heatwise` would make HA's `IndexView` serve the HA frontend for unmatched `/heatwise/...` paths. Verified ([source](https://github.com/home-assistant/core/blob/dev/homeassistant/components/frontend/__init__.py), accessed 2026-11-21). The research recommendation was a `panel_custom` element passing `hass.connection` to the app (variant A), with an iframe panel (variant B) or a panel with an "Open app" link as fallbacks; the link panel was chosen instead ([OQ-005](../open-questions.md#oq-005)), so `hass.connection` stability and `hass` delivery into embedded elements no longer matter.
+
+> **Flag ([OQ-052](../open-questions.md#oq-052): Service worker scope on the HA origin):** HA's frontend registers its service worker with scope `/`. Once a browser has opened the HA UI, that worker intercepts `/heatwise/*`: navigations are NetworkFirst with a fallback to the HA shell on 404/5xx, and other files are StaleWhileRevalidate for 24 h. Verified ([source](https://github.com/home-assistant/frontend/blob/dev/src/util/register-service-worker.ts), accessed 2026-11-21); ([source](https://github.com/home-assistant/frontend/blob/dev/src/entrypoints/service-worker.ts), accessed 2026-11-21). The registration with the most specific scope wins. Verified ([source](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register), accessed 2026-11-21). **Recommendation:** the decision is consistent with this, but the app's own `/heatwise/`-scoped service worker is **mandatory**, not optional. Record this in [05 – Service worker](../05-web-ui.md#service-worker).

@@ -1,0 +1,16 @@
+<button
+  class="button"
+  [class]="'button variant-' + variant()"
+  [attr.type]="type()"
+  [disabled]="disabled()"
+  [attr.aria-disabled]="loading() && !disabled() ? 'true' : null"
+  [attr.aria-busy]="loading() ? 'true' : null"
+  [attr.aria-label]="ariaLabel()"
+>
+  @if (loading()) {
+    <hw-spinner [decorative]="true" />
+  } @else if (icon(); as iconName) {
+    <hw-icon [name]="iconName" />
+  }
+  <span class="label"><ng-content /></span>
+</button>

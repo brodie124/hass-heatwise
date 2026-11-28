@@ -1,0 +1,119 @@
+// S-03 Schedule editor (IR-18: externalised strings). Room, zone and device names are user data: interpolate as text only.
+
+const VIOLATIONS: Record<string, string> = {
+  'SCH-1': 'A day needs between 1 and 24 blocks.',
+  'SCH-2': 'The first block of a day must start at midnight.',
+  'SCH-3': 'Blocks must start in time order.',
+  'SCH-4': 'Blocks must start on a 15-minute step.',
+  'SCH-5': 'The temperature is outside the allowed range or not a 0.5 step.',
+  'SCH-6': 'The target must be a temperature or Off.',
+};
+
+function violationText(rule: string): string {
+  const normalised = rule.trim().toUpperCase().replace('_', '-');
+  return VIOLATIONS[normalised] ?? `This block was rejected (${rule}).`;
+}
+
+export const SCHEDULE_STRINGS = {
+  title: 'Schedule',
+  roomTitle: (roomName: string) => `${roomName} · Schedule`,
+  weekView: 'Week overview',
+  dayView: (dayName: string) => `${dayName} schedule`,
+  // Week overview
+  weekOverviewLabel: 'Weekly schedule: one strip per day. Choose a day to edit it.',
+  openDay: (dayName: string) => `Open ${dayName}`,
+  // The button's name starts with the day label the strip shows ("Tue"): WCAG 2.5.3 Label in Name, a whole word of it.
+  dayStripName: (shownLabel: string, spoken: string) => `${shownLabel}, ${spoken}`,
+  legend: 'Colour scale',
+  legendLow: (value: string) => `Coolest ${value}`,
+  legendHigh: (value: string) => `Warmest ${value}`,
+  legendOff: 'Off',
+  nowMarker: 'Now',
+  timeAxisLabel: 'Time of day, 0 to 24 hours',
+  timeZoneNote: (zone: string) => `Times shown in Home Assistant's time zone (${zone})`,
+  dayHasProblem: 'Has a problem to fix',
+  // Day strip summaries (screen readers)
+  blockSummary: (start: string, end: string, target: string) => `${start} to ${end}, ${target}`,
+  daySummary: (dayName: string, blocks: string) => `${dayName}: ${blocks}`,
+  // Day editor
+  allDays: 'All days',
+  dayPicker: 'Day',
+  copyTo: 'Copy to…',
+  undo: 'Undo',
+  undoLabel: 'Undo last change',
+  editHint:
+    'Drag a boundary, or focus it and use the arrow keys to move it in 15-minute steps. Tap a block to edit it.',
+  readOnlyHint: 'View only: schedules can be edited by a Home Assistant administrator.',
+  blocksHeading: 'Blocks',
+  blockRow: (start: string, end: string) => `${start}–${end}`,
+  // "Split at HH:MM": the strip's add control names the exact time of the boundary it will add (issue 4, IR-16).
+  splitAtTime: (time: string) => `Split at ${time}`,
+  splitStripHint: 'Point or press on the bar to choose the time, or use the left and right arrow keys, then press Enter.',
+  splitFull: 'A day can have at most 24 blocks.',
+  boundaryAdded: (time: string) => `Boundary added at ${time}`,
+  boundaryLabel: (before: number, after: number) => `Boundary between block ${before} and block ${after}`,
+  boundaryValue: (time: string) => time,
+  firstBlockFixed: 'The first block always starts at midnight.',
+  sameTargetNext: 'Same temperature as the next block',
+  // Block sheet
+  blockTitle: (start: string, end: string) => `Block ${start}–${end}`,
+  targetMode: 'Heating',
+  modeTemperature: 'Temperature',
+  modeOff: 'Off',
+  targetValue: (value: string) => `Target ${value}`,
+  decrease: 'Lower by 0.5',
+  increase: 'Raise by 0.5',
+  startTime: 'Start',
+  endTime: 'End',
+  fixedStart: 'Midnight (fixed)',
+  fixedEnd: 'Midnight (fixed)',
+  split: 'Split',
+  splitAt: 'Split at',
+  splitHint: 'Adds a boundary; both parts keep this temperature.',
+  splitHintFull: 'A day can have at most 24 blocks.',
+  merge: 'Merge',
+  mergePrevious: 'Merge with previous',
+  mergeNext: 'Merge with next',
+  deleteBlock: 'Delete block',
+  deleteHint: 'The block merges into the previous one (the first block merges into the next).',
+  done: 'Done',
+  // Copy sheet
+  copyTitle: (dayName: string) => `Copy ${dayName} to…`,
+  copyWeekdays: 'Weekdays',
+  copyWeekend: 'Weekend',
+  copyAllDays: 'All days',
+  copyConfirm: 'Copy',
+  copyNone: 'Choose at least one day.',
+  copied: (days: string) => `Copied to ${days}`,
+  copyUndo: 'Undo',
+  // Save, discard, status
+  save: 'Save',
+  saving: 'Saving',
+  saved: 'Schedule saved',
+  cancel: 'Cancel',
+  cancelDiscardTitle: 'Discard changes?',
+  cancelDiscardMessage: 'Your edits to this schedule will be lost.',
+  unsavedBadge: 'Unsaved changes',
+  noChanges: 'No changes',
+  // Load states
+  loading: 'Loading schedule',
+  loadFailedTitle: 'The schedule could not be loaded',
+  loadFailedMessage: 'Check the connection and try again.',
+  roomMissingTitle: 'This room no longer exists',
+  roomMissingMessage: 'It may have been archived or removed.',
+  backToHome: 'Back to Home',
+  // Server answers
+  invalidTitle: 'The schedule was not saved',
+  invalidMessage: 'Home Assistant rejected some blocks. Fix them and save again; your edits are kept.',
+  violationLine: (dayName: string, block: number, rule: string) => `${dayName}, block ${block}: ${violationText(rule)}`,
+  conflictBanner: 'This schedule was changed elsewhere',
+  conflictResolve: 'Resolve',
+  conflictTitle: 'This schedule was changed elsewhere',
+  conflictMessage:
+    'Another administrator or an import changed it while you were editing. Reload shows the current schedule and drops '
+    + 'your edits. Overwrite saves your version over it.',
+  conflictReload: 'Reload',
+  conflictOverwrite: 'Overwrite',
+  conflictKeep: 'Keep editing',
+  reloaded: 'Showing the current schedule',
+};

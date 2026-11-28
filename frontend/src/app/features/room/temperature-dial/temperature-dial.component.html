@@ -1,0 +1,84 @@
+<div
+  class="wrap"
+  [attr.data-tone]="tone()"
+>
+  <div
+    class="dial"
+    role="slider"
+    [hwPending]="pendingTone()"
+    [attr.tabindex]="disabled() ? -1 : 0"
+    [attr.aria-label]="label()"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="maxIndex()"
+    [attr.aria-valuenow]="shownIndex()"
+    [attr.aria-valuetext]="valueText()"
+    [attr.aria-disabled]="disabled() ? 'true' : null"
+    [class.disabled]="disabled()"
+    [class.candidate]="isCandidate()"
+    (keydown)="handleKeydown($event)"
+    (wheel)="handleWheel($event)"
+    (pointerdown)="handlePointerDown($event)"
+    (pointermove)="handlePointerMove($event)"
+    (pointerup)="handlePointerUp($event)"
+    (pointercancel)="handlePointerCancel()"
+  >
+    <svg
+      class="arc"
+      viewBox="0 0 240 240"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        class="track"
+        [attr.d]="trackPath"
+      />
+      @if (valuePath(); as path) {
+        <path
+          class="fill"
+          [attr.d]="path"
+        />
+      }
+      <circle
+        class="detent"
+        r="6"
+        [attr.cx]="offTick.x"
+        [attr.cy]="offTick.y"
+      />
+      <circle
+        class="thumb"
+        r="11"
+        [attr.cx]="thumb().x"
+        [attr.cy]="thumb().y"
+      />
+    </svg>
+    <div
+      class="value"
+      aria-hidden="true"
+    >
+      <span class="number">{{ display() }}</span>
+    </div>
+    <span
+      class="off-label"
+      aria-hidden="true"
+      >{{ s.room.off }}</span
+    >
+  </div>
+
+  <!-- DOM order = tab order = reading order when the buttons sit under the dial (phones, 200 % text): dial, then - and +.
+       The grid areas put - and + beside the dial on wide layouts. -->
+  <hw-icon-button
+    class="minus"
+    icon="minus"
+    [label]="s.room.decrease"
+    [disabled]="!canDecrease()"
+    (click)="step(-1)"
+  />
+
+  <hw-icon-button
+    class="plus"
+    icon="plus"
+    [label]="s.room.increase"
+    [disabled]="!canIncrease()"
+    (click)="step(1)"
+  />
+</div>

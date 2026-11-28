@@ -1,0 +1,91 @@
+<hw-page-header
+  [heading]="s.title"
+  [backUrl]="backUrl"
+/>
+
+<div class="screen">
+  <section [attr.aria-labelledby]="'settings-general'">
+    <h2
+      id="settings-general"
+      class="section"
+    >
+      {{ s.sectionGeneral }}
+    </h2>
+    <hw-list-row
+      class="hw-bleed"
+      [text]="s.appearance"
+      [secondary]="themeValue()"
+      [routerLink]="paths.settingsGeneral"
+    />
+    <hw-list-row
+      class="hw-bleed"
+      [text]="s.about"
+      [secondary]="versionValue()"
+      [routerLink]="paths.settingsGeneral"
+    />
+  </section>
+
+  @if (isAdmin()) {
+    <section [attr.aria-labelledby]="'settings-rooms'">
+      <h2
+        id="settings-rooms"
+        class="section"
+      >
+        {{ s.sectionRooms }}
+      </h2>
+      <p class="note">{{ s.roomsNote }}</p>
+      @for (room of rooms(); track room.id) {
+        <hw-list-row
+          class="hw-bleed"
+          [text]="room.name"
+          [secondary]="room.value"
+          [routerLink]="roomLink(room.id)"
+        />
+      }
+    </section>
+
+    <section [attr.aria-labelledby]="'settings-manage'">
+      <h2
+        id="settings-manage"
+        class="section"
+      >
+        {{ s.sectionManage }}
+      </h2>
+      <hw-list-row
+        class="hw-bleed"
+        [text]="s.manageRooms"
+        [routerLink]="paths.manageRooms"
+        [secondary]="pending() > 0 ? s.newThermostatsCount(pending()) : s.manageRoomsHint"
+        [dot]="pending() > 0"
+        [dotLabel]="pending() > 0 ? s.newThermostat : null"
+      />
+    </section>
+
+    <section [attr.aria-labelledby]="'settings-household'">
+      <h2
+        id="settings-household"
+        class="section"
+      >
+        {{ s.sectionHousehold }}
+      </h2>
+      <hw-list-row
+        class="hw-bleed"
+        [text]="s.defaultsRow"
+        [routerLink]="paths.defaults"
+      />
+      <hw-list-row
+        class="hw-bleed"
+        [text]="s.leaseRow"
+        [secondary]="leaseValue()"
+        [routerLink]="paths.lease"
+      />
+      <hw-list-row
+        class="hw-bleed"
+        [text]="s.backupRow"
+        [routerLink]="paths.backup"
+      />
+    </section>
+  } @else if (userKnown()) {
+    <p class="note">{{ s.adminOnlyNote }}</p>
+  }
+</div>

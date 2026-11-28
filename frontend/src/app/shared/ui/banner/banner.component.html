@@ -1,0 +1,29 @@
+<div
+  class="banner"
+  [attr.data-tone]="effectiveTone()"
+  [attr.role]="role()"
+  [attr.aria-live]="live() === 'off' ? null : live()"
+>
+  <hw-icon [name]="effectiveIcon()" />
+  <div class="content">
+    @if (heading(); as headingText) {
+      <p class="heading">{{ headingText }}</p>
+    }
+    <p class="message"><ng-content /></p>
+  </div>
+  @if (actionLabel(); as label) {
+    <hw-button
+      variant="secondary"
+      (click)="action.emit()"
+    >
+      {{ label }}
+    </hw-button>
+  }
+  @if (dismissible()) {
+    <hw-icon-button
+      icon="close"
+      [label]="strings.dismiss"
+      (click)="dismissed.emit()"
+    />
+  }
+</div>

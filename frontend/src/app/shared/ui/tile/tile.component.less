@@ -1,0 +1,66 @@
+@tones: heat, cool, comfort, off, manual, alert, stale;
+
+:host {
+  display: block;
+  // The card is the element that is tinted, so a pending tile must not also tint its (square) host box.
+  --hw-pending-fill: transparent;
+}
+
+// Whole-card tint (design decision "B Tint"): no border accent. --hw-tile-bg is the tone's soft tint, --hw-tone the
+// solid state colour for the numeral and glyph inside (`color: var(--hw-tone)`, large text >= 3:1, IR-19).
+.tile {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-4);
+  border: 1px solid var(--hw-border-soft);
+  border-radius: var(--hw-radius-md);
+  background: var(--hw-tile-bg, var(--hw-tint-neutral));
+  color: var(--hw-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  --hw-tone: var(--hw-text);
+}
+
+a.tile:hover,
+button.tile:hover {
+  background: color-mix(in srgb, var(--hw-text) 6%, var(--hw-tile-bg, var(--hw-tint-neutral)));
+}
+
+// Dimmed (stale / unavailable) content keeps its text; opacity is only a reinforcement, never the signal (IR-23).
+.tile.dimmed {
+  opacity: var(--hw-stale-opacity);
+}
+
+button.tile:disabled {
+  opacity: 0.55;
+}
+
+each(@tones, {
+  .tile[data-tone='@{value}'] {
+    --hw-tile-bg: ~'var(--hw-tint-@{value})';
+    --hw-tone: ~'var(--hw-@{value})';
+  }
+});
+
+// Pending (`[pending]`, IR-06): a pulsing, dulled version of the target state's tint and accent. Under reduced motion
+// the host's static dulled style and dashed outline apply instead (see styles/_pending.less); the outline is drawn on
+// the card so it follows its radius.
+:host(.hw-pending) .tile {
+  --hw-tile-bg: var(--hw-pending-tint);
+  --hw-tone: var(--hw-pending-color);
+}
+
+:host(.hw-pending) {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.hw-pending) .tile {
+    outline: 2px dashed var(--hw-pending-color);
+    outline-offset: -3px;
+  }
+}

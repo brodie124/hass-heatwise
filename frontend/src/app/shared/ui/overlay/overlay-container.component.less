@@ -1,0 +1,41 @@
+.hw-overlay-container {
+  display: block;
+  width: 100%;
+  max-height: inherit;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: break-word;
+  background: var(--hw-surface);
+  color: var(--hw-text);
+  box-shadow: var(--hw-shadow);
+  outline: none;
+}
+
+.hw-dialog-pane .hw-overlay-container {
+  padding: var(--hw-space-5);
+  border-radius: var(--hw-radius-lg);
+}
+
+.hw-sheet-pane .hw-overlay-container {
+  max-height: 85vh;
+  // 16 px side gutter (--hw-gutter on phones), clear of the home indicator.
+  padding: var(--hw-space-4) var(--hw-gutter) max(var(--hw-space-5), env(safe-area-inset-bottom));
+  border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
+}
+
+// IR-24: sheets only slide when motion is allowed.
+@media (prefers-reduced-motion: no-preference) {
+  .hw-sheet-pane .hw-overlay-container {
+    animation: hw-sheet-in var(--hw-motion-medium) ease-out;
+  }
+}
+
+@keyframes hw-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+// Columns: field | action. Rows: label | control | foot. The field spans the three rows as a subgrid; the action sits
+// in the control row (row 2), top-aligned with the control box.
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  column-gap: var(--hw-space-3);
+  // Same gap as the form field's own rows, which the subgrid replaces: without it the label, control and foot
+  // rows collapse and the action sits above the control box.
+  row-gap: var(--hw-space-1);
+  min-width: 0;
+  // Read by hw-form-field (form-field.component.less).
+  --hw-field-host-display: contents;
+  --hw-field-rows: subgrid;
+  --hw-field-grid-column: 1;
+  --hw-field-grid-row: 1 / span 3;
+}
+
+.action {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  min-width: 0;
+}
+
+// Narrow: the action goes under the field, full width.
+@container (max-width: 24rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .action {
+    --hw-button-width: 100%;
+    --hw-button-display: block;
+
+    grid-column: 1;
+    grid-row: 4;
+    margin-block-start: var(--hw-space-2);
+  }
+}

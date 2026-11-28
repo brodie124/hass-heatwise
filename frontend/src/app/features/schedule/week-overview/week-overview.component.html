@@ -1,0 +1,51 @@
+<section
+  class="week"
+  [attr.aria-label]="s.weekOverviewLabel"
+>
+  <div
+    class="axis"
+    aria-hidden="true"
+  >
+    @for (tick of ticks; track tick) {
+      <span
+        class="tick"
+        [style.left.%]="(tick / 24) * 100"
+      >
+        {{ tick }}
+      </span>
+    }
+  </div>
+  @for (day of order(); track day) {
+    <hw-day-strip
+      [blocks]="days()[day]"
+      [label]="shortLabel(day)"
+      [fullLabel]="longLabel(day)"
+      [min]="min()"
+      [max]="max()"
+      [nowMinutes]="nowFor(day)"
+      [hasProblem]="hasProblem(day)"
+      [interactive]="interactive()"
+      (selected)="daySelected.emit(day)"
+    />
+  }
+  <div
+    class="legend"
+    role="group"
+    [attr.aria-label]="s.legend"
+  >
+    <span class="legend-value">{{ s.legendLow(legendLow()) }}</span>
+    <span
+      class="legend-bar"
+      aria-hidden="true"
+      [style.background]="legendGradient()"
+    ></span>
+    <span class="legend-value">{{ s.legendHigh(legendHigh()) }}</span>
+    <span class="legend-off">
+      <span
+        class="legend-swatch"
+        aria-hidden="true"
+      ></span>
+      {{ s.legendOff }}
+    </span>
+  </div>
+</section>

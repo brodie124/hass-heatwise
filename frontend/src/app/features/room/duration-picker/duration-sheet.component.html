@@ -1,0 +1,45 @@
+<hw-sheet-header
+  headingId="hw-duration-title"
+  [heading]="s.room.endSheetTitle"
+/>
+
+<div class="body">
+  <hw-segmented-control
+    [label]="s.room.endTypeLabel"
+    [options]="typeOptions"
+    [value]="type()"
+    (valueChange)="setType($event)"
+  />
+
+  @if (isFixed()) {
+    <hw-segmented-control
+      [label]="s.room.endDurationLabel"
+      [options]="durationOptions"
+      [value]="durationKey()"
+      (valueChange)="setDuration($event)"
+    />
+  }
+
+  @if (isCustom()) {
+    <hw-text-field
+      kind="number"
+      inputMode="numeric"
+      [label]="s.room.endCustomLabel"
+      [suffix]="s.room.endCustomSuffix"
+      [min]="15"
+      [max]="720"
+      [step]="1"
+      [errors]="customErrors"
+      [formControl]="custom"
+    />
+  }
+
+  <hw-button
+    variant="primary"
+    [fullWidth]="true"
+    [disabled]="!canApply()"
+    (click)="apply()"
+  >
+    {{ s.room.endApply }}
+  </hw-button>
+</div>

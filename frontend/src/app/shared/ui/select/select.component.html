@@ -1,0 +1,88 @@
+<hw-form-field
+  [label]="label()"
+  [hint]="hint()"
+  [required]="required()"
+  [control]="control()"
+  [errors]="errors()"
+  [serverError]="serverError()"
+>
+  <button
+    #trigger
+    hwFormControl
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    type="button"
+    class="trigger"
+    role="combobox"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-controls]="isOpen() ? listId : null"
+    [disabled]="isDisabled()"
+    (click)="toggle()"
+    (keydown)="handleTriggerKeydown($event)"
+  >
+    <span
+      class="value"
+      [class.placeholder]="!selected()"
+    >
+      {{ selected()?.label ?? placeholder() ?? strings.selectPlaceholder }}
+    </span>
+    <hw-icon name="chevron-down" />
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="isOpen()"
+    [cdkConnectedOverlayMinWidth]="triggerWidth()"
+    [cdkConnectedOverlayFlexibleDimensions]="true"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    (backdropClick)="close()"
+    (detach)="close(false)"
+  >
+    <!-- The open list is a landmark of its own: the overlay container lives outside <main> (axe "region"). -->
+    <div
+      class="panel"
+      role="region"
+      [attr.aria-label]="strings.selectOptions(label())"
+    >
+      <ul
+        class="listbox"
+        role="listbox"
+        tabindex="-1"
+        [id]="listId"
+        [attr.aria-label]="label()"
+        [attr.aria-activedescendant]="activeId()"
+        (keydown)="handleListKeydown($event)"
+      >
+        @for (option of options(); track $index; let i = $index) {
+          <!-- Keyboard operation lives on the focused listbox (aria-activedescendant), not on each option. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <li
+            role="option"
+            class="option"
+            [id]="optionId(i)"
+            [class.active]="i === activeIndex()"
+            [attr.aria-selected]="option.value === value()"
+            [attr.aria-disabled]="option.disabled ? 'true' : null"
+            (click)="pick(i)"
+            (mousemove)="activeIndex.set(i)"
+          >
+            <span class="option-text">
+              <span>{{ option.label }}</span>
+              @if (option.hint) {
+                <span class="option-hint">{{ option.hint }}</span>
+              }
+            </span>
+            @if (option.value === value()) {
+              <hw-icon name="check" />
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  </ng-template>
+</hw-form-field>

@@ -1,0 +1,178 @@
+<hw-page-header
+  [heading]="s.splitTitle"
+  [subtitle]="room()?.name ?? null"
+  [backUrl]="backUrl()"
+/>
+
+@switch (phase()) {
+  @case ('loading') {
+    <div
+      class="screen"
+      role="status"
+      [attr.aria-label]="s.loading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('missing') {
+    <hw-empty-state
+      icon="home"
+      [heading]="s.roomMissingTitle"
+      [message]="s.roomMissingMessage"
+    />
+  }
+  @case ('archived') {
+    <hw-empty-state
+      icon="info"
+      [heading]="s.splitInactive"
+    />
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.loadFailedTitle"
+      [message]="s.loadFailedMessage"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retryLoad()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @default {
+    @if (room(); as source) {
+      <div class="screen">
+        @if (phase() === 'step2-failed') {
+          <hw-banner
+            class="step2-failed"
+            severity="error"
+            live="assertive"
+            [heading]="s.splitStep2FailedTitle"
+          >
+            {{ s.splitStep2FailedMessage(movedNames()) }}
+            @if (step2Error(); as message) {
+              <span class="reason">{{ message }}</span>
+            }
+          </hw-banner>
+        }
+
+        <p class="hint">{{ s.splitIntro }}</p>
+
+        @if (zones().length < 2) {
+          <hw-banner severity="info">{{ s.splitNeedTwo }}</hw-banner>
+        }
+
+        <hw-text-field
+          class="new-name"
+          [formControl]="name"
+          [label]="s.splitNewName"
+          [required]="true"
+          [maxLength]="maxNameLength"
+          [disabled]="!canAct() && phase() !== 'step2-failed'"
+          [errors]="nameErrors"
+          [serverError]="nameError()"
+        />
+
+        <hw-select
+          class="new-area"
+          [formControl]="areaId"
+          [label]="s.splitNewArea"
+          [options]="areaOptions()"
+        />
+
+        <hw-form-field
+          class="zones"
+          [label]="s.splitZonesLabel"
+          [hint]="s.splitZonesHint"
+          [required]="true"
+          [serverError]="zonesError()"
+        >
+          <ul
+            class="zone-list"
+            [attr.aria-label]="s.splitZonesLabel"
+          >
+            @for (zone of zones(); track zone.entityId) {
+              <li>
+                <hw-checkbox
+                  [checked]="isMoved(zone.entityId)"
+                  [disabled]="!canAct() || frozen()"
+                  (checkedChange)="toggleZone(zone.entityId, $event)"
+                >
+                  {{ zone.name }}
+                </hw-checkbox>
+              </li>
+            }
+          </ul>
+        </hw-form-field>
+
+        @if (temperatureSensor() || humiditySensor()) {
+          <hw-form-field [label]="s.splitSensorsLabel">
+            <ul
+              class="zone-list"
+              [attr.aria-label]="s.splitSensorsLabel"
+            >
+              @if (temperatureSensor(); as sensor) {
+                <li>
+                  <hw-checkbox
+                    class="move-temperature"
+                    [checked]="movedTemperature()"
+                    [disabled]="!canAct() || frozen()"
+                    (checkedChange)="setMovedTemperature($event)"
+                  >
+                    {{ s.temperatureSensorLabel }}: {{ sensor.name }}
+                  </hw-checkbox>
+                </li>
+              }
+              @if (humiditySensor(); as sensor) {
+                <li>
+                  <hw-checkbox
+                    class="move-humidity"
+                    [checked]="movedHumidity()"
+                    [disabled]="!canAct() || frozen()"
+                    (checkedChange)="setMovedHumidity($event)"
+                  >
+                    {{ s.humiditySensorLabel }}: {{ sensor.name }}
+                  </hw-checkbox>
+                </li>
+              }
+            </ul>
+          </hw-form-field>
+        }
+
+        <div class="footer">
+          @if (phase() === 'step2-failed') {
+            <hw-button
+              class="undo"
+              variant="secondary"
+              [disabled]="!canAct()"
+              (click)="undoAsync()"
+            >
+              {{ s.splitUndo }}
+            </hw-button>
+            <hw-button
+              class="retry"
+              variant="primary"
+              [disabled]="!canAct()"
+              (click)="retryAsync()"
+            >
+              {{ s.splitRetry }}
+            </hw-button>
+          } @else {
+            <hw-button
+              class="start"
+              variant="primary"
+              [disabled]="!canStart()"
+              [loading]="phase() === 'working'"
+              (click)="startAsync()"
+            >
+              {{ s.splitStart }}
+            </hw-button>
+          }
+        </div>
+      </div>
+    }
+  }
+}

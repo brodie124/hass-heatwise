@@ -1,0 +1,192 @@
+@switch (view()) {
+  @case ('loading') {
+    <hw-page-header
+      [heading]="s.room.title"
+      [backUrl]="paths.home"
+    />
+    <div
+      class="loading hw-page hw-stack"
+      role="status"
+      [attr.aria-label]="s.room.loading"
+    >
+      <hw-skeleton
+        shape="block"
+        height="12rem"
+      />
+      <hw-skeleton
+        shape="line"
+        width="60%"
+      />
+    </div>
+  }
+  @case ('missing') {
+    <hw-page-header
+      [heading]="s.room.title"
+      [backUrl]="paths.home"
+    />
+    @if (archivedName(); as name) {
+      <hw-empty-state
+        icon="trash"
+        [heading]="s.room.deletedTitle(name)"
+      >
+        <hw-button
+          variant="primary"
+          [loading]="restoring()"
+          [disabled]="!canAct()"
+          (click)="restoreAsync()"
+        >
+          {{ s.room.restore }}
+        </hw-button>
+        <hw-link-button
+          variant="text"
+          [to]="paths.home"
+        >
+          {{ s.common.backToHome }}
+        </hw-link-button>
+      </hw-empty-state>
+    } @else {
+      <hw-empty-state
+        icon="home"
+        [heading]="s.room.notFoundTitle"
+      >
+        <hw-link-button
+          variant="primary"
+          [to]="paths.home"
+        >
+          {{ s.common.backToHome }}
+        </hw-link-button>
+      </hw-empty-state>
+    }
+  }
+  @case ('room') {
+    @if (room(); as room) {
+      <hw-page-header
+        [heading]="room.name"
+        [backUrl]="paths.home"
+      >
+        @if (isAdmin()) {
+          <hw-icon-button
+            icon="settings"
+            [label]="s.room.settings"
+            (click)="goToSettings()"
+          />
+        }
+      </hw-page-header>
+
+      <section class="hw-page hw-stack">
+        <div class="readings">
+          <p
+            class="current"
+            [class.stale]="readingStale()"
+          >
+            <span class="visually-hidden">{{ s.room.currentTemperature }}: {{ currentSpoken() }}</span>
+            <span
+              class="current-number"
+              aria-hidden="true"
+              >{{ currentText() }}</span
+            >
+          </p>
+          @if (humidityText(); as humidity) {
+            <p class="humidity">
+              <hw-icon name="drop" />
+              {{ humidity }}
+            </p>
+          }
+        </div>
+
+        @if (viewOnly()) {
+          <p class="note">{{ s.common.viewOnly }}</p>
+        }
+
+        <hw-temperature-dial
+          [name]="room.name"
+          [value]="shownTarget()"
+          [min]="room.min_target"
+          [max]="room.max_target"
+          [unit]="unit()"
+          [statusText]="statusText()"
+          [disabled]="dialDisabled()"
+          [pendingTone]="pendingTone()"
+          [tone]="dialTone()"
+          (committed)="onCommitted($event)"
+        />
+
+        @if (pickerVisible()) {
+          <div class="picker">
+            <hw-duration-picker
+              [label]="chipLabel()"
+              [choice]="choiceForSheet()"
+              [disabled]="!canAct()"
+              (choiceChange)="onEndChosen($event)"
+            />
+          </div>
+        }
+
+        @if (status(); as status) {
+          <div
+            class="status"
+            role="status"
+          >
+            <p class="headline">
+              @if (glyph(); as glyph) {
+                <hw-icon [name]="glyph.icon" />
+              }
+              <span class="headline-text">{{ status.headline }}</span>
+            </p>
+            @if (status.detail; as detail) {
+              <p class="detail">{{ detail }}</p>
+            }
+            @for (note of status.notes; track note) {
+              <p class="detail">{{ note }}</p>
+            }
+          </div>
+        }
+
+        @if (timeZoneNote(); as note) {
+          <p class="note">{{ note }}</p>
+        }
+
+        <div class="actions">
+          @if (hasOverride()) {
+            <hw-button
+              variant="primary"
+              icon="resume"
+              [fullWidth]="true"
+              [loading]="resuming()"
+              [disabled]="!canAct()"
+              (click)="resume()"
+            >
+              {{ s.room.resumeSchedule }}
+            </hw-button>
+          }
+          <hw-button
+            variant="secondary"
+            icon="chevron-up-double"
+            [fullWidth]="true"
+            [loading]="boosting()"
+            [disabled]="boostDisabled()"
+            (click)="boost()"
+          >
+            {{ boostLabel() }}
+          </hw-button>
+        </div>
+
+        @if (roomDisabled() && isAdmin()) {
+          <hw-list-row
+            icon="edit"
+            [text]="s.room.openRoomManagement"
+            [routerLink]="paths.manageRoom(room.room_id)"
+          />
+        }
+
+        <nav class="links hw-bleed">
+          <hw-list-row
+            icon="clock-flame"
+            [text]="s.room.schedule"
+            [routerLink]="paths.schedule(room.room_id)"
+          />
+        </nav>
+      </section>
+    }
+  }
+}

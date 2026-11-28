@@ -1,0 +1,60 @@
+<ng-template #body>
+  <span
+    class="day"
+    aria-hidden="true"
+  >
+    {{ label() }}
+  </span>
+  <span
+    class="track"
+    aria-hidden="true"
+  >
+    @for (view of views(); track $index; let i = $index) {
+      <span
+        class="segment"
+        [class.same-next]="sameAsNext(i)"
+        [style.flex]="flexOf(view)"
+        [style.background]="colorOf(view.target)"
+      >
+        @if (showLabel(view)) {
+          <span
+            class="value"
+            [attr.data-label]="labelOf(view)"
+          ></span>
+        }
+      </span>
+    }
+    @if (nowPercent(); as now) {
+      <span
+        class="now"
+        [style.left.%]="now"
+        [attr.title]="s.nowMarker"
+      ></span>
+    }
+  </span>
+  @if (hasProblem()) {
+    <span class="problem">
+      <hw-icon name="warning" />
+      <span class="problem-text">{{ s.dayHasProblem }}</span>
+    </span>
+  }
+</ng-template>
+
+@if (interactive()) {
+  <button
+    type="button"
+    class="strip"
+    [attr.aria-label]="buttonName()"
+    (click)="selected.emit()"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </button>
+} @else {
+  <div
+    class="strip"
+    role="img"
+    [attr.aria-label]="summary()"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </div>
+}

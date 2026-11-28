@@ -1,0 +1,208 @@
+<hw-page-header
+  [heading]="heading()"
+  [subtitle]="activeDay() === null ? s.weekView : activeDayName()"
+  [backUrl]="backUrl()"
+>
+  @if (isAdmin() && loadState() === 'ready') {
+    <hw-button
+      variant="primary"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (click)="saveAsync()"
+    >
+      {{ s.save }}
+    </hw-button>
+  }
+</hw-page-header>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="loading"
+      role="status"
+      [attr.aria-label]="s.loading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('missing') {
+    <hw-empty-state
+      icon="home"
+      [heading]="s.roomMissingTitle"
+      [message]="s.roomMissingMessage"
+    />
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.loadFailedTitle"
+      [message]="s.loadFailedMessage"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @case ('ready') {
+    @if (draft(); as currentDraft) {
+      <div class="content">
+        @if (!isAdmin()) {
+          <hw-banner
+            severity="info"
+            icon="lock"
+          >
+            {{ s.readOnlyHint }}
+          </hw-banner>
+        }
+
+        @if (hasConflict()) {
+          <hw-banner
+            severity="warning"
+            [actionLabel]="s.conflictResolve"
+            (action)="resolveConflictAsync()"
+          >
+            {{ s.conflictBanner }}
+          </hw-banner>
+        }
+
+        @if (invalid() !== null) {
+          <hw-banner
+            severity="error"
+            [heading]="s.invalidTitle"
+          >
+            {{ s.invalidMessage }}
+          </hw-banner>
+        }
+
+        @if (isAdmin()) {
+          <div class="toolbar">
+            @if (isDirty()) {
+              <hw-chip icon="edit">{{ s.unsavedBadge }}</hw-chip>
+            }
+            <span class="spacer"></span>
+            <hw-button
+              variant="text"
+              [disabled]="!canUndo()"
+              [ariaLabel]="s.undoLabel"
+              (click)="undo()"
+            >
+              {{ s.undo }}
+            </hw-button>
+            <hw-button
+              variant="text"
+              [disabled]="!isDirty() || saving()"
+              (click)="cancelAsync()"
+            >
+              {{ s.cancel }}
+            </hw-button>
+          </div>
+        }
+
+        @if (activeDay(); as dayKey) {
+          <section
+            class="day-editor"
+            [attr.aria-label]="s.dayView(activeDayName())"
+          >
+            <div class="day-nav">
+              <hw-button
+                variant="text"
+                icon="back"
+                (click)="showWeek()"
+              >
+                {{ s.allDays }}
+              </hw-button>
+              @if (canEdit()) {
+                <hw-button
+                  icon="copy"
+                  (click)="copyAsync()"
+                >
+                  {{ s.copyTo }}
+                </hw-button>
+              }
+            </div>
+
+            <div
+              class="day-picker"
+              role="group"
+              [attr.aria-label]="s.dayPicker"
+            >
+              @for (option of dayOptions(); track option.value) {
+                <hw-chip
+                  [interactive]="true"
+                  [pressed]="option.value === dayKey"
+                  [icon]="option.value === dayKey ? 'check' : null"
+                  (click)="switchDay(option.value)"
+                >
+                  {{ option.label }}
+                </hw-chip>
+              }
+            </div>
+
+            @if (activeBlocks(); as blocks) {
+              <hw-boundary-strip
+                [blocks]="blocks"
+                [min]="min()"
+                [max]="max()"
+                [editable]="canEdit()"
+                [selectedIndex]="selectedBlock()"
+                [nowMinutes]="today() === dayKey ? nowMinutes() : null"
+                (boundaryMoveStarted)="onBoundaryStarted()"
+                (boundaryMoved)="onBoundaryMoved($event)"
+                (blockSelected)="openBlock($event)"
+                (addRequested)="addBoundaryAt($event)"
+              />
+            }
+
+            <p class="hint">{{ canEdit() ? s.editHint : s.readOnlyHint }}</p>
+
+            @for (line of dayViolationLines(); track $index) {
+              <hw-list-row
+                icon="warning"
+                [text]="line.text"
+              />
+            }
+
+            <h2 class="section-heading">{{ s.blocksHeading }}</h2>
+            <div class="block-list">
+              @for (row of blockRows(); track $index; let i = $index) {
+                <hw-list-row
+                  [text]="row.text"
+                  [value]="row.value"
+                  [interactive]="canEdit()"
+                  (click)="openBlock(i)"
+                />
+              }
+            </div>
+          </section>
+        } @else {
+          <hw-week-overview
+            [days]="currentDraft.days()"
+            [min]="min()"
+            [max]="max()"
+            [today]="today()"
+            [nowMinutes]="nowMinutes()"
+            [problemDays]="problemDays()"
+            (daySelected)="openDay($event)"
+          />
+
+          @for (line of violationLines(); track $index) {
+            <hw-list-row
+              icon="warning"
+              [text]="line.text"
+              [interactive]="true"
+              (click)="openDay(line.day)"
+            />
+          }
+        }
+
+        @if (zoneNote(); as note) {
+          <p class="note">{{ note }}</p>
+        }
+      </div>
+    }
+  }
+}

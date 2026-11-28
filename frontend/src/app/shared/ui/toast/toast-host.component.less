@@ -1,0 +1,62 @@
+@tones: heat, cool, comfort, off, manual, alert, stale;
+
+:host {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1100; // above the CDK overlay container (1000) so toasts stay visible over dialogs
+  display: block;
+  pointer-events: none;
+}
+
+.host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-2);
+  align-items: center;
+  // Only while a toast is shown: the stack's height is published as --hw-toast-inset (see the component) and the page
+  // reserves that room at its end, so the toast never hides the last controls of the page for good (IR-20, IR-25).
+  &.has-toasts {
+    padding: 0 var(--hw-space-4) var(--hw-space-4);
+  }
+}
+
+// A toast is a row that wraps (IR-25): at 200 % text the action and the dismiss button drop under the message instead
+// of squeezing it to one letter per line.
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-2);
+  width: 100%;
+  max-width: var(--hw-content-max);
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-1) var(--hw-space-2) var(--hw-space-1) var(--hw-space-4);
+  border: 2px solid var(--hw-text);
+  border-radius: var(--hw-radius-md);
+  background: var(--hw-surface);
+  box-shadow: var(--hw-shadow);
+  color: var(--hw-text);
+  pointer-events: auto;
+}
+
+.message {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+// The dismiss button stays at the end of whichever line it lands on.
+.toast > hw-icon-button {
+  margin-inline-start: auto;
+}
+
+each(@tones, {
+  .toast[data-tone='@{value}'] {
+    border-color: ~'var(--hw-@{value})';
+
+    > hw-icon {
+      color: ~'var(--hw-@{value})';
+    }
+  }
+});

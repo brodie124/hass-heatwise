@@ -1,0 +1,88 @@
+<hw-page-header
+  [heading]="heading()"
+  [backUrl]="backUrl"
+>
+  @if (isAdmin() && loadState() === 'ready') {
+    <hw-button
+      variant="primary"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (click)="saveAsync()"
+    >
+      {{ s.roomSave }}
+    </hw-button>
+  }
+</hw-page-header>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="loading"
+      role="status"
+      [attr.aria-label]="s.roomsLoading"
+    >
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('missing') {
+    <hw-empty-state
+      icon="home"
+      [heading]="s.roomNotFound"
+    />
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.roomLoadFailed"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @case ('ready') {
+    <div class="content">
+      @if (!isAdmin()) {
+        <hw-banner
+          severity="info"
+          icon="lock"
+        >
+          {{ s.roomViewOnly }}
+        </hw-banner>
+      }
+      @if (hasConflict()) {
+        <hw-banner
+          severity="warning"
+          [heading]="s.roomConflictTitle"
+          [actionLabel]="s.roomConflictAction"
+          (action)="showLatest()"
+        >
+          {{ s.roomConflictMessage }}
+        </hw-banner>
+      }
+      @if (generalViolations().length > 0) {
+        <hw-banner
+          severity="error"
+          live="assertive"
+          [heading]="s.serverRejectedTitle"
+        >
+          <ul class="violations">
+            @for (line of generalViolations(); track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </hw-banner>
+      }
+
+      <hw-policy-fields
+        [form]="policy"
+        [allowInherit]="true"
+        [inheritCurrent]="inheritCurrent()"
+        [durationServerError]="durationError()"
+      />
+    </div>
+  }
+}

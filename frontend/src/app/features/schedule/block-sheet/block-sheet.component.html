@@ -1,0 +1,106 @@
+<hw-sheet-header
+  [heading]="title()"
+  [headingId]="titleId"
+/>
+
+<div class="section">
+  <hw-segmented-control
+    [label]="s.targetMode"
+    [options]="modeOptions"
+    [value]="mode()"
+    (valueChange)="setMode($event)"
+  />
+  @if (!isOff()) {
+    <hw-stepper
+      [label]="s.targetMode"
+      [valueText]="targetText()"
+      [decreaseLabel]="s.decrease"
+      [increaseLabel]="s.increase"
+      [canDecrease]="canLower()"
+      [canIncrease]="canRaise()"
+      (decrease)="step(-1)"
+      (increase)="step(1)"
+    />
+  } @else {
+    <p
+      class="target"
+      aria-live="polite"
+    >
+      {{ targetText() }}
+    </p>
+  }
+</div>
+
+<div class="section times">
+  <hw-select
+    [label]="s.startTime"
+    [options]="startOptions()"
+    [value]="view()?.start ?? null"
+    [disabled]="startFixed()"
+    [hint]="startFixed() ? s.firstBlockFixed : null"
+    (valueChange)="setStart($event)"
+  />
+  <hw-select
+    [label]="s.endTime"
+    [options]="endOptions()"
+    [value]="view()?.end ?? null"
+    [disabled]="endFixed()"
+    (valueChange)="setEnd($event)"
+  />
+</div>
+
+<div class="section">
+  <hw-field-action-row>
+    <hw-select
+      [label]="s.splitAt"
+      [options]="splitOptions()"
+      [value]="splitAt()"
+      [disabled]="!canSplit()"
+      [hint]="canSplit() ? s.splitHint : s.splitHintFull"
+      (valueChange)="chooseSplit($event)"
+    />
+    <hw-button
+      hwFieldAction
+      variant="secondary"
+      [disabled]="!canSplit()"
+      (click)="split()"
+    >
+      {{ s.split }}
+    </hw-button>
+  </hw-field-action-row>
+  <p class="hint">{{ s.deleteHint }}</p>
+</div>
+
+<hw-sheet-action-bar>
+  <hw-button
+    hwActionStart
+    variant="danger"
+    icon="trash"
+    [disabled]="!canDelete()"
+    (click)="delete()"
+  >
+    {{ s.deleteBlock }}
+  </hw-button>
+  @if (canMergePrevious()) {
+    <hw-button
+      variant="secondary"
+      (click)="merge(-1)"
+    >
+      {{ s.mergePrevious }}
+    </hw-button>
+  }
+  @if (canMergeNext()) {
+    <hw-button
+      variant="secondary"
+      (click)="merge(1)"
+    >
+      {{ s.mergeNext }}
+    </hw-button>
+  }
+  <hw-button
+    variant="primary"
+    (click)="done()"
+  >
+    {{ s.done }}
+  </hw-button>
+</hw-sheet-action-bar>

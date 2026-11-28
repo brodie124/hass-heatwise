@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+// The label keeps at least 6rem; when the state and the switch do not fit beside it (200 % text on a 360 px phone, IR-25)
+// they wrap under it, the switch at the end, instead of squeezing the label to a few letters.
+.toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-3);
+  width: 100%;
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-1) 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.text {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.state {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+.track {
+  margin-inline-start: auto;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 3.25rem;
+  height: 2rem;
+  padding: 0.125rem;
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-surface-2);
+  transition: background-color var(--hw-motion-fast);
+}
+
+.knob {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--hw-text);
+  color: var(--hw-bg);
+  transition: transform var(--hw-motion-fast);
+
+  hw-icon {
+    --hw-icon-size: 1rem;
+  }
+}
+
+.toggle[aria-checked='true'] {
+  .track {
+    background: var(--hw-manual-soft);
+    border-color: var(--hw-manual);
+  }
+
+  .knob {
+    background: var(--hw-manual);
+    color: var(--hw-on-solid);
+    transform: translateX(1.25rem);
+  }
+}
+
+.toggle:disabled {
+  opacity: 0.55;
+}

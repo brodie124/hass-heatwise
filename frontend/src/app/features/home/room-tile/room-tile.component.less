@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  // The numeral scales with the tile (container width), so "21.0°" never wraps at 360 px or 200 % text (IR-25).
+  container-type: inline-size;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-2);
+}
+
+// Names wrap instead of truncating (IR-25).
+.name {
+  min-width: 0;
+  font-size: var(--hw-font-size-md);
+  font-weight: var(--hw-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.flame {
+  flex: none;
+  color: var(--hw-heat);
+}
+
+// The readout (current large, target smaller and bold on one baseline) and the status glyph share a row; the row wraps
+// at 360 px and 200 % text instead of overflowing (IR-25).
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-2);
+  margin-top: var(--hw-space-1);
+}
+
+hw-temperature-readout {
+  flex: 1 1 auto;
+  --hw-readout-current-size: min(var(--hw-font-size-numeral), 20cqw);
+}
+
+// The glyph takes the tile's state colour; its accessible name carries the meaning (IR-21, IR-23).
+.glyph {
+  flex: none;
+  color: var(--hw-tone);
+}
+
+.note {
+  margin: var(--hw-space-1) 0 0;
+  // Not muted: on the dimmed (opacity) greyed tile muted text would fall below 4.5:1 (IR-19).
+  color: var(--hw-text);
+  font-size: var(--hw-font-size-lg);
+}

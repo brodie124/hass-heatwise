@@ -1,0 +1,35 @@
+# Marketplace/HACS and hassfest validation (docs/04 § Repository layout, docs/11 § CI validation).
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *" # nightly: catches upstream hassfest / HACS rule changes
+  workflow_dispatch:
+
+# Nothing is granted by default; each job asks only for what it needs.
+permissions: {}
+
+jobs:
+  hassfest:
+    name: hassfest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@2026.11.0
+
+  hacs:
+    name: HACS / Marketplace
+    # hacs/action can only validate public repositories; skip it while this one is private.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration

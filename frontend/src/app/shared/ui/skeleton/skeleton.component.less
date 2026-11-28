@@ -1,0 +1,51 @@
+:host {
+  display: block;
+  overflow: hidden;
+  background: var(--hw-surface-2);
+}
+
+:host([data-shape='line']) {
+  height: 1rem;
+  border-radius: var(--hw-radius-sm);
+}
+
+:host([data-shape='block']) {
+  height: 4rem;
+  border-radius: var(--hw-radius-sm);
+}
+
+:host([data-shape='circle']) {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+}
+
+:host([data-shape='tile']) {
+  height: 7rem;
+  border-radius: var(--hw-radius-md);
+}
+
+.fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// IR-24: the shimmer only runs when motion is allowed.
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    background: linear-gradient(90deg, transparent, var(--hw-border-soft), transparent);
+    background-size: 200% 100%;
+    animation: hw-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes hw-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}

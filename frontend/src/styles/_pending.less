@@ -1,0 +1,91 @@
+// Pending state (IR-06, IR-23, IR-24): `[hwPending]` (shared/ui/pending) puts `.hw-pending`,
+// `data-pending-tone` and `aria-busy` on an element; this file styles it. Global because an attribute directive has
+// no styles of its own. Specificity is kept at zero (:where) wherever a component should be able to override.
+
+// The mix percentage is a registered property so that it can be animated (the pulse). Browsers without
+// @property still show the static mid value.
+@property --hw-pending-mix {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 14%;
+}
+
+@pending-tones: neutral, heat, cool, comfort, off, manual, alert, stale;
+
+.hw-pending {
+  --hw-pending-color: var(--hw-pending-neutral);
+  --hw-pending-tint: color-mix(in srgb, var(--hw-pending-color) var(--hw-pending-mix), var(--hw-surface));
+}
+
+each(@pending-tones, {
+  .hw-pending[data-pending-tone='@{value}'] {
+    --hw-pending-color: ~'var(--hw-pending-@{value})';
+  }
+});
+
+:where(.hw-pending) {
+  position: relative;
+  background-color: var(--hw-pending-fill, var(--hw-pending-tint));
+}
+
+// Motion allowed: a slow pulse of the tint between the low and high mix (also pulses anything that reads
+// --hw-pending-tint or --hw-pending-mix, such as a tile's inner card).
+@media (prefers-reduced-motion: no-preference) {
+  .hw-pending {
+    animation: hw-pending-pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes hw-pending-pulse {
+  from {
+    --hw-pending-mix: var(--hw-pending-mix-low);
+  }
+
+  to {
+    --hw-pending-mix: var(--hw-pending-mix-high);
+  }
+}
+
+// "Sending…" is read by screen readers; it is only seen under reduced motion.
+.hw-pending-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+// IR-24: no animation. A static dulled style, a dashed outline and a visible label carry the state without motion
+// or colour alone.
+@media (prefers-reduced-motion: reduce) {
+  .hw-pending {
+    --hw-pending-mix: 14%;
+
+    animation: none;
+  }
+
+  :where(.hw-pending) {
+    outline: 2px dashed var(--hw-pending-color);
+    outline-offset: -2px;
+  }
+
+  .hw-pending-label {
+    inset-block-start: var(--hw-space-1);
+    inset-inline-end: var(--hw-space-2);
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 var(--hw-space-2);
+    overflow: visible;
+    clip-path: none;
+    border-radius: var(--hw-radius-pill);
+    background: var(--hw-surface);
+    color: var(--hw-text);
+    font-size: var(--hw-font-size-xs);
+    font-weight: var(--hw-font-weight-medium);
+  }
+}

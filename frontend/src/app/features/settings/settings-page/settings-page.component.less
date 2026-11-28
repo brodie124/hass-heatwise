@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-4);
+  max-width: var(--hw-content-max);
+  margin-inline: auto;
+  // The page gutter (--hw-gutter), the same as .hw-page: the full-bleed rows below undo exactly that gutter (IR-25).
+  padding: var(--hw-space-2) var(--hw-gutter);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-1);
+}
+
+.section {
+  margin: 0;
+  padding: var(--hw-space-2) var(--hw-space-1);
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+  font-weight: var(--hw-font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.note {
+  margin: 0;
+  color: var(--hw-text-muted);
+}

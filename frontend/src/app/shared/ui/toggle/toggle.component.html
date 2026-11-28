@@ -1,0 +1,24 @@
+<button
+  type="button"
+  class="toggle"
+  role="switch"
+  [attr.aria-checked]="checked()"
+  [attr.aria-label]="ariaLabel()"
+  [disabled]="isDisabled()"
+  (click)="toggle()"
+>
+  <span class="text"><ng-content /></span>
+  @if (showState()) {
+    <span class="state">{{ checked() ? strings.switchOn : strings.switchOff }}</span>
+  }
+  <span
+    class="track"
+    aria-hidden="true"
+  >
+    <span class="knob">
+      @if (checked()) {
+        <hw-icon name="check" />
+      }
+    </span>
+  </span>
+</button>

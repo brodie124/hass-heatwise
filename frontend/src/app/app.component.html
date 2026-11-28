@@ -1,0 +1,31 @@
+@switch (ui.state()) {
+  @case ('booting') {
+    <hw-splash />
+  }
+  @case ('signed-out') {
+    <hw-signed-out />
+  }
+  @default {
+    <div class="shell">
+      <div class="banner-slot">
+        <hw-banner-slot />
+      </div>
+      @if (ui.state() === 'loading') {
+        <hw-progress-bar [label]="s.loadingData" />
+      }
+      <main
+        class="content"
+        [class.dimmed]="ui.isDimmed()"
+        [class.hw-dimmed-root]="ui.isDimmed()"
+        [attr.aria-busy]="ui.state() === 'loading'"
+      >
+        @if (ui.state() === 'not-set-up') {
+          <hw-not-set-up />
+        } @else {
+          <router-outlet />
+        }
+      </main>
+    </div>
+  }
+}
+<hw-toast-host />

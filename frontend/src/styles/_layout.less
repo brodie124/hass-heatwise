@@ -1,0 +1,70 @@
+// Mobile layout primitives (IR-25). Phones are 360-412 px wide and must also survive 200 % text: nothing may
+// truncate and no page may scroll sideways. These are plain utility classes for screens and kit layouts.
+//
+// There is deliberately no global horizontal clipping on html/body: that would hide real overflow bugs
+// instead of fixing them. Overflow is prevented at the source (min-width: 0 on flex/grid children, wrapping text)
+// and a deliberately scrollable region opts in with `.hw-scroll-x`.
+
+html {
+  // Never let a long word push the layout wider than the screen; it wraps instead.
+  overflow-wrap: break-word;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+// A page body: 16 px side gutter on phones (24 px from tablet width, see --hw-gutter), centred, capped at
+// --hw-content-max.
+.hw-page {
+  width: 100%;
+  max-width: var(--hw-content-max);
+  min-width: 0;
+  margin-inline: auto;
+  padding-block: var(--hw-space-4);
+  padding-inline: var(--hw-gutter);
+}
+
+// Vertical rhythm: children are spaced by --hw-stack-gap (default 16 px) on the 4 px grid.
+.hw-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-stack-gap, var(--hw-space-4));
+  min-width: 0;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+// A row that wraps instead of overflowing (chips, buttons, label + value).
+.hw-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-cluster-gap, var(--hw-space-3));
+  min-width: 0;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+// Text a user typed (room, zone and schedule names): may wrap at any character, never truncates (TC-05, IR-25).
+.hw-user-text {
+  overflow-wrap: anywhere;
+}
+
+// A region that is allowed to scroll sideways on purpose (a wide table or the weekly grid).
+.hw-scroll-x {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+// A full-bleed child of `.hw-page` (a list that should touch the screen edges).
+.hw-bleed {
+  margin-inline: calc(var(--hw-gutter) * -1);
+}

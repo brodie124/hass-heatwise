@@ -1,0 +1,15 @@
+{
+  "domain": "heatwise",
+  "name": "Heatwise",
+  "after_dependencies": ["cloud", "history", "person", "recorder"],
+  "codeowners": ["@brodie124"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "webhook", "websocket_api"],
+  "documentation": "https://github.com/brodie124/hass-heatwise",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/brodie124/hass-heatwise/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0-beta.4"
+}

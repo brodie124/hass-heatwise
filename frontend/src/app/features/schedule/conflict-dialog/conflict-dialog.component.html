@@ -1,0 +1,33 @@
+<h2
+  class="title"
+  [id]="titleId"
+>
+  {{ s.conflictTitle }}
+</h2>
+<p
+  class="message"
+  [id]="messageId"
+>
+  {{ s.conflictMessage }}
+</p>
+<div class="actions">
+  <hw-button
+    data-hw-initial-focus
+    variant="secondary"
+    (click)="choose(null)"
+  >
+    {{ s.conflictKeep }}
+  </hw-button>
+  <hw-button
+    variant="secondary"
+    (click)="choose('reload')"
+  >
+    {{ s.conflictReload }}
+  </hw-button>
+  <hw-button
+    variant="danger"
+    (click)="choose('overwrite')"
+  >
+    {{ s.conflictOverwrite }}
+  </hw-button>
+</div>

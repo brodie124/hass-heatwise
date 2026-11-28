@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.readings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--hw-space-3);
+}
+
+.current {
+  margin: 0;
+}
+
+.current-number {
+  font-size: var(--hw-font-size-xl);
+  font-weight: var(--hw-font-weight-bold);
+}
+
+// A reading older than 60 min is dimmed; the status line says how old it is (IR-23).
+.current.stale {
+  opacity: var(--hw-stale-opacity);
+}
+
+.humidity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-1);
+  margin: 0;
+  color: var(--hw-text-muted);
+}
+
+.picker {
+  display: flex;
+  justify-content: center;
+}
+
+.status {
+  text-align: center;
+}
+
+.headline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hw-space-2);
+  margin: 0;
+  font-size: var(--hw-font-size-lg);
+  font-weight: var(--hw-font-weight-bold);
+}
+
+.headline-text {
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  margin: var(--hw-space-1) 0 0;
+  color: var(--hw-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-3);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

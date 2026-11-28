@@ -1,0 +1,13 @@
+<div class="header">
+  <h2
+    class="heading"
+    [attr.id]="headingId()"
+  >
+    {{ heading() }}
+  </h2>
+  <hw-icon-button
+    icon="close"
+    [label]="strings.close"
+    (click)="requestClose()"
+  />
+</div>

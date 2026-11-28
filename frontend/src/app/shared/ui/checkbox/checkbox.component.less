@@ -1,0 +1,58 @@
+:host {
+  display: block;
+}
+
+.checkbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--hw-space-3);
+  min-height: var(--hw-tap);
+  cursor: pointer;
+}
+
+// The native input stays in the accessibility tree and covers the 48 px row; the box is drawn beside it.
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-sm);
+  background: var(--hw-surface);
+
+  hw-icon {
+    --hw-icon-size: 1.25rem;
+  }
+}
+
+.input:checked + .box {
+  border-color: var(--hw-text);
+  background: var(--hw-text);
+  color: var(--hw-bg);
+}
+
+.input:focus-visible + .box {
+  outline: 3px solid var(--hw-focus);
+  outline-offset: 2px;
+}
+
+.input:disabled ~ * {
+  opacity: 0.55;
+}
+
+.text {
+  overflow-wrap: anywhere;
+}

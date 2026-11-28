@@ -1,0 +1,71 @@
+{
+  "format": "heatwise-export",
+  "format_version": 1,
+  "exported_at": "2026-11-21T10:15:00Z",
+  "exported_by_integration_version": "1.5.0",
+  "devices": { "d1": { "webhook_id": "SECRET-WEBHOOK", "key": "SECRET-KEY" } },
+  "mirror": { "refresh_token": "SECRET-REFRESH" },
+  "global": { "mode": "off" },
+  "future_section": { "anything": 1 },
+  "settings": {
+    "general": {
+      "temp_max": 24.0,
+      "boost_temp": 24.0,
+      "future_setting": 7
+    },
+    "devices": { "allow_user_pairing": true },
+    "future_group": { "x": 1 }
+  },
+  "rooms": {
+    "5e1c7a3a-2b8d-4c19-8f40-a6d3b9e2c701": {
+      "id": "5e1c7a3a-2b8d-4c19-8f40-a6d3b9e2c701",
+      "name": "Study",
+      "enabled": true,
+      "sort_order": 3,
+      "area_id": "area_that_does_not_exist",
+      "zones": [
+        { "entity_id": "climate.old_study_trv", "profile": "generic" }
+      ],
+      "zone_write_mode": "all",
+      "primary_zone": null,
+      "sensors": {
+        "temperature": "sensor.old_study_temperature",
+        "humidity": null,
+        "window_contacts": ["binary_sensor.old_study_window"]
+      },
+      "schedule_id": "0b8f2d64-93c1-4e7a-b5d2-17a4c8e90f33",
+      "fallback_schedule_id": null,
+      "override_policy": { "type": "until_next_block", "duration_min": null },
+      "away_temp": null,
+      "presence_enabled": true,
+      "window_enabled": true,
+      "preheat_enabled": false,
+      "preheat_level": "comfort",
+      "deleted_at": null,
+      "revision": 41,
+      "created_at": "2020-01-01T00:00:00Z",
+      "updated_at": "2020-01-01T00:00:00Z",
+      "webhook_id": "SECRET-ROOM-WEBHOOK"
+    }
+  },
+  "schedules": {
+    "0b8f2d64-93c1-4e7a-b5d2-17a4c8e90f33": {
+      "id": "0b8f2d64-93c1-4e7a-b5d2-17a4c8e90f33",
+      "room_id": "5e1c7a3a-2b8d-4c19-8f40-a6d3b9e2c701",
+      "kind": "room",
+      "days": {
+        "mon": [{ "start": "00:00", "target": 16.0 }, { "start": "07:00", "target": 20.0 }, { "start": "21:00", "target": 16.0 }],
+        "tue": "copy:mon",
+        "wed": "copy:mon",
+        "thu": "copy:mon",
+        "fri": "copy:mon",
+        "sat": "copy:mon",
+        "sun": "copy:mon"
+      },
+      "deleted_at": null,
+      "revision": 9,
+      "updated_at": "2020-01-01T00:00:00Z",
+      "updated_by_user_id": "SOME-HA-USER-ID"
+    }
+  }
+}

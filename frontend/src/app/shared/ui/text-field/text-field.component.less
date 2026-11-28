@@ -1,0 +1,53 @@
+:host {
+  display: var(--hw-field-host-display, block);
+}
+
+.control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--hw-space-2);
+  min-height: var(--hw-tap);
+  padding: 0 var(--hw-space-3);
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-sm);
+  background: var(--hw-surface);
+}
+
+// IR-22: the same 3 px focus ring as every other control, drawn around the whole box (the input itself has none).
+.control:focus-within {
+  border-color: var(--hw-focus);
+  outline: 3px solid var(--hw-focus);
+  outline-offset: 2px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  // IR-20: the input is a full 48 px target. It reaches over the box's 2 px border (negative margin), so a tap anywhere on
+  // the box, border included, lands on it.
+  min-height: var(--hw-tap);
+  margin-block: -2px;
+  border: 0;
+  background: transparent;
+  color: var(--hw-text);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--hw-text-muted);
+}
+
+.input:disabled {
+  opacity: 0.55;
+}
+
+.affix {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+// An invalid field is outlined in the alert colour and carries an error icon + text in the field slot (IR-23).
+.control:has(.input[aria-invalid='true']) {
+  border-color: var(--hw-alert);
+}

@@ -1,0 +1,85 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--hw-bg);
+  color: var(--hw-text);
+  font-family: var(--hw-font);
+  font-size: var(--hw-font-size-md);
+  line-height: var(--hw-line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+// IR-22: visible focus everywhere.
+:focus-visible {
+  outline: 3px solid var(--hw-focus);
+  outline-offset: 2px;
+}
+
+// Visually hidden, still read by screen readers.
+.hw-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+// IR-24: no animation or transition under reduced motion (dial, sheets, pulses, spinner).
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// A dimmed screen (not live, 05 UI states) is dimmed once: the screens inside must not dim their own tiles or
+// readings a second time, because two layers of --hw-stale-opacity would drop muted text below 4.5:1 (IR-19).
+.hw-dimmed-root > * {
+  --hw-stale-opacity: 1;
+}

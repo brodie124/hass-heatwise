@@ -1,0 +1,15 @@
+<span class="hw-visually-hidden">{{ label() }}</span>
+<span
+  class="readout"
+  aria-hidden="true"
+>
+  <span
+    class="current"
+    [class.stale]="stale()"
+  >
+    {{ currentText() }}
+  </span>
+  @if (targetText(); as text) {
+    <span class="target">{{ text }}</span>
+  }
+</span>

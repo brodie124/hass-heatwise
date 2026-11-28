@@ -1,0 +1,25 @@
+<main>
+  @if (isFirstLaunch()) {
+    <hw-empty-state
+      icon="lock"
+      [heading]="s.firstLaunch"
+      [headingLevel]="1"
+    />
+  } @else {
+    <hw-empty-state
+      icon="lock"
+      [heading]="s.title"
+      [headingLevel]="1"
+      [message]="isOtherTab() ? s.otherTab : null"
+    >
+      <hw-button
+        variant="primary"
+        (click)="signIn()"
+      >
+        {{ s.signIn }}
+      </hw-button>
+      <p class="hint">{{ s.stableConnectionHint }}</p>
+      <p class="hint">{{ s.breakGlassHint }}</p>
+    </hw-empty-state>
+  }
+</main>

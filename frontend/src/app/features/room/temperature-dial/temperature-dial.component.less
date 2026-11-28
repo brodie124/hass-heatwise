@@ -1,0 +1,162 @@
+// The host is the size container: − / + sit beside the dial while it has room (docs/05 wireframe) and drop beneath it
+// when it does not (200 % text, very narrow screens), so the buttons never overlap the arc (IR-25, IR-20).
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.wrap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'minus dial plus';
+  align-items: center;
+  justify-items: center;
+  column-gap: var(--hw-space-2);
+  row-gap: var(--hw-space-3);
+  --dial-color: var(--hw-text-muted);
+}
+
+.minus {
+  grid-area: minus;
+}
+
+.plus {
+  grid-area: plus;
+}
+
+@container (max-width: 19.5rem) {
+  .wrap {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'dial dial'
+      'minus plus';
+  }
+
+  .minus {
+    justify-self: end;
+    margin-inline-end: var(--hw-space-2);
+  }
+
+  .plus {
+    justify-self: start;
+    margin-inline-start: var(--hw-space-2);
+  }
+}
+
+@tones: heat, cool, comfort, off, manual, alert, stale;
+
+each(@tones, {
+  .wrap[data-tone='@{value}'] {
+    --dial-color: ~'var(--hw-@{value})';
+  }
+});
+
+.dial {
+  position: relative;
+  grid-area: dial;
+  width: 100%;
+  min-width: 0;
+  max-width: 17rem;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dial.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.arc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.track {
+  fill: none;
+  stroke: var(--hw-border-soft);
+  stroke-linecap: round;
+  stroke-width: 14;
+}
+
+.fill {
+  fill: none;
+  stroke: var(--dial-color);
+  stroke-linecap: round;
+  stroke-width: 14;
+}
+
+.detent {
+  fill: var(--hw-surface);
+  stroke: var(--hw-border);
+  stroke-width: 2;
+}
+
+.thumb {
+  fill: var(--hw-surface);
+  stroke: var(--dial-color);
+  stroke-width: 4;
+}
+
+.candidate .thumb {
+  stroke-width: 6;
+}
+
+// The value stays inside the dial at 200 % text size (IR-25).
+.value {
+  position: absolute;
+  inset: 22% 22% 30%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hw-space-1);
+  text-align: center;
+  pointer-events: none;
+}
+
+// The numeral scales with the dial, so it stays inside the arc on a 360 px phone and at 200 % text (IR-25).
+.number {
+  max-width: 100%;
+  font-size: min(var(--hw-font-size-dial), 21cqw);
+  font-weight: var(--hw-font-weight-bold);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+// A command in flight (`hwPending`, IR-06): the arc takes the dulled colour of the state it is heading to; the kit adds
+// the pulsing disc, or under reduced motion a static dashed outline and a visible "Sending…" label (IR-24).
+.dial.hw-pending {
+  --dial-color: var(--hw-pending-color);
+}
+
+// Names the lowest detent next to the start of the arc.
+.off-label {
+  position: absolute;
+  bottom: 6%;
+  left: 10%;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+  pointer-events: none;
+}
+
+.dial:focus-visible {
+  outline: 3px solid var(--hw-focus);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill,
+  .thumb {
+    transition:
+      stroke var(--hw-motion-fast),
+      stroke-width var(--hw-motion-fast);
+  }
+}

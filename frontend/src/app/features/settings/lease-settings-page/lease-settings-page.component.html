@@ -1,0 +1,187 @@
+<hw-page-header
+  [heading]="s.leaseTitle"
+  [backUrl]="backUrl"
+>
+  @if (isAdmin() && loadState() === 'ready') {
+    <hw-button
+      variant="primary"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (click)="saveAsync()"
+    >
+      {{ s.leaseSave }}
+    </hw-button>
+  }
+</hw-page-header>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="content"
+      role="status"
+      [attr.aria-label]="s.roomsLoading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.leaseLoadFailed"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @case ('ready') {
+    <form
+      class="content"
+      [formGroup]="form"
+      (ngSubmit)="saveAsync()"
+    >
+      <p class="intro">{{ s.leaseIntro }}</p>
+      <hw-banner
+        severity="warning"
+        live="off"
+      >
+        {{ s.leaseTimerWarning }}
+      </hw-banner>
+      @if (showAligned()) {
+        <hw-banner
+          severity="warning"
+          live="off"
+        >
+          {{ s.leaseAlignedWarning }}
+        </hw-banner>
+      }
+      @if (modeWarning(); as warning) {
+        <hw-banner
+          severity="warning"
+          live="polite"
+        >
+          {{ warning }}
+        </hw-banner>
+      }
+      @if (generalViolations().length > 0) {
+        <hw-banner
+          severity="error"
+          live="assertive"
+          [heading]="s.serverRejectedTitle"
+        >
+          <ul class="violations">
+            @for (line of generalViolations(); track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </hw-banner>
+      }
+
+      <hw-select
+        formControlName="mode"
+        [label]="s.leaseModeLabel"
+        [options]="modeOptions"
+        [required]="true"
+        [serverError]="fieldErrors()['mode'] ?? null"
+      />
+
+      @if (showTiming()) {
+        <hw-text-field
+          formControlName="timer"
+          kind="number"
+          inputMode="numeric"
+          [label]="s.leaseTimerLabel"
+          [hint]="s.leaseTimerHint"
+          [suffix]="s.minutesSuffix"
+          [step]="1"
+          [required]="true"
+          [errors]="timerErrors"
+          [serverError]="fieldErrors()['timer'] ?? null"
+        />
+        <hw-text-field
+          formControlName="interval"
+          kind="number"
+          inputMode="numeric"
+          [label]="s.leaseIntervalLabel"
+          [hint]="s.leaseIntervalHint"
+          [suffix]="s.minutesSuffix"
+          [step]="1"
+          [required]="true"
+          [errors]="intervalErrors"
+          [serverError]="fieldErrors()['interval'] ?? null"
+        />
+        <hw-text-field
+          formControlName="jitter"
+          kind="number"
+          inputMode="numeric"
+          [label]="s.leaseJitterLabel"
+          [hint]="s.leaseJitterHint"
+          [suffix]="s.minutesSuffix"
+          [step]="1"
+          [required]="true"
+          [errors]="jitterErrors"
+          [serverError]="fieldErrors()['jitter'] ?? null"
+        />
+      }
+
+      @if (showNudge()) {
+        <hw-text-field
+          formControlName="nudgeDelta"
+          kind="number"
+          [label]="s.leaseNudgeDeltaLabel"
+          [hint]="s.leaseNudgeDeltaHint"
+          suffix="°C"
+          [step]="0.1"
+          [required]="true"
+          [errors]="nudgeDeltaErrors"
+          [serverError]="fieldErrors()['nudgeDelta'] ?? null"
+        />
+        <hw-text-field
+          formControlName="nudgeHold"
+          kind="number"
+          inputMode="numeric"
+          [label]="s.leaseNudgeHoldLabel"
+          [hint]="s.leaseNudgeHoldHint"
+          [suffix]="s.secondsSuffix"
+          [step]="1"
+          [required]="true"
+          [errors]="nudgeHoldErrors"
+          [serverError]="fieldErrors()['nudgeHold'] ?? null"
+        />
+      }
+
+      @if (showAligned()) {
+        <hw-text-field
+          formControlName="alignedDelay"
+          kind="number"
+          inputMode="numeric"
+          [label]="s.leaseAlignedDelayLabel"
+          [hint]="s.leaseAlignedDelayHint"
+          [suffix]="s.secondsSuffix"
+          [step]="1"
+          [required]="true"
+          [errors]="alignedDelayErrors"
+          [serverError]="fieldErrors()['alignedDelay'] ?? null"
+        />
+      }
+
+      @if (showTiming()) {
+        <hw-text-field
+          formControlName="failure"
+          kind="number"
+          inputMode="numeric"
+          [label]="s.leaseFailureLabel"
+          [hint]="s.leaseFailureHint"
+          [step]="1"
+          [required]="true"
+          [errors]="failureErrors"
+          [serverError]="fieldErrors()['failure'] ?? null"
+        />
+      }
+    </form>
+  }
+}

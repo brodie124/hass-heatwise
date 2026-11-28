@@ -1,0 +1,52 @@
+# ADR-012: Lease pattern to preserve the Tado failsafe
+
+- **Status:** Accepted (2026-11-21) — flagged, see [OQ-002](../open-questions.md#oq-002): Lease renewal unverified on hardware (`renew_nudge` accepted; hardware tests pending)
+- **Amended 2026-11-21:** `renew_nudge` accepted and `disabled` never used on Tado zones ([OQ-002](../open-questions.md#oq-002)); TF-1 now also requires the value to equal the recorded fallback target ([OQ-010](../open-questions.md#oq-010)).
+- **Amended 2026-11-22:** the hardware tests run during MVP development on a prototype integration, building against `renew_same`, and must pass before the first release that relies on the lease ([OQ-002](../open-questions.md#oq-002)).
+- **Design constraint:** [DC-9](../design-constraints.md#dc-9), [DC-8](../design-constraints.md#dc-8)
+- **Related documents:** [09 – Lease pattern](../09-control-logic.md#lease-pattern) · [09 – Lease modes](../09-control-logic.md#lease-modes) · [09 – Write rules](../09-control-logic.md#write-rules) · [09 – External-change detection](../09-control-logic.md#external-change-detection) · [08 – Tado app settings](../08-hardware-tado-homekit.md#tado-app-settings) · [08 – Hardware validation tests](../08-hardware-tado-homekit.md#hardware-validation-tests) · [10 – Failure modes](../10-resilience-and-backup.md#failure-modes) · [Glossary: Lease](../00-overview.md#glossary) · [ADR-011](ADR-011-tado-via-homekit-controller.md) · [ADR-013](ADR-013-external-change-detection.md)
+
+## Context
+
+When HA is the brain, every setpoint it writes over HomeKit becomes a Tado manual override ([ADR-011](ADR-011-tado-via-homekit-controller.md)). If HA dies, the house should fall back to Tado's own schedule within a bounded time instead of holding HA's last setpoint for ever. While HA is alive, Tado must not revert on its own, because that would look like an external change and fight the integration. HomeKit cannot tell Tado to "resume schedule" (no Auto mode), so expiry of Tado's manual-control timer is the only HomeKit-only way to hand control back.
+
+## Decision
+
+1. In the Tado app, each room's **"Manual Control on the tado° device"** duration **must** be set to **Timer**, e.g. 2 hours ([08 – Tado app settings](../08-hardware-tado-homekit.md#tado-app-settings)).
+2. While HA is online, the integration **must** re-send each zone's current effective target about **every 90 minutes**, renewing the **lease** before it expires. Renewals count as transitions under the write-only-at-transitions rule ([09 – Write rules](../09-control-logic.md#write-rules)).
+3. If HA dies, Tado reverts to its fallback schedule within about 2 hours.
+- **Fallback ([DC-9](../design-constraints.md#dc-9))** if Tado does not apply its timer to HomeKit-originated changes: align Tado's fallback-schedule block boundaries with the integration's. *Derived:* this needs Tado's room setting "Until next automatic change" and boundaries that are **identical** to Heatwise's, not merely close ([09 – Lease modes](../09-control-logic.md#lease-modes)).
+- The renewal strategy is selected per installation from the hardware tests, as the setting `lease.mode` ([09 – Lease modes](../09-control-logic.md#lease-modes)):
+  - `renew_same` (default): re-send the current effective target unchanged.
+  - `renew_nudge`: only if same-value re-sends do not renew the timer but different-value writes do. Each renewal makes **two writes** (a small step down, then back to the target), deliberately writing a value that differs from the effective target for a few seconds.
+  - `aligned`: the [DC-9](../design-constraints.md#dc-9) fallback above; no renewals. Also selected when different-value writes do not renew the timer either.
+  - `disabled`: no renewals and no Tado failsafe; intended only for non-Tado hardware (profile `generic`, whose failsafe is brand-specific).
+- On zones with the `tado_homekit` profile, a numeric renewal **must** send `hvac_mode: heat` before the setpoint (P12 Off quirk, [ADR-011](ADR-011-tado-via-homekit-controller.md), [09 – Write sequence](../09-control-logic.md#write-sequence)).
+- [09 – Lease pattern](../09-control-logic.md#lease-pattern) owns timer values, jitter and the per-zone schedule.
+
+## Alternatives considered
+
+| Alternative | Why rejected |
+|---|---|
+| "Until next automatic change" plus aligned block boundaries, as the **primary** mechanism | **Kept as the fallback, not rejected** ([DC-9](../design-constraints.md#dc-9); `aligned` mode above). Not chosen as the primary mechanism because Tado ends such overrides at the next block **with a different temperature** (or a Home/Away switch). Verified ([source](https://support.tado.com/en/articles/3405564-can-i-adjust-my-heating-cooling-manually-on-my-devices-how-long-does-this-manual-change-stay-active), accessed 2026-11-21). Failover time then depends on the shape of the schedule rather than a fixed bound. |
+| "Until you resume schedule" | Research: Tado would hold HA's last setpoint indefinitely after HA dies, and the V3+ Offline Smart Schedule does not take over in that mode. Verified ([source](https://support.tado.com/en/articles/9691629-how-does-offline-smart-schedule-work-for-v3-devices), accessed 2026-11-21). No failsafe. |
+| Cloud API overlays with an explicit termination | Needs the cloud and quota (100 requests/day for non-subscribers). Verified ([source](https://support.tado.com/en/articles/12165739-limitation-for-rest-api-usage), accessed 2026-11-21). This defeats local control. |
+| No failsafe (HA is the only brain) | An HA outage would leave rooms at HA's last setpoint indefinitely, contrary to [DC-8](../design-constraints.md#dc-8)/[DC-10](../design-constraints.md#dc-10). The `disabled` mode exists only for non-Tado hardware and is never used on Tado zones ([OQ-002](../open-questions.md#oq-002)). |
+| Frequent re-writes (e.g. every few minutes) | Write only at transitions ([DC-8](../design-constraints.md#dc-8)). Also costs valve battery and bridge traffic. |
+
+## Consequences
+
+**Positive**
+- Bounded failover to Tado's schedule (~2 h) without any cloud dependency.
+- Research **supports** the Timer choice: V3+ devices that go offline while in Manual Control switch to the on-device Offline Smart Schedule only when the duration is **Timer** or **Until next time block**. Verified ([source](https://support.tado.com/en/articles/9691629-how-does-offline-smart-schedule-work-for-v3-devices), accessed 2026-11-21). The rollout is ongoing and applies to Measuring Devices only.
+
+**Negative**
+- Extra writes: one per zone about every 90 min. Rooms with several valves multiply this ([ADR-011](ADR-011-tado-via-homekit-controller.md)).
+- A renewal with an unchanged value produces **no HA state change**, so the integration cannot confirm renewal through HA. Verified ([source](https://github.com/Jc2k/aiohomekit/blob/main/aiohomekit/model/__init__.py), accessed 2026-11-21).
+- If renewal fails, Tado reverts at timer expiry, and HA sees a Tado-originated change. Only in the renewal modes (`renew_same`, `renew_nudge`), only when a renewal has failed since the last successful write, and only when the new value equals the recorded Tado fallback-schedule target, rule TF-1 recognises it as a lease lapse and re-asserts the effective target instead of creating an override. Without a recorded fallback schedule, or when attribution is uncertain, the change is handled as a manual change under the room policy. TF-1 never applies in `aligned` or `disabled` mode ([09 – Tado-originated changes](../09-control-logic.md#tado-originated-changes-p15), [ADR-013](ADR-013-external-change-detection.md)).
+- `renew_nudge` doubles the renewal writes and briefly writes a value other than the effective target, which sits uneasily with [DC-8](../design-constraints.md#dc-8) ("write only at transitions"; setpoint nudging fights Tado's loop). The nudge is downward and lasts seconds, so it never creates heat demand; it has been accepted ([OQ-002](../open-questions.md#oq-002)).
+- Household members must not change the room duration or rely on Tado-app overrides. A secondary report suggests per-change app durations may alter the default Tado applies to HomeKit writes. Unverified, secondary ([source](https://github.com/hiall-fyi/tado_ce/discussions/219?sort=new), accessed 2026-11-21).
+
+## Research flags
+
+> **Flag ([OQ-002](../open-questions.md#oq-002): Lease renewal unverified on hardware):** Tado says all smart-home (HomeKit) changes activate Manual Control and that per-room durations must be set in advance. That **indirectly** supports step 1, but no primary source says HomeKit writes get the **Timer** termination. Verified (indirect) ([source](https://support.tado.com/en/articles/3405564-can-i-adjust-my-heating-cooling-manually-on-my-devices-how-long-does-this-manual-change-stay-active), accessed 2026-11-21). Whether re-sending an **identical** setpoint restarts the timer is **Unverified**; no source was found in Tado support, community integrations or HA community. The maximum device timer is undocumented. **Recommendation:** keep the decision. Make the research test plan (15-min timer; same-value re-send; different-value re-send; app per-change duration; expiry) a mandatory commissioning check in [08 – Hardware validation tests](../08-hardware-tado-homekit.md#hardware-validation-tests). As decided on 2026-11-22, the tests run during MVP development on a prototype integration, not before implementation starts; Heatwise is built against the default `renew_same`, and the tests behind the selected lease mode must pass, with results logged, before the first release that relies on the lease. The cloud `tado` integration's overlay `termination` attribute can help observe it ([source](https://github.com/home-assistant/core/tree/dev/homeassistant/components/tado), accessed 2026-11-21). If identical re-sends do not renew, [09 – Lease modes](../09-control-logic.md#lease-modes) provides the contingencies (`renew_nudge`, or the [DC-9](../design-constraints.md#dc-9) block-alignment fallback `aligned`). `renew_nudge` (two writes per renewal, a brief non-target value) was accepted on 2026-11-21, and `disabled` is never used on Tado zones (it removes the failsafe this ADR exists to keep). The question stays open until [HV-02](../08-hardware-tado-homekit.md#hv-02-timer-applied-to-homekit-writes), [HV-03](../08-hardware-tado-homekit.md#hv-03-same-value-re-send-renews-the-timer) and [HV-04](../08-hardware-tado-homekit.md#hv-04-different-value-write-renews-the-timer) have run.

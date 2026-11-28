@@ -1,0 +1,36 @@
+{
+  "name": "heatwise-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-level Playwright tests for Heatwise against a disposable Home Assistant container",
+  "scripts": {
+    "install:browsers": "playwright install chromium",
+    "env:up": "tsx scripts/env-up.ts",
+    "env:reset": "tsx scripts/env-reset.ts",
+    "env:down": "tsx scripts/env-down.ts",
+    "test:e2e": "tsx scripts/run.ts container test",
+    "test:e2e:native": "tsx scripts/run.ts native test",
+    "test:e2e:ui": "tsx scripts/run.ts native test --ui",
+    "test:e2e:ui:container": "tsx scripts/run.ts container test --ui --ui-host=0.0.0.0 --ui-port=8080",
+    "test:visual": "tsx scripts/run.ts container test tests/visual",
+    "test:visual:update": "tsx scripts/run.ts container test tests/visual --update-snapshots=changed",
+    "test:visual:native": "tsx scripts/run.ts native test tests/visual --native-snapshots",
+    "test:visual:update:native": "tsx scripts/run.ts native test tests/visual --native-snapshots --update-snapshots=changed",
+    "test:matrix": "tsx scripts/run-matrix.ts",
+    "report": "playwright show-report playwright-report",
+    "evidence": "tsx scripts/evidence.ts",
+    "evidence:after": "tsx scripts/evidence.ts --after",
+    "typecheck": "tsc --noEmit",
+    "coverage:index": "tsx scripts/coverage-index.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.0",
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "playwright-core": "1.65.0"
+  }
+}

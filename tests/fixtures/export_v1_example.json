@@ -1,0 +1,88 @@
+{
+  "format": "heatwise-export",
+  "format_version": 1,
+  "exported_at": "2026-11-21T10:15:00Z",
+  "exported_by_integration_version": "1.4.0",
+  "settings": {
+    "general": {
+      "temp_min": 5.0, "temp_max": 25.0, "frost_protection_temp": 10.0,
+      "off_strategy": "hvac_off",
+      "default_override_policy": { "type": "until_next_block", "duration_min": 120 },
+      "boost_temp": 25.0, "boost_duration_min": 30,
+      "away_temp_default": 16.0,
+      "archive_retention_days": 30,
+      "new_device_repairs_issue": false,
+      "statistics_sensors": true,
+      "default_schedule": {
+        "mon": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.0 }, { "start": "22:30", "target": 17.0 }],
+        "tue": "copy:mon", "wed": "copy:mon", "thu": "copy:mon", "fri": "copy:mon", "sat": "copy:mon", "sun": "copy:mon"
+      }
+    },
+    "lease": {
+      "mode": "renew_same", "timer_min": 120, "interval_min": 90, "jitter_min": 5,
+      "nudge_delta_c": 0.5, "nudge_hold_s": 5, "aligned_write_delay_s": 120,
+      "failure_issue_after": 3
+    }
+  },
+  "rooms": {
+    "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10": {
+      "id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+      "name": "Living room",
+      "enabled": true,
+      "sort_order": 0,
+      "area_id": "living_room",
+      "zones": [
+        { "entity_id": "climate.tado_smart_radiator_thermostat_va1234567890", "profile": "tado_homekit" },
+        { "entity_id": "climate.tado_smart_radiator_thermostat_va0987654321", "profile": "tado_homekit" }
+      ],
+      "zone_write_mode": "all",
+      "primary_zone": null,
+      "sensors": {
+        "temperature": "sensor.living_room_temperature",
+        "humidity": null,
+        "window_contacts": ["binary_sensor.living_room_window"]
+      },
+      "schedule_id": "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65",
+      "fallback_schedule_id": "c1a7e3d2-4b6f-4e9a-8d0c-2f5b7a9e1c34",
+      "override_policy": { "type": "fixed_duration", "duration_min": 120 },
+      "away_temp": null,
+      "presence_enabled": true,
+      "window_enabled": true,
+      "preheat_enabled": true,
+      "preheat_level": "comfort",
+      "deleted_at": null
+    }
+  },
+  "schedules": {
+    "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65": {
+      "id": "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65",
+      "room_id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+      "kind": "room",
+      "days": {
+        "mon": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "08:30", "target": 18.0 }, { "start": "17:00", "target": 21.0 }, { "start": "22:30", "target": 17.0 }],
+        "tue": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "08:30", "target": 18.0 }, { "start": "17:00", "target": 21.0 }, { "start": "22:30", "target": 17.0 }],
+        "wed": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+        "thu": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+        "fri": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+        "sat": [{ "start": "00:00", "target": 17.0 }, { "start": "08:00", "target": 21.0 }, { "start": "23:00", "target": "off" }],
+        "sun": [{ "start": "00:00", "target": "off" }, { "start": "08:00", "target": 21.0 }, { "start": "22:30", "target": 17.0 }]
+      },
+      "deleted_at": null
+    },
+    "c1a7e3d2-4b6f-4e9a-8d0c-2f5b7a9e1c34": {
+      "id": "c1a7e3d2-4b6f-4e9a-8d0c-2f5b7a9e1c34",
+      "room_id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+      "kind": "fallback",
+      "days": {
+        "mon": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.0 }, { "start": "22:30", "target": 17.0 }],
+        "tue": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.0 }, { "start": "22:30", "target": 17.0 }],
+        "wed": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.0 }, { "start": "22:30", "target": 17.0 }],
+        "thu": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.0 }, { "start": "22:30", "target": 17.0 }],
+        "fri": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.0 }, { "start": "22:30", "target": 17.0 }],
+        "sat": [{ "start": "00:00", "target": 17.0 }, { "start": "08:00", "target": 20.0 }, { "start": "23:00", "target": 10.0 }],
+        "sun": [{ "start": "00:00", "target": 10.0 }, { "start": "08:00", "target": 20.0 }, { "start": "22:30", "target": 17.0 }]
+      },
+      "deleted_at": null
+    }
+  }
+}

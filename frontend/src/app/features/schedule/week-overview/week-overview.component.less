@@ -1,0 +1,60 @@
+:host {
+  display: block;
+}
+
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-1);
+}
+
+// Axis labels sit above the track column (3.5rem day label + gap, see hw-day-strip).
+.axis {
+  position: relative;
+  height: 1.25rem;
+  margin-inline-start: calc(3.5rem + var(--hw-space-2));
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+}
+
+.tick {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.tick:first-child {
+  transform: none;
+}
+
+.tick:last-child {
+  transform: translateX(-100%);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-2) var(--hw-space-3);
+  margin-top: var(--hw-space-3);
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+}
+
+.legend-bar {
+  flex: 1 1 5rem;
+  height: 0.75rem;
+  border-radius: var(--hw-radius-pill);
+}
+
+.legend-off {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-1);
+}
+
+.legend-swatch {
+  width: 1rem;
+  height: 0.75rem;
+  border-radius: var(--hw-radius-sm);
+  background: var(--hw-off);
+}

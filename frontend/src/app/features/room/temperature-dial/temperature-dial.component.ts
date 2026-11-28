@@ -1,0 +1,246 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { TemperatureUnit, Target } from '../../../core/api/models/common';
+import { STRINGS } from '../../../core/strings/strings';
+import { IconButtonComponent, PendingDirective, Tone } from '../../../shared/ui';
+import { formatTarget, spokenTarget } from '../room-format';
+import {
+  ARC_START_DEG,
+  arcPath,
+  buildScale,
+  fractionOfIndex,
+  indexFromPoint,
+  indexOfTarget,
+  pointOnArc,
+  stepIndex,
+  targetAtIndex,
+} from './dial-math';
+
+// IR-03: taps on − / +, arrow keys and wheel steps are sent 1.0 s after the last step.
+export const DIAL_DEBOUNCE_MS = 1000;
+
+const CENTER = 120;
+const RADIUS = 100;
+
+// The room's one primary control (S-02). A named slider whose positions are Off, then the room minimum to maximum in
+// 0.5 °C steps (IR-04, IR-05). Dragging shows a candidate and sends nothing until release (IR-02); − / + , keys and
+// wheel are debounced (IR-03). The component only reports the committed value: sending, optimism and rollback belong
+// to the page (IR-06, IR-07). It sends nothing while disabled (IR-08).
+@Component({
+  selector: 'hw-temperature-dial',
+  imports: [
+    IconButtonComponent,
+    PendingDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './temperature-dial.component.html',
+  styleUrl: './temperature-dial.component.less',
+})
+export class TemperatureDialComponent {
+  private readonly _destroyRef = inject(DestroyRef);
+  private _timer: ReturnType<typeof setTimeout> | null = null;
+  private _dragging = false;
+
+  protected readonly s = inject(STRINGS);
+
+  // The room name, used only as text (TC-05).
+  public readonly name = input.required<string>();
+  // The target to show: the optimistic or server target. null = unknown.
+  public readonly value = input.required<Target | null>();
+  public readonly min = input.required<number>();
+  public readonly max = input.required<number>();
+  public readonly unit = input<TemperatureUnit>('°C');
+  // Status for the slider's value text, for example "Manual · until 22:00" (IR-21).
+  public readonly statusText = input<string | null>(null);
+  public readonly disabled = input<boolean>(false);
+  // The tone of the command in flight (RoomCommandService.pendingTone), or null: the dial pulses in a dulled version of
+  // it and shows "Sending…" under reduced motion (IR-06, IR-23, IR-24).
+  public readonly pendingTone = input<Tone | null>(null);
+  public readonly tone = input<Tone>('neutral');
+  public readonly debounceMs = input<number>(DIAL_DEBOUNCE_MS);
+
+  // Emitted once per interaction: on release, or after the debounce.
+  public readonly committed = output<Target>();
+
+  private readonly _candidate = signal<number | null>(null);
+
+  protected readonly scale = computed(() => buildScale(this.min(), this.max(), this.unit()));
+  protected readonly currentIndex = computed(() => indexOfTarget(this.scale(), this.value()));
+  protected readonly shownIndex = computed(() => this._candidate() ?? this.currentIndex());
+  protected readonly shownTarget = computed<Target | null>(() =>
+    this.value() === null && this._candidate() === null ? null : targetAtIndex(this.scale(), this.shownIndex()),
+  );
+  protected readonly isCandidate = computed(() => this._candidate() !== null);
+  protected readonly maxIndex = computed(() => this.scale().values.length);
+  protected readonly display = computed(() =>
+    formatTarget(this.shownTarget(), this.unit(), this.s, this.unit() === '°F' ? 'trim' : 'fixed'),
+  );
+  protected readonly label = computed(() => this.s.room.targetLabel(this.name()));
+  protected readonly valueText = computed(() => {
+    const spoken = spokenTarget(this.shownTarget(), this.unit(), this.s);
+    const status = this.statusText();
+    return status === null ? spoken : `${spoken}, ${status}`;
+  });
+  protected readonly fraction = computed(() => fractionOfIndex(this.scale(), this.shownIndex()));
+  protected readonly trackPath = arcPath(CENTER, RADIUS, 0, 1);
+  protected readonly valuePath = computed(() => {
+    const fraction = this.fraction();
+    return fraction <= 0 ? '' : arcPath(CENTER, RADIUS, 0, fraction);
+  });
+  protected readonly thumb = computed(() => pointOnArc(CENTER, RADIUS, this.fraction()));
+  protected readonly offTick = pointOnArc(CENTER, RADIUS, 0);
+  protected readonly startAngle = ARC_START_DEG;
+  protected readonly canDecrease = computed(() => !this.disabled() && this.shownIndex() > 0);
+  protected readonly canIncrease = computed(() => !this.disabled() && this.shownIndex() < this.maxIndex());
+
+  constructor() {
+    // IR-08: a half-made change is dropped when controls stop being live, never sent late.
+    effect(() => {
+      if (this.disabled())
+        untracked(() => this.discard());
+    });
+    this._destroyRef.onDestroy(() => this.clearTimer());
+  }
+
+  // − / + buttons (IR-03).
+  protected step(delta: number): void {
+    if (this.disabled())
+      return;
+
+    const next = stepIndex(this.scale(), this.shownIndex(), delta);
+    if (next === this.shownIndex())
+      return;
+
+    this._candidate.set(next);
+    this.restartTimer();
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (this.disabled())
+      return;
+
+    const scale = this.scale();
+    switch (event.key) {
+      case 'ArrowUp':
+      case 'ArrowRight':
+        this.step(1);
+        break;
+      case 'ArrowDown':
+      case 'ArrowLeft':
+        this.step(-1);
+        break;
+      case 'PageUp':
+        this.step(2);
+        break;
+      case 'PageDown':
+        this.step(-2);
+        break;
+      case 'Home':
+        this.jumpTo(1);
+        break;
+      case 'End':
+        this.jumpTo(scale.values.length);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
+  // Mouse-wheel steps while the dial has focus (IR-03); the page keeps scrolling otherwise.
+  protected handleWheel(event: WheelEvent): void {
+    if (this.disabled() || event.deltaY === 0)
+      return;
+
+    this.step(event.deltaY < 0 ? 1 : -1);
+    event.preventDefault();
+  }
+
+  protected handlePointerDown(event: PointerEvent): void {
+    if (this.disabled() || (event.button !== undefined && event.button > 0))
+      return;
+
+    this._dragging = true;
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.clearTimer();
+    this.moveTo(event);
+  }
+
+  protected handlePointerMove(event: PointerEvent): void {
+    if (this._dragging)
+      this.moveTo(event);
+  }
+
+  // IR-02: the value is sent on release.
+  protected handlePointerUp(event: PointerEvent): void {
+    if (!this._dragging)
+      return;
+
+    this._dragging = false;
+    this.moveTo(event);
+    this.commit();
+  }
+
+  protected handlePointerCancel(): void {
+    if (!this._dragging)
+      return;
+
+    this._dragging = false;
+    this.discard();
+  }
+
+  private moveTo(event: PointerEvent): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    this._candidate.set(indexFromPoint(this.scale(), dx, dy));
+  }
+
+  private jumpTo(index: number): void {
+    if (index === this.shownIndex())
+      return;
+
+    this._candidate.set(index);
+    this.restartTimer();
+  }
+
+  private restartTimer(): void {
+    this.clearTimer();
+    this._timer = setTimeout(() => this.commit(), this.debounceMs());
+  }
+
+  private clearTimer(): void {
+    if (this._timer !== null) {
+      clearTimeout(this._timer);
+      this._timer = null;
+    }
+  }
+
+  private discard(): void {
+    this.clearTimer();
+    this._dragging = false;
+    this._candidate.set(null);
+  }
+
+  // Sends the candidate unless it is the value that is already shown: a change that nets out to nothing creates no
+  // override.
+  private commit(): void {
+    this.clearTimer();
+    const candidate = this._candidate();
+    this._candidate.set(null);
+    if (candidate === null || this.disabled() || candidate === this.currentIndex())
+      return;
+
+    this.committed.emit(targetAtIndex(this.scale(), candidate));
+  }
+}

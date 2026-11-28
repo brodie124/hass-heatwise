@@ -1,0 +1,24 @@
+<div
+  class="stepper"
+  role="group"
+  [attr.aria-label]="label()"
+>
+  <hw-icon-button
+    icon="minus"
+    [label]="decreaseLabel()"
+    [disabled]="disabled() || !canDecrease()"
+    (click)="decrease.emit()"
+  />
+  <p
+    class="target"
+    aria-live="polite"
+  >
+    {{ valueText() }}
+  </p>
+  <hw-icon-button
+    icon="plus"
+    [label]="increaseLabel()"
+    [disabled]="disabled() || !canIncrease()"
+    (click)="increase.emit()"
+  />
+</div>

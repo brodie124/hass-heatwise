@@ -1,0 +1,117 @@
+<hw-page-header
+  [heading]="s.defaultsTitle"
+  [backUrl]="backUrl"
+>
+  @if (isAdmin() && loadState() === 'ready') {
+    <hw-button
+      variant="primary"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (click)="saveAsync()"
+    >
+      {{ s.defaultsSave }}
+    </hw-button>
+  }
+</hw-page-header>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="content"
+      role="status"
+      [attr.aria-label]="s.roomsLoading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.defaultsLoadFailed"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @case ('ready') {
+    <form
+      class="content"
+      [formGroup]="form"
+      (ngSubmit)="saveAsync()"
+    >
+      @if (generalViolations().length > 0) {
+        <hw-banner
+          severity="error"
+          live="assertive"
+          [heading]="s.serverRejectedTitle"
+        >
+          <ul class="violations">
+            @for (line of generalViolations(); track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </hw-banner>
+      }
+
+      <hw-text-field
+        formControlName="frost"
+        kind="number"
+        [label]="s.frostLabel"
+        [hint]="frostHint()"
+        [suffix]="unitLabel()"
+        [step]="0.5"
+        [required]="true"
+        [errors]="rangeErrors().frost"
+        [serverError]="fieldErrors()['frost'] ?? null"
+      />
+
+      <hw-text-field
+        formControlName="boostTemp"
+        kind="number"
+        [label]="s.boostTempLabel"
+        [hint]="boostTempHint()"
+        [suffix]="unitLabel()"
+        [step]="0.5"
+        [required]="true"
+        [errors]="rangeErrors().boost"
+        [serverError]="fieldErrors()['boostTemp'] ?? null"
+      />
+
+      <hw-text-field
+        formControlName="boostDuration"
+        kind="number"
+        inputMode="numeric"
+        [label]="s.boostDurationLabel"
+        [hint]="s.boostDurationHint"
+        [suffix]="s.minutesSuffix"
+        [step]="1"
+        [required]="true"
+        [errors]="boostDurationErrors"
+        [serverError]="fieldErrors()['boostDuration'] ?? null"
+      />
+
+      <section
+        class="policy"
+        aria-labelledby="defaults-policy"
+      >
+        <h2
+          id="defaults-policy"
+          class="section"
+        >
+          {{ s.defaultPolicyHeading }}
+        </h2>
+        <hw-policy-fields
+          [form]="policy"
+          [typeLabel]="s.defaultPolicyHeading"
+          [typeHint]="s.defaultPolicyHint"
+          [durationServerError]="fieldErrors()['duration'] ?? null"
+        />
+      </section>
+    </form>
+  }
+}

@@ -1,0 +1,3 @@
+# Runtime state Home Assistant writes into the dev config folder.
+config/*
+!config/configuration.yaml

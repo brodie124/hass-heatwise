@@ -1,0 +1,152 @@
+// Design tokens (05 § Visual direction, IR-19..IR-25, FR-532, NFR-501).
+// Light values are the default; dark values apply with the system preference or an explicit
+// `data-theme="dark"` on <html> (ThemeService). `data-theme="light"` pins light against a dark system.
+// Contrast (checked by theme-contrast.spec.ts): text >= 4.5:1, state colours >= 4.5:1 on bg/surface,
+// control borders >= 3:1.
+
+.light-tokens() {
+  color-scheme: light;
+  --hw-bg: #f7f5f2;
+  --hw-surface: #ffffff;
+  --hw-surface-2: #efebe5;
+  --hw-text: #1c1a17;
+  --hw-text-muted: #5c574f;
+  --hw-border: #8a847a;
+  --hw-border-soft: #d9d3c9;
+  --hw-focus: #1d4ed8;
+  --hw-on-solid: #ffffff;
+  --hw-scrim: rgb(28 26 23 / 48%);
+  --hw-shadow: 0 2px 8px rgb(28 26 23 / 14%);
+
+  // State colours (05 § Visual direction).
+  --hw-heat: #a84a06;
+  --hw-cool: #0b6b83;
+  --hw-comfort: #c0360c;
+  --hw-off: #55514b;
+  --hw-manual: #6a2bd1;
+  --hw-alert: #b3261e;
+  --hw-stale: #6b665d;
+}
+
+.dark-tokens() {
+  color-scheme: dark;
+  --hw-bg: #16140f;
+  --hw-surface: #201e19;
+  --hw-surface-2: #2b2823;
+  --hw-text: #f2efe9;
+  --hw-text-muted: #b8b2a7;
+  --hw-border: #8e897f;
+  --hw-border-soft: #3b3731;
+  --hw-focus: #7fb0ff;
+  --hw-on-solid: #16140f;
+  --hw-scrim: rgb(0 0 0 / 62%);
+  --hw-shadow: 0 2px 10px rgb(0 0 0 / 50%);
+
+  --hw-heat: #f5a524;
+  --hw-cool: #3cc4de;
+  --hw-comfort: #ff7a59;
+  --hw-off: #b0aaa0;
+  --hw-manual: #b197fc;
+  --hw-alert: #ff8a80;
+  --hw-stale: #a39e94;
+}
+
+:root {
+  .light-tokens();
+
+  // Soft tints for backgrounds of chips, banners and tiles; text on them stays --hw-text.
+  --hw-heat-soft: color-mix(in srgb, var(--hw-heat) 16%, var(--hw-surface));
+  --hw-cool-soft: color-mix(in srgb, var(--hw-cool) 16%, var(--hw-surface));
+  --hw-comfort-soft: color-mix(in srgb, var(--hw-comfort) 16%, var(--hw-surface));
+  --hw-off-soft: color-mix(in srgb, var(--hw-off) 14%, var(--hw-surface));
+  --hw-manual-soft: color-mix(in srgb, var(--hw-manual) 16%, var(--hw-surface));
+  --hw-alert-soft: color-mix(in srgb, var(--hw-alert) 16%, var(--hw-surface));
+  --hw-stale-soft: color-mix(in srgb, var(--hw-stale) 14%, var(--hw-surface));
+
+  // Whole-card tile tints (design decision "B Tint", IR-19/IR-23): the state colour at 13 % over the surface; the tile
+  // has no border accent. Text stays --hw-text, the temperature numeral and glyph use the solid state colour.
+  // neutral = no tint. Contrast (text 4.5:1, numeral 3:1) is checked by shared/ui/tint-contrast.spec.ts.
+  --hw-tint-neutral: var(--hw-surface);
+  --hw-tint-heat: color-mix(in srgb, var(--hw-heat) 13%, var(--hw-surface));
+  --hw-tint-cool: color-mix(in srgb, var(--hw-cool) 13%, var(--hw-surface));
+  --hw-tint-comfort: color-mix(in srgb, var(--hw-comfort) 13%, var(--hw-surface));
+  --hw-tint-off: color-mix(in srgb, var(--hw-off) 13%, var(--hw-surface));
+  --hw-tint-manual: color-mix(in srgb, var(--hw-manual) 13%, var(--hw-surface));
+  --hw-tint-alert: color-mix(in srgb, var(--hw-alert) 13%, var(--hw-surface));
+  --hw-tint-stale: color-mix(in srgb, var(--hw-stale) 13%, var(--hw-surface));
+
+  // Pending (command in flight, IR-06): the target state's colour dulled towards the stale grey. It tints the
+  // element at --hw-pending-mix (pulsing between --hw-pending-mix-low and -high, see _pending.less) and replaces
+  // the solid state colour of the numeral/glyph. Contrast is checked by shared/ui/tint-contrast.spec.ts.
+  --hw-pending-neutral: var(--hw-stale);
+  --hw-pending-heat: color-mix(in srgb, var(--hw-heat) 60%, var(--hw-stale));
+  --hw-pending-cool: color-mix(in srgb, var(--hw-cool) 60%, var(--hw-stale));
+  --hw-pending-comfort: color-mix(in srgb, var(--hw-comfort) 60%, var(--hw-stale));
+  --hw-pending-off: color-mix(in srgb, var(--hw-off) 60%, var(--hw-stale));
+  --hw-pending-manual: color-mix(in srgb, var(--hw-manual) 60%, var(--hw-stale));
+  --hw-pending-alert: color-mix(in srgb, var(--hw-alert) 60%, var(--hw-stale));
+  --hw-pending-stale: var(--hw-stale);
+  --hw-pending-mix-low: 8%;
+  --hw-pending-mix-high: 20%;
+
+  // Values shown in a non-live state (ST-03, IR-08). 0.85 is the lowest opacity at which dimmed muted text still
+  // has 4.5:1 in the light theme (IR-19, checked by theme-contrast.spec.ts); the banner, disabled controls and
+  // the timestamps carry the rest of the "not live" signal (IR-23).
+  --hw-stale-opacity: 0.85;
+
+  // Typography: system font stack only (TC-03, no web fonts).
+  --hw-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --hw-font-size-xs: 0.8125rem;
+  --hw-font-size-sm: 0.9375rem;
+  --hw-font-size-md: 1rem;
+  --hw-font-size-lg: 1.25rem;
+  --hw-font-size-xl: 1.625rem;
+  --hw-font-size-numeral: 3rem; // large current temperature on tiles
+  --hw-font-size-dial: 4rem;
+  --hw-font-weight-regular: 400;
+  --hw-font-weight-medium: 500;
+  --hw-font-weight-bold: 700;
+  --hw-line-height: 1.4;
+
+  // Spacing (4 px base), radii, sizes.
+  --hw-space-1: 0.25rem;
+  --hw-space-2: 0.5rem;
+  --hw-space-3: 0.75rem;
+  --hw-space-4: 1rem;
+  --hw-space-5: 1.5rem;
+  --hw-space-6: 2rem;
+  --hw-space-7: 3rem;
+  --hw-radius-sm: 0.5rem;
+  --hw-radius-md: 0.875rem;
+  --hw-radius-lg: 1.5rem;
+  --hw-radius-pill: 999px;
+  --hw-tap: 48px; // IR-20 minimum interactive size
+  --hw-content-max: 40rem;
+
+  // Mobile layout grid (IR-25): 16 px side gutter on phones, 24 px from tablet width; see _layout.less.
+  --hw-gutter: var(--hw-space-4);
+
+  // Motion (IR-24: neutralised by the reduced-motion rule in _base.less).
+  --hw-motion-fast: 150ms;
+  --hw-motion-medium: 250ms;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --hw-gutter: var(--hw-space-5);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    .dark-tokens();
+  }
+}
+
+:root[data-theme='dark'] {
+  .dark-tokens();
+}
+
+:root[data-theme='light'] {
+  .light-tokens();
+}

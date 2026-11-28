@@ -1,0 +1,29 @@
+<h2
+  class="title"
+  [id]="data.titleId"
+>
+  {{ data.title }}
+</h2>
+<p
+  class="message"
+  [id]="data.messageId"
+>
+  {{ data.message }}
+</p>
+<div class="actions">
+  <hw-sheet-action-bar>
+    <hw-button
+      data-hw-initial-focus
+      variant="secondary"
+      (click)="answer(false)"
+    >
+      {{ data.cancelLabel }}
+    </hw-button>
+    <hw-button
+      [variant]="data.destructive ? 'danger' : 'primary'"
+      (click)="answer(true)"
+    >
+      {{ data.confirmLabel }}
+    </hw-button>
+  </hw-sheet-action-bar>
+</div>

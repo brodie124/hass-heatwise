@@ -1,0 +1,128 @@
+# Home Assistant config for the Heatwise dev environment (dev/README.md).
+# Four simulated Tado-like thermostats built from generic_thermostat:
+#   - the "room temperature" is an input_number slider you can move,
+#   - the "boiler valve" is an input_boolean the thermostat switches,
+#   - changing a thermostat's target in HA's own UI simulates an on-device change.
+default_config:
+
+logger:
+  default: warning
+  logs:
+    custom_components.heatwise: debug
+
+input_number:
+  living_room_temp:
+    name: Living room temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 19.5
+    unit_of_measurement: "°C"
+    mode: slider
+  kitchen_temp:
+    name: Kitchen temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 18.0
+    unit_of_measurement: "°C"
+    mode: slider
+  bedroom_temp:
+    name: Bedroom temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 17.0
+    unit_of_measurement: "°C"
+    mode: slider
+  office_temp:
+    name: Office temperature
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 20.5
+    unit_of_measurement: "°C"
+    mode: slider
+
+input_boolean:
+  living_room_valve:
+    name: Living room valve
+  kitchen_valve:
+    name: Kitchen valve
+  bedroom_valve:
+    name: Bedroom valve
+  office_valve:
+    name: Office valve
+
+template:
+  - sensor:
+      - name: Living room sensor
+        unique_id: dev_living_room_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.living_room_temp') }}"
+      - name: Kitchen sensor
+        unique_id: dev_kitchen_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.kitchen_temp') }}"
+      - name: Bedroom sensor
+        unique_id: dev_bedroom_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.bedroom_temp') }}"
+      - name: Office sensor
+        unique_id: dev_office_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.office_temp') }}"
+
+climate:
+  - platform: generic_thermostat
+    name: Living room thermostat
+    unique_id: dev_living_room_thermostat
+    heater: input_boolean.living_room_valve
+    target_sensor: sensor.living_room_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp: 20
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Kitchen thermostat
+    unique_id: dev_kitchen_thermostat
+    heater: input_boolean.kitchen_valve
+    target_sensor: sensor.kitchen_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp: 19
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Bedroom thermostat
+    unique_id: dev_bedroom_thermostat
+    heater: input_boolean.bedroom_valve
+    target_sensor: sensor.bedroom_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp: 18
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat
+  - platform: generic_thermostat
+    name: Office thermostat
+    unique_id: dev_office_thermostat
+    heater: input_boolean.office_valve
+    target_sensor: sensor.office_sensor
+    min_temp: 5
+    max_temp: 25
+    target_temp: 20
+    target_temp_step: 0.5
+    precision: 0.1
+    initial_hvac_mode: heat

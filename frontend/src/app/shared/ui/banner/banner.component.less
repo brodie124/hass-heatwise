@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.banner {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--hw-space-2) var(--hw-space-3);
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-2) var(--hw-space-4);
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-md);
+  background: var(--hw-surface-2);
+  color: var(--hw-text);
+}
+
+// May shrink to nothing so the banner never overflows; with flex-wrap the action wraps below when the text needs the
+// room (IR-25, 360 px / 200 % text).
+.content {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.heading {
+  font-weight: var(--hw-font-weight-bold);
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+each(@tones, {
+  .banner[data-tone='@{value}'] {
+    border-color: ~'var(--hw-@{value})';
+    background: ~'var(--hw-@{value}-soft)';
+
+    > hw-icon {
+      color: ~'var(--hw-@{value})';
+    }
+  }
+});
+
+@tones: heat, cool, comfort, off, manual, alert, stale;

@@ -1,0 +1,29 @@
+:host {
+  display: inline-flex;
+}
+
+:host(.hw-inactive) {
+  pointer-events: none;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hw-tap);
+  height: var(--hw-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: transparent;
+  color: var(--hw-text);
+}
+
+.icon-button[aria-pressed='true'] {
+  background: var(--hw-surface-2);
+  box-shadow: inset 0 0 0 2px var(--hw-text);
+}
+
+.icon-button:disabled {
+  opacity: 0.55;
+}

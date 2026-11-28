@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  min-width: 0;
+  margin-block-start: var(--hw-action-bar-gap, var(--hw-space-5));
+  container-type: inline-size;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-3);
+  --hw-button-min-width: 7rem;
+}
+
+.start,
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-3);
+  min-width: 0;
+}
+
+// The start slot is empty most of the time: it must not take a gap.
+.start:empty {
+  display: none;
+}
+
+.end {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+// Narrow: one column, full-width buttons, primary (last in the DOM) on top, start action at the bottom.
+@container (max-width: 26rem) {
+  .bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    --hw-button-width: 100%;
+    --hw-button-display: block;
+  }
+
+  .start,
+  .end {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

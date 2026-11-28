@@ -1,0 +1,146 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-4);
+  max-width: var(--hw-content-max);
+  margin-inline: auto;
+  padding: var(--hw-space-2) var(--hw-space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hw-space-3);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-3);
+}
+
+.section-title {
+  font-size: var(--hw-font-size-md);
+  font-weight: var(--hw-font-weight-bold);
+}
+
+.hint,
+.empty {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+.rooms {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container: rooms / inline-size;
+}
+
+// Handle, room link and the two move buttons share one row while there is room for the name; below 20 rem of list
+// width (200 % text on a phone) the name gets the full row and the handle and move buttons sit under it instead of
+// squeezing it into a column of single letters (IR-25).
+.room {
+  display: grid;
+  grid-template-columns: var(--hw-tap) minmax(0, 1fr) var(--hw-tap) var(--hw-tap);
+  grid-template-areas: 'handle link up down';
+  align-items: center;
+  column-gap: var(--hw-space-1);
+  border-bottom: 1px solid var(--hw-border);
+  background: var(--hw-bg);
+}
+
+.handle {
+  grid-area: handle;
+}
+
+.room-link {
+  grid-area: link;
+  min-width: 0;
+}
+
+.move-up {
+  grid-area: up;
+}
+
+.move-down {
+  grid-area: down;
+}
+
+.room.archived {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'link restore';
+}
+
+.restore {
+  grid-area: restore;
+  justify-self: end;
+}
+
+@container rooms (max-width: 20rem) {
+  .room {
+    grid-template-columns: var(--hw-tap) minmax(0, 1fr) var(--hw-tap) var(--hw-tap);
+    grid-template-areas:
+      'link link link link'
+      'handle . up down';
+  }
+
+  .room.archived {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'link'
+      'restore';
+    justify-items: start;
+    padding-bottom: var(--hw-space-2);
+  }
+
+  .restore {
+    justify-self: start;
+    margin-inline-start: var(--hw-space-4);
+  }
+}
+
+// The drag handle is a pointer affordance (48 px target); keyboard users have Move up / Move down (IR-22).
+.handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--hw-tap);
+  height: var(--hw-tap);
+  color: var(--hw-text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--hw-border);
+  background: var(--hw-bg);
+  box-shadow: var(--hw-shadow-2, 0 4px 12px rgb(0 0 0 / 25%));
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drag-animating,
+.rooms.cdk-drop-list-dragging .room:not(.cdk-drag-placeholder) {
+  transition: transform var(--hw-motion-medium, 200ms) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating,
+  .rooms.cdk-drop-list-dragging .room:not(.cdk-drag-placeholder) {
+    transition: none;
+  }
+}

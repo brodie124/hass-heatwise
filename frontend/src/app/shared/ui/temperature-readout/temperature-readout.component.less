@@ -1,0 +1,43 @@
+@tones: heat, cool, comfort, off, manual, alert, stale;
+
+:host {
+  display: block;
+  min-width: 0;
+  // Override per use: `hw-temperature-readout { --hw-readout-current-size: var(--hw-font-size-dial); }`.
+  --hw-readout-current-size: var(--hw-font-size-numeral);
+  --hw-readout-target-size: var(--hw-font-size-lg);
+}
+
+each(@tones, {
+  :host([data-tone='@{value}']) {
+    --hw-tone: ~'var(--hw-@{value})';
+  }
+});
+
+// Same baseline; wraps (target below) rather than overflowing at 360 px or 200 % text (IR-25).
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--hw-space-2);
+  min-width: 0;
+}
+
+// The numeral and glyph use the solid state colour (large text, >= 3:1 on every tint, IR-19).
+.current {
+  color: var(--hw-tone, var(--hw-text));
+  font-size: var(--hw-readout-current-size);
+  font-weight: var(--hw-font-weight-bold);
+  line-height: 1.1;
+}
+
+.current.stale {
+  opacity: var(--hw-stale-opacity);
+}
+
+.target {
+  color: var(--hw-text);
+  font-size: var(--hw-readout-target-size);
+  font-weight: var(--hw-font-weight-bold);
+  line-height: 1.2;
+}

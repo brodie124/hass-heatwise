@@ -1,0 +1,36 @@
+<hw-tile
+  [routerLink]="link()"
+  [tone]="tone()"
+  [pending]="pending()"
+  [dimmed]="disabled() || unavailable()"
+  [ariaLabel]="accessibleName()"
+>
+  <div class="head">
+    <span class="name">{{ room().name }}</span>
+    @if (room().heating) {
+      <hw-icon
+        class="flame"
+        name="flame"
+        [label]="s.home.heating"
+      />
+    }
+  </div>
+  <div class="reading">
+    <hw-temperature-readout
+      [current]="room().current_temperature"
+      [target]="readoutTarget()"
+      [unit]="unit()"
+      [stale]="stale()"
+    />
+    @if (glyph(); as glyph) {
+      <hw-icon
+        class="glyph"
+        [name]="glyph.icon"
+        [label]="glyphLabel()"
+      />
+    }
+  </div>
+  @if (disabled()) {
+    <p class="note">{{ s.home.disabled }}</p>
+  }
+</hw-tile>

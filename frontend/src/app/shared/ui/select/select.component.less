@@ -1,0 +1,88 @@
+:host {
+  // Inside hw-field-action-row the host steps out of the layout so the inner form field can be the row's subgrid.
+  display: var(--hw-field-host-display, block);
+  min-width: 0;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hw-tap);
+  padding: 0 var(--hw-space-3);
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-sm);
+  background: var(--hw-surface);
+  color: var(--hw-text);
+  text-align: start;
+}
+
+.trigger[aria-invalid='true'] {
+  border-color: var(--hw-alert);
+}
+
+.trigger:disabled {
+  opacity: 0.55;
+}
+
+.value {
+  overflow-wrap: anywhere;
+}
+
+.placeholder {
+  color: var(--hw-text-muted);
+}
+
+// The list lives in the CDK overlay container; Angular still scopes these selectors to this component's template.
+.listbox {
+  // At most 18rem, and never more than the room the overlay gets: at 200 % text the list scrolls inside the viewport.
+  max-height: min(18rem, calc(100dvh - 4rem));
+  margin: 0;
+  padding: var(--hw-space-1);
+  overflow-y: auto;
+  list-style: none;
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-sm);
+  background: var(--hw-surface);
+  box-shadow: var(--hw-shadow);
+  color: var(--hw-text);
+}
+
+.listbox:focus-visible {
+  outline-offset: 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-2);
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-2) var(--hw-space-3);
+  border-radius: var(--hw-radius-sm);
+  cursor: pointer;
+}
+
+.option.active {
+  background: var(--hw-surface-2);
+  outline: 2px solid var(--hw-text);
+  outline-offset: -2px;
+}
+
+.option[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.option-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.option-hint {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}

@@ -1,0 +1,63 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// Segments are at least the 48 px target (IR-20) inside the group's border and padding. They share the row equally when
+// their labels fit; when the longest words do not (200 % text on a 360 px phone, IR-25) the row wraps and the segments
+// stack at full width, so a label never breaks inside a word.
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid var(--hw-border);
+  border-radius: var(--hw-radius-lg);
+  background: var(--hw-surface);
+}
+
+.segment {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hw-space-2);
+  min-height: var(--hw-tap);
+  // Never narrower than the longest word plus the paddings: that is what makes the row wrap (see .group).
+  min-width: min-content;
+  padding: var(--hw-space-1) var(--hw-space-3);
+  text-align: center;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: transparent;
+  color: var(--hw-text);
+  font-weight: var(--hw-font-weight-medium);
+
+  hw-icon {
+    flex: none;
+    --hw-icon-size: 1.25rem;
+  }
+
+  // Labels wrap between words inside their segment; a single word breaks only when it is wider than the control.
+  span {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+// The selected segment is shown by fill, a check mark and aria-checked: never colour alone (IR-23).
+.segment.selected {
+  background: var(--hw-text);
+  color: var(--hw-bg);
+}
+
+// A disabled control (for example while a command is sent) keeps focus on its segment, so a keyboard user does not lose
+// their place when it switches off and on again: aria-disabled, not the disabled attribute. Clicks are ignored in select().
+.segment:disabled,
+.segment[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.segment[aria-disabled='true'] {
+  cursor: not-allowed;
+}

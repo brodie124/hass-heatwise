@@ -1,0 +1,45 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: block;
+  background: var(--hw-bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--hw-space-1) var(--hw-space-2);
+  min-height: 3.5rem;
+  padding: var(--hw-space-1) var(--hw-space-2);
+}
+
+// Titles wrap instead of truncating so 200 % text scaling loses nothing (IR-25).
+.titles {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.heading {
+  font-size: var(--hw-font-size-xl);
+  font-weight: var(--hw-font-weight-bold);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+// Actions stay together and wrap below the title only when there is no room beside it.
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+  gap: var(--hw-space-1);
+}

@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to Heatwise are recorded here, one entry per release, newest first.
+Each entry uses the sections *Added*, *Changed*, *Fixed*, *Removed* and *Compatibility*
+where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#changelog)).
+The newest entry must match the version in `custom_components/heatwise/manifest.json`
+(`node scripts/check-versions.mjs`).
+
+## [1.0.0-beta.4] - 2026-11-27
+
+### Fixed
+
+- Release build: a timing-dependent backend test (room-removed signal) failed in the release run, so `1.0.0-beta.3` was tagged but never published. `1.0.0-beta.4` contains everything listed under `1.0.0-beta.3`.
+
+### Compatibility
+
+- Same as `1.0.0-beta.3`.
+
+## [1.0.0-beta.3] - 2026-11-27
+
+### Added
+
+- Room settings: a room can use the household default for manual changes ("Use household default (currently …)"). It follows later changes to the default. New rooms use it unless a policy is chosen.
+
+### Changed
+
+- Settings: the room list is now "Manual changes per room" with a short explanation, and "Manage rooms" has its own "Rooms and thermostats" section.
+- "Tado lease" is now "Tado manual-control timer". The page explains why Heatwise re-sends temperatures, and its modes, fields and help text are in plain language.
+- Admin notices: the banner is no longer shown on Home (the settings button's dot covers it). Elsewhere it says what the notice is and links to the page that resolves it, and it scrolls with the page instead of staying pinned.
+- Manage rooms: new-thermostat cards are marked "Action needed", the heading shows how many need a room, and the buttons are laid out consistently.
+
+### Fixed
+
+- "Discard changes?" no longer appears when leaving a new room opened from a new-thermostat suggestion without editing it.
+- The confirm dialog has even spacing above and below its buttons.
+
+### Compatibility
+
+- No data migration. Existing rooms keep their own manual-change policy. `api_version` is unchanged (1); `override_policy` on a room may now be `null`, meaning "use the household default".
+- Downgrading to `1.0.0-beta.2` after a room is set to the household default is not supported: restore a backup made before the upgrade instead.
+
+## [1.0.0-beta.2] - 2026-11-25
+
+### Fixed
+
+- Release build: an order-dependent frontend test (overlay history) failed in CI, so `1.0.0-beta.1` was tagged but never published. `1.0.0-beta.2` is the first published pre-release and contains everything listed under `1.0.0-beta.1`.
+- Validation: the HACS check is skipped while the repository is private, because the HACS action can only validate public repositories.
+
+### Compatibility
+
+- No data migration, no backup needed. `api_version` and `min_client_api_version` are unchanged (1).
+
+## [1.0.0-beta.1] - 2026-11-24
+
+### Added
+
+- First MVP release: Home Assistant custom integration `heatwise` (config flow, single config entry, Store-based data, `climate`-entity control logic).
+- Bundled web app served at `/heatwise/` with its own hand-written service worker (versioned cache, offline start from the cached shell, update toast) and web app manifest.
+- Link-only sidebar panel that opens the app in a new browser tab.
+- Release tooling: CI (Python, frontend, version consistency), hassfest and HACS validation, and a release workflow that publishes `heatwise.zip`.
+
+### Compatibility
+
+- First release; there is no earlier version to migrate from. No data migration, no backup needed.
+- `api_version` 1 (initial). `min_client_api_version` 1 (initial).
+- Minimum Home Assistant version: 2026.11.0.

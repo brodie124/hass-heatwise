@@ -1,0 +1,3 @@
+# Native (non-container) visual baselines are per machine and never committed (README: Visual baselines)
+tests/__screenshots__/win32/
+tests/__screenshots__/darwin/

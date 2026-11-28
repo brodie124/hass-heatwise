@@ -1,0 +1,64 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.loading,
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-4);
+  max-width: var(--hw-content-max);
+  margin: 0 auto;
+  padding: var(--hw-space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-2);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.day-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-4);
+}
+
+.day-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-2);
+}
+
+// Seven day chips that wrap onto rows (never a sideways scroll): one row on wide screens, more rows on phones and at
+// 200 % text (IR-25). A segmented control cannot hold seven labels there. Flex, not a grid with a minimum column width:
+// the pressed chip is wider (border + check icon) and a fixed column squeezed its label into "Mo/n" at 360 px.
+.day-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hw-space-1) var(--hw-space-2);
+}
+
+.hint,
+.note {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+.section-heading {
+  font-size: var(--hw-font-size-md);
+  font-weight: var(--hw-font-weight-bold);
+}
+
+.block-list {
+  display: flex;
+  flex-direction: column;
+}

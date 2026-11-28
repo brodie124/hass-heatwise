@@ -1,0 +1,65 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+
+# --- Node / Angular ---
+node_modules/
+.angular/
+/frontend/dist/
+/frontend/out-tsc/
+/frontend/coverage/
+npm-debug.log*
+yarn-error.log*
+.npm/
+
+# --- Home Assistant dev config ---
+/config/
+
+# --- Editors / OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Built UI (CI-built, never committed; 04 § Repository layout) ---
+/custom_components/heatwise/www/
+
+# --- Browser e2e harness (e2e/, dev/e2e/) ---
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/.results/
+/e2e/.report/
+/e2e/.auth/
+/dev/e2e/.runtime/
+/dev/e2e/.env
+/dev/e2e/.env.*
+/e2e/.env
+/e2e/.env.*

@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "heatwise",
+  "data": {
+    "meta": {
+      "instance_id": "a3c1d5e7-0b2f-4c6d-8e9a-1b3c5d7e9f01",
+      "created_at": "2026-11-21T09:00:00Z",
+      "created_by_version": "1.0.0",
+      "last_written_by_version": "1.0.0",
+      "data_reset": null,
+      "acknowledged_notices": { "tado_settings": "2026-11-21T09:05:00Z" },
+      "config_revision": 14
+    },
+    "settings": {
+      "general": {
+        "temp_min": 5.0,
+        "temp_max": 25.0,
+        "frost_protection_temp": 10.0,
+        "off_strategy": "hvac_off",
+        "default_override_policy": { "type": "until_next_block", "duration_min": 120 },
+        "boost_temp": 25.0,
+        "boost_duration_min": 30,
+        "archive_retention_days": 30,
+        "new_device_repairs_issue": false,
+        "statistics_sensors": true,
+        "default_schedule": {
+          "mon": [
+            { "start": "00:00", "target": 17.0 },
+            { "start": "06:30", "target": 20.0 },
+            { "start": "22:30", "target": 17.0 }
+          ],
+          "tue": "copy:mon",
+          "wed": "copy:mon",
+          "thu": "copy:mon",
+          "fri": "copy:mon",
+          "sat": "copy:mon",
+          "sun": "copy:mon"
+        }
+      },
+      "detection": {
+        "debounce_s": 10,
+        "echo_window_s": 15,
+        "setpoint_tolerance_c": 0.1,
+        "verify_delay_s": 15,
+        "settle_s": 60,
+        "reconcile_timeout_s": 300,
+        "reconcile_missed_transitions": true,
+        "tado_fallback_detection": true,
+        "zones_unavailable_issue_min": 15
+      },
+      "lease": {
+        "mode": "renew_same",
+        "timer_min": 120,
+        "interval_min": 90,
+        "jitter_min": 5,
+        "nudge_delta_c": 0.5,
+        "nudge_hold_s": 5,
+        "aligned_write_delay_s": 120,
+        "failure_issue_after": 3
+      },
+      "writes": {
+        "coalesce_s": 2,
+        "spacing_ms": 500,
+        "max_per_zone_per_hour": 20,
+        "service_timeout_s": 10,
+        "retries": 2
+      },
+      "presence": { "auto_mode": true, "unknown_future_key": 1 }
+    },
+    "global": {
+      "mode": "home",
+      "mode_source": "manual",
+      "changed_at": "2026-11-21T07:47:16Z",
+      "changed_by_user_id": null
+    },
+    "rooms": {
+      "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10": {
+        "id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+        "name": "Living room",
+        "enabled": true,
+        "sort_order": 0,
+        "area_id": "living_room",
+        "zones": [
+          { "entity_id": "climate.tado_smart_radiator_thermostat_va1234567890", "profile": "tado_homekit" },
+          { "entity_id": "climate.tado_smart_radiator_thermostat_va0987654321", "profile": "tado_homekit" }
+        ],
+        "zone_write_mode": "all",
+        "primary_zone": null,
+        "sensors": {
+          "temperature": "sensor.living_room_temperature",
+          "humidity": null,
+          "window_contacts": ["binary_sensor.living_room_window"]
+        },
+        "schedule_id": "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65",
+        "fallback_schedule_id": "c1a2b3d4-1111-4222-8333-444455556666",
+        "override_policy": { "type": "until_next_block", "duration_min": null },
+        "away_temp": null,
+        "presence_enabled": true,
+        "window_enabled": true,
+        "preheat_enabled": false,
+        "preheat_level": "comfort",
+        "revision": 6,
+        "created_at": "2026-11-21T09:00:00Z",
+        "updated_at": "2026-11-21T09:30:00Z",
+        "deleted_at": null,
+        "future_room_field": "kept"
+      }
+    },
+    "schedules": {
+      "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65": {
+        "id": "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65",
+        "room_id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+        "kind": "room",
+        "days": {
+          "mon": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "08:30", "target": 18.0 }, { "start": "17:00", "target": 21.0 }, { "start": "22:30", "target": 17.0 }],
+          "tue": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+          "wed": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+          "thu": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+          "fri": [{ "start": "00:00", "target": 17.0 }, { "start": "06:30", "target": 20.5 }, { "start": "22:30", "target": 17.0 }],
+          "sat": [{ "start": "00:00", "target": 17.0 }, { "start": "08:00", "target": 21.0 }, { "start": "23:00", "target": "off" }],
+          "sun": [{ "start": "00:00", "target": "off" }, { "start": "08:00", "target": 21.0 }, { "start": "22:30", "target": 17.0 }]
+        },
+        "revision": 4,
+        "updated_at": "2026-11-21T09:30:00Z",
+        "updated_by_user_id": "8f2c0000000000000000000000000000",
+        "deleted_at": null
+      },
+      "c1a2b3d4-1111-4222-8333-444455556666": {
+        "id": "c1a2b3d4-1111-4222-8333-444455556666",
+        "room_id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+        "kind": "fallback",
+        "days": {
+          "mon": [{ "start": "00:00", "target": 10.0 }, { "start": "07:00", "target": 19.0 }],
+          "tue": [{ "start": "00:00", "target": 10.0 }, { "start": "07:00", "target": 19.0 }],
+          "wed": [{ "start": "00:00", "target": 10.0 }, { "start": "07:00", "target": 19.0 }],
+          "thu": [{ "start": "00:00", "target": 10.0 }, { "start": "07:00", "target": 19.0 }],
+          "fri": [{ "start": "00:00", "target": 10.0 }, { "start": "07:00", "target": 19.0 }],
+          "sat": [{ "start": "00:00", "target": 10.0 }, { "start": "08:00", "target": 19.0 }],
+          "sun": [{ "start": "00:00", "target": 10.0 }, { "start": "08:00", "target": 19.0 }]
+        },
+        "revision": 1,
+        "updated_at": "2026-11-21T09:31:00Z",
+        "updated_by_user_id": null,
+        "deleted_at": null
+      }
+    },
+    "overrides": {
+      "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10": {
+        "room_id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+        "source": "external",
+        "sub_source": "device",
+        "target": 23.0,
+        "end": { "type": "until_next_block", "ends_at": "2026-11-21T21:30:00Z" },
+        "created_at": "2026-11-21T18:02:40Z",
+        "created_by_user_id": null,
+        "context_id": "01JD3X0000000000000000000A",
+        "origin_zone": "climate.tado_smart_radiator_thermostat_va1234567890",
+        "suppresses_window_episode": false
+      }
+    },
+    "zone_state": {
+      "climate.tado_smart_radiator_thermostat_va1234567890": {
+        "room_id": "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10",
+        "last_cmd": { "hvac_mode": "heat", "target": 23.0, "at": "2026-11-21T18:02:52Z", "reason": "override_propagate" },
+        "last_write_ok_at": "2026-11-21T18:02:52Z",
+        "last_verified_at": "2026-11-21T18:03:07Z",
+        "lease_due_at": "2026-11-21T19:29:30Z",
+        "dirty": false,
+        "consecutive_failures": 0
+      }
+    },
+    "suggestions": {
+      "pending": [
+        { "id": "77aa0000", "entity_id": "climate.tado_smart_radiator_thermostat_va5555", "area_id": "bedroom", "target_room_id": null, "kind": "new_room", "detected_at": "2026-11-21T10:00:00Z", "issue_id": null },
+        { "id": "88bb0000", "entity_id": "climate.tado_smart_radiator_thermostat_va6666", "area_id": null, "target_room_id": null, "kind": "new_room", "detected_at": "2026-11-22T10:00:00Z", "issue_id": null }
+      ],
+      "ignored": [
+        { "entity_id": "climate.garage_heater", "reason": "not_imported", "ignored_at": "2026-11-21T09:00:00Z" }
+      ]
+    },
+    "mirror": null,
+    "future_top_level_key": { "kept": true }
+  }
+}

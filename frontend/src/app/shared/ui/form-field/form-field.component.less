@@ -1,0 +1,56 @@
+// Three rows: label, control box, foot (hint + error). Inside `hw-field-action-row` the custom properties below make
+// the field a subgrid of the row, so a button can sit in the same row as the control box whatever the label or foot
+// look like. Standalone, they fall back to a plain block with a three-row grid.
+:host {
+  display: var(--hw-field-host-display, block);
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--hw-field-rows, auto auto auto);
+  grid-column: var(--hw-field-grid-column, auto);
+  grid-row: var(--hw-field-grid-row, auto);
+  row-gap: var(--hw-space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--hw-font-size-sm);
+  font-weight: var(--hw-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.control {
+  min-width: 0;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-1);
+  min-width: 0;
+}
+
+.hint {
+  margin: 0;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hw-space-2);
+  margin: 0;
+  color: var(--hw-alert);
+  font-size: var(--hw-font-size-sm);
+  overflow-wrap: anywhere;
+
+  hw-icon {
+    flex: none;
+    --hw-icon-size: 1.25rem;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "domain": "heatwise_testsim",
+  "name": "Heatwise test simulation",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://example.invalid/heatwise_testsim",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.0.0"
+}

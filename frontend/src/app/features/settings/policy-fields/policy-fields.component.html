@@ -1,0 +1,26 @@
+<hw-select
+  [label]="typeLabel() ?? s.policyLabel"
+  [hint]="typeHint() ?? s.policyHint"
+  [options]="typeOptions()"
+  [formControl]="form().type"
+  [disabled]="disabled()"
+  [required]="true"
+/>
+
+@if (form().typeValue() === 'fixed_duration') {
+  <hw-text-field
+    [label]="s.policyDurationLabel"
+    [hint]="s.policyDurationHint"
+    kind="number"
+    inputMode="numeric"
+    [suffix]="s.policyDurationSuffix"
+    [min]="15"
+    [max]="720"
+    [step]="1"
+    [required]="true"
+    [disabled]="disabled()"
+    [errors]="durationErrors"
+    [serverError]="durationServerError()"
+    [formControl]="form().duration"
+  />
+}

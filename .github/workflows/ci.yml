@@ -1,0 +1,88 @@
+# Continuous integration: Python, frontend and version consistency (docs/11 § CI validation).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (Python 3.14, pinned Home Assistant)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - name: Install test requirements
+        run: pip install -r requirements_test.txt
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Tests
+        run: pytest
+
+  # docs/11 asks for tests against the minimum supported HA (2026.11.0, the pinned run above)
+  # AND the current HA beta. The beta run needs a test-harness package at the matching beta
+  # version, and the package is chosen and pinned by requirements_test.txt (owned by the
+  # integration package), so no beta job is defined here rather than naming a package this
+  # repository does not use. Add a `continue-on-error: true` job that installs the beta
+  # harness over requirements_test.txt once the harness package is known.
+
+  frontend:
+    name: Frontend (Angular) and UI assembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Angular 22 supports ^22.22.3 || ^24.15.0; use the current Node 24 LTS line.
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+      - name: Assemble the UI into the integration
+        run: node scripts/build-ui.mjs
+      - name: Script tests (build, versions, service worker, panel)
+        run: node --test scripts/test/
+
+  versions:
+    name: Version consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: manifest.json = package.json = UI_VERSION = CHANGELOG
+        run: node scripts/check-versions.mjs
+      - name: Built UI must never be committed
+        run: |
+          if [ -n "$(git ls-files custom_components/heatwise/www)" ]; then
+            echo "custom_components/heatwise/www/ is build output and must not be committed:"
+            git ls-files custom_components/heatwise/www
+            exit 1
+          fi

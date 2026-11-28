@@ -1,0 +1,210 @@
+<hw-page-header
+  [heading]="s.title"
+  [backUrl]="backUrl"
+/>
+
+<div class="screen">
+  <section aria-labelledby="backup-export">
+    <h2
+      id="backup-export"
+      class="section"
+    >
+      {{ s.exportHeading }}
+    </h2>
+    <p>{{ s.exportIntro }}</p>
+
+    <div class="toggle-row">
+      <span class="toggle-label">{{ s.exportIncludeArchived }}</span>
+      <hw-toggle
+        class="row-control"
+        [ariaLabel]="s.exportIncludeArchived"
+        [checked]="includeArchived()"
+        [disabled]="!canAct()"
+        (checkedChange)="setIncludeArchived($event)"
+      />
+    </div>
+    <p class="hint">{{ s.exportIncludeArchivedHint }}</p>
+
+    <div class="excluded">
+      <h3 class="subheading">{{ s.exportExcludedHeading }}</h3>
+      <ul>
+        @for (item of s.exportExcluded; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    </div>
+
+    <hw-button
+      variant="primary"
+      [disabled]="!canAct()"
+      [loading]="exporting()"
+      (click)="exportAsync()"
+    >
+      {{ s.exportButton }}
+    </hw-button>
+  </section>
+
+  <section aria-labelledby="backup-import">
+    <h2
+      id="backup-import"
+      class="section"
+    >
+      {{ s.importHeading }}
+    </h2>
+
+    @if (result() !== null) {
+      <hw-banner
+        severity="success"
+        [heading]="s.resultHeading"
+      >
+        {{ s.resultBanner }}
+      </hw-banner>
+      @if (resultLines().length > 0) {
+        <h3 class="subheading">{{ s.resultSummaryHeading }}</h3>
+        <dl class="summary">
+          @for (line of resultLines(); track $index) {
+            <div class="line">
+              <dt>{{ line.label }}</dt>
+              <dd>{{ line.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+      <hw-button
+        variant="primary"
+        (click)="finish()"
+      >
+        {{ s.done }}
+      </hw-button>
+    } @else {
+      <p>{{ s.importIntro }}</p>
+
+      <hw-file-button
+        variant="secondary"
+        accept=".json,application/json"
+        [disabled]="!canAct() || previewing() || importing()"
+        (fileChosen)="fileChosenAsync($event)"
+      >
+        {{ file() === null ? s.importPick : s.importPickAnother }}
+      </hw-file-button>
+
+      @if (fileLabel(); as label) {
+        <p class="file">{{ label }}</p>
+      }
+
+      @if (problem(); as issue) {
+        <hw-banner
+          severity="error"
+          live="assertive"
+          [heading]="issue.title"
+        >
+          @if (issue.hint) {
+            <p class="banner-text">{{ issue.hint }}</p>
+          }
+          @if (issue.lines.length > 0) {
+            <ul class="violations">
+              @for (line of issue.lines; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          }
+        </hw-banner>
+      }
+
+      @if (ready()) {
+        <hw-select
+          [label]="s.modeLabel"
+          [hint]="modeHint()"
+          [options]="modeOptions"
+          [value]="mode()"
+          [disabled]="!canAct() || previewing() || importing()"
+          (valueChange)="setMode($event)"
+        />
+
+        <hw-button
+          variant="primary"
+          [disabled]="!canAct() || importing()"
+          [loading]="previewing()"
+          (click)="previewAsync()"
+        >
+          {{ s.previewButton }}
+        </hw-button>
+      }
+
+      @if (preview() !== null) {
+        <div class="preview">
+          <h3 class="subheading">{{ s.previewHeading }}</h3>
+
+          @if (warnings().length > 0) {
+            <hw-banner
+              severity="warning"
+              [heading]="s.warningsHeading"
+            >
+              <ul class="violations">
+                @for (warning of warnings(); track $index) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            </hw-banner>
+          }
+
+          @if (previewLines().length > 0) {
+            <h4 class="subheading">{{ s.summaryHeading }}</h4>
+            <dl class="summary">
+              @for (line of previewLines(); track $index) {
+                <div class="line">
+                  <dt>{{ line.label }}</dt>
+                  <dd>{{ line.value }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p class="hint">{{ s.previewNothing }}</p>
+          }
+
+          @if (remapRows().length > 0) {
+            <h4 class="subheading">{{ s.remapHeading }}</h4>
+            <p class="hint">{{ s.remapIntro }}</p>
+            @for (row of remapRows(); track row.entityId) {
+              <hw-select
+                [label]="row.label"
+                [options]="row.options"
+                [placeholder]="s.remapPlaceholder"
+                [required]="true"
+                [disabled]="importing()"
+                [value]="choice(row.entityId)"
+                (valueChange)="choose(row.entityId, $event)"
+              />
+            }
+            @if (pendingRemaps() > 0) {
+              <p
+                class="hint"
+                role="status"
+              >
+                {{ s.remapPending(pendingRemaps()) }}
+              </p>
+            }
+          }
+
+          <div class="actions">
+            <hw-button
+              [variant]="mode() === 'replace' ? 'danger' : 'primary'"
+              [disabled]="!canConfirm()"
+              [loading]="importing()"
+              (click)="confirmAsync()"
+            >
+              {{ confirmLabel() }}
+            </hw-button>
+            <hw-button
+              variant="text"
+              [disabled]="importing()"
+              (click)="cancelImport()"
+            >
+              {{ s.cancel }}
+            </hw-button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+</div>

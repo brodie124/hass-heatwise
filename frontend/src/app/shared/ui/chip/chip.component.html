@@ -1,0 +1,29 @@
+<ng-template #body>
+  @if (icon(); as iconName) {
+    <hw-icon [name]="iconName" />
+  }
+  <span><ng-content /></span>
+</ng-template>
+
+@if (interactive()) {
+  <button
+    type="button"
+    class="hit"
+    [disabled]="disabled()"
+    [attr.aria-pressed]="pressed() === null ? null : pressed()"
+  >
+    <span
+      class="chip"
+      [attr.data-tone]="tone()"
+    >
+      <ng-container *ngTemplateOutlet="body" />
+    </span>
+  </button>
+} @else {
+  <span
+    class="chip"
+    [attr.data-tone]="tone()"
+  >
+    <ng-container *ngTemplateOutlet="body" />
+  </span>
+}

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.title {
+  font-size: var(--hw-font-size-lg);
+  font-weight: var(--hw-font-weight-bold);
+}
+
+.message {
+  margin-top: var(--hw-space-3);
+  overflow-wrap: anywhere;
+}
+
+// The action row stays pinned to the bottom of the dialog while a long text scrolls (200 % text on a phone, IR-25), so
+// both answers are always reachable. Spacing: one space-5 between the text and the buttons (explicit padding, not a
+// margin that collapses through the wrapper), and below the buttons only the dialog pane's own space-5 padding. No
+// negative margin to reach the pane edge: in Chromium that adds space-5 of scrollable overflow and the sticky offset
+// then lifts the buttons, doubling the gap below them (seen in the visual e2e run).
+.actions {
+  --hw-action-bar-gap: 0;
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--hw-space-5) 0;
+  background: var(--hw-surface);
+}

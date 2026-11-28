@@ -1,0 +1,108 @@
+:host {
+  display: block;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  align-items: center;
+  column-gap: var(--hw-space-2);
+  width: 100%;
+  min-height: var(--hw-tap);
+  padding: var(--hw-space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--hw-text);
+  font: inherit;
+  text-align: start;
+}
+
+button.strip {
+  cursor: pointer;
+}
+
+.day {
+  font-weight: var(--hw-font-weight-medium);
+}
+
+.track {
+  position: relative;
+  display: flex;
+  height: 2.25rem;
+  overflow: hidden;
+  border-radius: var(--hw-radius-sm);
+  background: var(--hw-surface-2);
+}
+
+.segment {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--hw-on-solid);
+  font-size: var(--hw-font-size-xs);
+  font-weight: var(--hw-font-weight-bold);
+  white-space: nowrap;
+}
+
+// The number is drawn from data-label (content), not a text node: the strip is one button whose name already says every block
+// ("Open Tuesday: 00:00 to 06:30, 17°; ..."), so the number is a visual duplicate. As a text node it would count as visible
+// label text that the name has to contain verbatim, which cannot hold when the label hides in a narrow block (WCAG 2.5.3,
+// axe label-content-name-mismatch).
+.value::after {
+  content: attr(data-label);
+}
+
+@container (max-width: 2.5rem) {
+  .value {
+    display: none;
+  }
+}
+
+// Neighbours with the same target keep a visible divider (S-03: never merged silently).
+.segment.same-next {
+  border-inline-end: 2px dashed var(--hw-on-solid);
+}
+
+.segment:not(.same-next):not(:last-of-type) {
+  border-inline-end: 1px solid var(--hw-surface);
+}
+
+// "Now" marker: a thin line with a flag, so it is a shape and not only a colour.
+.now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hw-text);
+  box-shadow: 0 0 0 1px var(--hw-surface);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -4px;
+    border-inline: 5px solid transparent;
+    border-top: 6px solid var(--hw-text);
+  }
+}
+
+.problem {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-1);
+  color: var(--hw-alert);
+  font-size: var(--hw-font-size-xs);
+}
+
+.problem hw-icon {
+  --hw-icon-size: 1rem;
+}
+
+.strip:focus-visible {
+  outline: 3px solid var(--hw-focus);
+  outline-offset: 2px;
+}

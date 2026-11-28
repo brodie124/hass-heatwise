@@ -1,0 +1,74 @@
+// Layout containers (hw-sheet-action-bar, hw-field-action-row) set --hw-button-width / -display / -min-width to make
+// the buttons they hold equal-sized or full width; without them a button is as wide as its label.
+:host {
+  display: var(--hw-button-display, inline-block);
+  max-width: 100%;
+}
+
+:host(.hw-block) {
+  display: block;
+
+  .button {
+    width: 100%;
+  }
+}
+
+// Belt and braces with the native disabled attribute: no pointer interaction while inactive.
+:host(.hw-inactive) {
+  pointer-events: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hw-space-2);
+  min-height: var(--hw-tap);
+  width: var(--hw-button-width, auto);
+  max-width: 100%;
+  min-width: var(--hw-button-min-width, var(--hw-tap));
+  // The side padding stops growing with the text size: at 200 % text 1.5rem is 48 px a side, which left a 360 px phone about
+  // 100 px for a label ("Downloa/d", "thermosta/t"; settings KIT-BUG-1, IR-25).
+  padding: var(--hw-space-2) min(var(--hw-space-5), 24px);
+  text-align: center;
+  border: 2px solid transparent;
+  border-radius: var(--hw-radius-pill);
+  font-size: var(--hw-font-size-md);
+  font-weight: var(--hw-font-weight-medium);
+  line-height: var(--hw-line-height);
+  transition:
+    background-color var(--hw-motion-fast),
+    border-color var(--hw-motion-fast);
+}
+
+.label {
+  overflow-wrap: anywhere;
+}
+
+.variant-primary {
+  background: var(--hw-text);
+  color: var(--hw-bg);
+}
+
+.variant-secondary {
+  background: var(--hw-surface);
+  border-color: var(--hw-border);
+  color: var(--hw-text);
+}
+
+.variant-text {
+  background: transparent;
+  color: var(--hw-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.variant-danger {
+  background: var(--hw-alert);
+  color: var(--hw-on-solid);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  opacity: 0.55;
+}

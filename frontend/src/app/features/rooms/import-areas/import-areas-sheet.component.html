@@ -1,0 +1,83 @@
+<hw-sheet-header
+  [heading]="s.importTitle"
+  [headingId]="titleId"
+/>
+
+<p class="hint">{{ s.importHint }}</p>
+
+@switch (state()) {
+  @case ('loading') {
+    <div
+      class="loading"
+      role="status"
+      [attr.aria-label]="s.importLoading"
+    >
+      <hw-skeleton shape="line" />
+      <hw-skeleton shape="line" />
+    </div>
+  }
+  @case ('failed') {
+    <hw-banner
+      severity="error"
+      [actionLabel]="common.retry"
+      (action)="retryLoad()"
+    >
+      {{ s.importFailedLoad }}
+    </hw-banner>
+  }
+  @default {
+    @if (failed().length > 0) {
+      <hw-banner severity="warning">
+        {{ s.importPartial(created(), failed().length) }}
+        @for (area of failed(); track area) {
+          <span class="failed">{{ s.importFailedRow(area) }}</span>
+        }
+      </hw-banner>
+    }
+
+    @if (rows().length === 0) {
+      <p class="none">{{ s.importNone }}</p>
+      <div class="footer">
+        <hw-button
+          variant="secondary"
+          (click)="finish()"
+        >
+          {{ common.cancel }}
+        </hw-button>
+      </div>
+    } @else {
+      <ul class="areas">
+        @for (row of rows(); track row.suggestionId) {
+          <li>
+            <hw-checkbox
+              [checked]="isTicked(row)"
+              [disabled]="busy()"
+              (checkedChange)="tick(row, $event)"
+            >
+              {{ label(row) }}
+            </hw-checkbox>
+          </li>
+        }
+      </ul>
+
+      <div class="footer">
+        @if (selectedCount() === 0) {
+          <p
+            class="hint"
+            aria-live="polite"
+          >
+            {{ s.importSelectedNone }}
+          </p>
+        }
+        <hw-button
+          variant="primary"
+          [disabled]="selectedCount() === 0"
+          [loading]="busy()"
+          (click)="createAsync()"
+        >
+          {{ s.importConfirm(selectedCount()) }}
+        </hw-button>
+      </div>
+    }
+  }
+}

@@ -1,0 +1,113 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-4);
+  max-width: var(--hw-content-max);
+  margin-inline: auto;
+  padding: var(--hw-space-2) var(--hw-space-4);
+}
+
+.hint {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+.section-title {
+  font-size: var(--hw-font-size-md);
+  font-weight: var(--hw-font-weight-bold);
+}
+
+.sensors,
+.zone-groups,
+.zone-group,
+.write-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-3);
+}
+
+.group-title {
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  font-weight: var(--hw-font-weight-medium);
+}
+
+.zone-list,
+.archived-zones {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-2);
+  container-type: inline-size;
+}
+
+// Indented under its checkbox, but never by more than a share of the width: at 200 % text a 2 rem indent left the
+// select about 100 px wide (IR-25). The container query drops the indent when the row is narrower than 17 rem (about 270 px at
+// 200 % text on a 360 px phone, 18 rem or more at normal size): there the value "Generic thermostat" broke inside "thermostat".
+// (A media query in rem would not do: it ignores a root font size set in CSS, and so does not see the e2e 200 % text emulation.)
+.zone-profile {
+  margin-inline-start: var(--hw-space-5);
+
+  @container (max-width: 17rem) {
+    margin-inline-start: 0;
+  }
+}
+
+// The switch's label is not inside the kit toggle: its own text column collapses to a few characters at 200 % text.
+.toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hw-space-1) var(--hw-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggle-label {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.row-control {
+  flex: none;
+  width: auto;
+}
+
+.zone-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.zone-detail {
+  display: block;
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.room-name {
+  font-size: var(--hw-font-size-lg);
+  font-weight: var(--hw-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--hw-space-3);
+  padding-top: var(--hw-space-3);
+  border-top: 1px solid var(--hw-border);
+}

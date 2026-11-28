@@ -1,0 +1,36 @@
+:host {
+  display: block;
+  padding-bottom: var(--hw-space-6);
+}
+
+.rooms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms > li {
+  min-width: 0;
+}
+
+.settings {
+  position: relative;
+  display: inline-flex;
+}
+
+// The badge dot is a shape on top of the icon; the button's name also says "needs attention" (IR-23).
+.dot {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--hw-bg);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-alert);
+  pointer-events: none;
+}

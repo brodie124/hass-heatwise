@@ -1,0 +1,72 @@
+<hw-page-header [heading]="s.home.title">
+  <span class="settings">
+    <hw-icon-button
+      icon="settings"
+      [label]="settingsLabel()"
+      (click)="openSettings()"
+    />
+    @if (needsAttention()) {
+      <span
+        class="dot"
+        aria-hidden="true"
+      ></span>
+    }
+  </span>
+</hw-page-header>
+
+<div class="hw-page hw-stack">
+  <hw-segmented-control
+    [label]="s.home.modeLabel"
+    [options]="modeOptions"
+    [value]="mode()"
+    [hwPending]="modePendingTone()"
+    [disabled]="!canAct() || modeBusy()"
+    (valueChange)="onModeChange($event)"
+  />
+
+  @if (showResumeAll()) {
+    <hw-list-row
+      class="hw-bleed"
+      icon="resume"
+      [interactive]="true"
+      [text]="s.home.resumeAll"
+      [secondary]="s.home.roomsOnManual(overrideCount())"
+      [disabled]="!canAct() || resumingAll()"
+      [hwPending]="resumingAll() ? 'neutral' : null"
+      (click)="resumeAll()"
+    />
+  }
+
+  @if (!hasData()) {
+    <div
+      class="rooms"
+      role="status"
+      [attr.aria-label]="s.home.roomsLoading"
+    >
+      @for (placeholder of [1, 2, 3]; track placeholder) {
+        <hw-skeleton
+          shape="tile"
+          height="7rem"
+        />
+      }
+    </div>
+  } @else if (rooms().length === 0) {
+    <hw-no-rooms />
+  } @else {
+    <ul
+      class="rooms"
+      [attr.aria-label]="s.home.roomList"
+    >
+      @for (room of rooms(); track room.room_id) {
+        <li>
+          <hw-room-tile
+            [room]="room"
+            [unit]="unit()"
+            [now]="now()"
+            [pending]="pendingTone(room.room_id)"
+          />
+        </li>
+      }
+    </ul>
+  }
+</div>

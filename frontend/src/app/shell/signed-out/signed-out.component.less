@@ -1,0 +1,16 @@
+// A standalone screen: centred in the viewport rather than hanging from the top edge.
+:host {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-content: center;
+  padding: var(--hw-space-6) var(--hw-gutter);
+}
+
+.hint {
+  max-width: 28rem;
+  margin-top: var(--hw-space-3);
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+  text-align: center;
+}

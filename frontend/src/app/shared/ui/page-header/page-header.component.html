@@ -1,0 +1,16 @@
+<header class="header">
+  @if (backUrl() !== null) {
+    <hw-icon-button
+      icon="back"
+      [label]="strings.back"
+      (click)="goBack()"
+    />
+  }
+  <div class="titles">
+    <h1 class="heading">{{ heading() }}</h1>
+    @if (subtitle(); as subtitleText) {
+      <p class="subtitle">{{ subtitleText }}</p>
+    }
+  </div>
+  <div class="actions"><ng-content /></div>
+</header>

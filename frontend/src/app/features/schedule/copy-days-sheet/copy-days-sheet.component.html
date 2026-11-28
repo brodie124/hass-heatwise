@@ -1,0 +1,67 @@
+<hw-sheet-header
+  [heading]="title()"
+  [headingId]="titleId"
+/>
+
+<div
+  class="shortcuts"
+  role="group"
+  [attr.aria-label]="s.copyTo"
+>
+  <hw-chip
+    class="shortcut-weekdays"
+    [interactive]="true"
+    [pressed]="weekdaysPressed()"
+    (click)="chooseWeekdays()"
+  >
+    {{ s.copyWeekdays }}
+  </hw-chip>
+  <hw-chip
+    class="shortcut-weekend"
+    [interactive]="true"
+    [pressed]="weekendPressed()"
+    (click)="chooseWeekend()"
+  >
+    {{ s.copyWeekend }}
+  </hw-chip>
+  <hw-chip
+    class="shortcut-all"
+    [interactive]="true"
+    [pressed]="allPressed()"
+    (click)="chooseAll()"
+  >
+    {{ s.copyAllDays }}
+  </hw-chip>
+</div>
+
+<ul class="days">
+  @for (day of days(); track day) {
+    <li>
+      <hw-checkbox
+        [checked]="isSelected(day)"
+        (checkedChange)="toggle(day, $event)"
+      >
+        {{ dayName(day) }}
+      </hw-checkbox>
+    </li>
+  }
+</ul>
+
+@if (selectedCount() === 0) {
+  <p
+    class="hint"
+    aria-live="polite"
+  >
+    {{ s.copyNone }}
+  </p>
+}
+
+<hw-sheet-action-bar>
+  <hw-button
+    variant="primary"
+    [disabled]="selectedCount() === 0"
+    (click)="confirm()"
+  >
+    {{ s.copyConfirm }}
+  </hw-button>
+</hw-sheet-action-bar>
