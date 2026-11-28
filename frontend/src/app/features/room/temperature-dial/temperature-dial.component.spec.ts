@@ -309,6 +309,60 @@ describe('FR-513 / IR-02 the dial sends on release only', () => {
     expect(valueText(fixture)).toBe('25.0°');
   });
 
+  // Thumb at 45 degrees (value 25): centre is (100 + 80 cos, 100 + 80 sin) in the 200px test rect, scaled radius 83.3.
+  const touchAt = (dial: HTMLElement, type: string, x: number, y: number) => {
+    const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
+    Object.defineProperty(event, 'pointerType', { value: 'touch' });
+    dial.dispatchEvent(event);
+  };
+  const thumbAt25 = { x: 100 + (100 * 200) / 240 * Math.SQRT1_2, y: 100 + (100 * 200) / 240 * Math.SQRT1_2 };
+
+  it('NFR-501 a touch just inside the 24 px half-width of the thumb starts a drag', () => {
+    const { dial, committed } = setup(25);
+    touchAt(dial, 'pointerdown', thumbAt25.x - 23, thumbAt25.y + 23);
+    touch(dial, 'pointermove', 135);
+    touch(dial, 'pointerup', 135);
+    expect(committed).toEqual([
+      'off',
+    ]);
+  });
+
+  it('NFR-501 a touch just outside the 24 px half-width of the thumb changes nothing', () => {
+    const { fixture, dial, committed } = setup(25);
+    touchAt(dial, 'pointerdown', thumbAt25.x - 25, thumbAt25.y);
+    touch(dial, 'pointermove', 135);
+    fixture.detectChanges();
+    expect(valueText(fixture)).toBe('25.0°');
+    touch(dial, 'pointerup', 135);
+    expect(committed).toEqual([]);
+  });
+
+  it('NFR-501 the touch hit area follows the thumb after the value changes', () => {
+    const { fixture, dial, committed, set } = setup(25);
+    set({ value: 5 });
+    // Value 5 is the first position after Off, near the start of the arc (135 degrees); the old thumb spot is now dead.
+    touch(dial, 'pointerdown', 45);
+    touch(dial, 'pointermove', 90);
+    touch(dial, 'pointerup', 90);
+    expect(committed).toEqual([]);
+
+    touch(dial, 'pointerdown', 135);
+    touch(dial, 'pointermove', 45);
+    fixture.detectChanges();
+    touch(dial, 'pointerup', 45);
+    expect(committed).toEqual([
+      25,
+    ]);
+  });
+
+  it('NFR-501 no touch hit area is rendered while the dial is disabled', () => {
+    const { fixture, set } = setup(21);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.thumb-hit')).not.toBeNull();
+    set({ disabled: true });
+    expect(root.querySelector('.thumb-hit')).toBeNull();
+  });
+
   it('a cancelled drag sends nothing and returns to the shown value', () => {
     const { fixture, dial, committed } = setup(21);
     pointer(dial, 'pointerdown', 45);

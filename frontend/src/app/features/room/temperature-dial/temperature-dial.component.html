@@ -51,12 +51,14 @@
         [attr.cy]="thumb().y"
       />
     </svg>
-    <span
-      class="thumb-hit"
-      aria-hidden="true"
-      [style.left.%]="(thumb().x / 240) * 100"
-      [style.top.%]="(thumb().y / 240) * 100"
-    ></span>
+    @if (!disabled()) {
+      <span
+        class="thumb-hit"
+        aria-hidden="true"
+        [style.left.%]="(thumb().x / 240) * 100"
+        [style.top.%]="(thumb().y / 240) * 100"
+      ></span>
+    }
     <div
       class="value"
       aria-hidden="true"
