@@ -6,9 +6,21 @@
   position: relative;
 }
 
+// Touch hardening: dragging must not select text, open the callout menu or flash a tap highlight.
+.readout,
+.block,
+.blocks {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+// A fixed-height row: the time readout is an overlay inside it, so showing or hiding it never moves the strip.
 .readout-row {
   position: relative;
   height: 1.5rem;
+  pointer-events: none;
 }
 
 // The label is shifted by its own percentage (translateX(-<percent>%), set in the template): centred over the
@@ -17,6 +29,7 @@
   position: absolute;
   bottom: 0;
   max-width: 100%;
+  line-height: 1.25rem;
   padding: 0 var(--hw-space-2);
   border-radius: var(--hw-radius-sm);
   background: var(--hw-text);
@@ -112,27 +125,87 @@ button.block:focus-visible {
   transform: translateX(-50%);
 }
 
-// IR-20: a 48 px wide, full-height invisible hit area centred on the boundary; the visible grip is slim.
+// IR-20: each boundary has a 48 px square grip tab BELOW the bar (never over a block, so a narrow block stays
+// tappable). Adjacent boundaries alternate between two rows so their tabs never overlap. The handle element itself
+// and the thin line over the bar ignore the pointer; only the tab takes it.
+.track.with-tabs {
+  margin-bottom: var(--hw-tap);
+}
+
+.track.staggered {
+  margin-bottom: calc(var(--hw-tap) * 2);
+}
+
 .handle {
   position: absolute;
   top: 0;
+  width: var(--hw-tap);
+  height: 4rem;
+  outline: none;
+  pointer-events: none;
+  transform: translateX(-50%);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+// The slim line over the bar that shows where the boundary is.
+.grip {
+  position: absolute;
+  top: 0;
   bottom: 0;
+  left: 50%;
+  width: 0.5rem;
+  border: 2px solid var(--hw-text);
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-surface);
+  box-shadow: var(--hw-shadow);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tab {
+  position: absolute;
+  top: 100%;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: var(--hw-tap);
-  min-height: var(--hw-tap);
-  outline: none;
+  height: var(--hw-tap);
   cursor: ew-resize;
+  pointer-events: auto;
   touch-action: none;
-  transform: translateX(-50%);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.grip {
-  width: 0.5rem;
-  height: 70%;
+.tab.row-2 {
+  top: calc(100% + var(--hw-tap));
+}
+
+// A stem joins a row 2 tab to the bar.
+.tab.row-2::before {
+  content: '';
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  height: var(--hw-tap);
+  background: var(--hw-text);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.knob {
+  position: relative;
+  width: 1.75rem;
+  height: 1.5rem;
   border: 2px solid var(--hw-text);
-  border-radius: var(--hw-radius-pill);
+  border-radius: var(--hw-radius-md);
   background: var(--hw-surface);
   box-shadow: var(--hw-shadow);
 }
@@ -140,6 +213,13 @@ button.block:focus-visible {
 .handle:focus-visible .grip,
 .handle.dragging .grip {
   width: 0.75rem;
+  border-color: var(--hw-focus);
+  outline: 3px solid var(--hw-focus);
+  outline-offset: 2px;
+}
+
+.handle:focus-visible .knob,
+.handle.dragging .knob {
   border-color: var(--hw-focus);
   outline: 3px solid var(--hw-focus);
   outline-offset: 2px;

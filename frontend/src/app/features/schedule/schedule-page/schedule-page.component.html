@@ -69,7 +69,8 @@
           </hw-banner>
         }
 
-        @if (invalid() !== null) {
+        <!-- In the day view this banner sits below the strip: it clears itself on the first edit, which would shift the strip mid-drag. -->
+        @if (invalid() !== null && activeDay() === null) {
           <hw-banner
             severity="error"
             [heading]="s.invalidTitle"
@@ -80,9 +81,14 @@
 
         @if (isAdmin()) {
           <div class="toolbar">
-            @if (isDirty()) {
+            <!-- Always rendered: the slot keeps its size so the dirty state never changes the height above the strip. -->
+            <span
+              class="dirty-slot"
+              [class.clean]="!isDirty()"
+              [attr.aria-hidden]="!isDirty()"
+            >
               <hw-chip icon="edit">{{ s.unsavedBadge }}</hw-chip>
-            }
+            </span>
             <span class="spacer"></span>
             <hw-button
               variant="text"
@@ -155,6 +161,15 @@
                 (blockSelected)="openBlock($event)"
                 (addRequested)="addBoundaryAt($event)"
               />
+            }
+
+            @if (invalid() !== null) {
+              <hw-banner
+                severity="error"
+                [heading]="s.invalidTitle"
+              >
+                {{ s.invalidMessage }}
+              </hw-banner>
             }
 
             <p class="hint">{{ canEdit() ? s.editHint : s.readOnlyHint }}</p>

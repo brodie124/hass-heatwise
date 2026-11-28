@@ -20,6 +20,11 @@
   gap: var(--hw-space-2);
 }
 
+// The chip is always laid out; only its visibility toggles, so the toolbar (and the strip below it) never moves.
+.dirty-slot.clean {
+  visibility: hidden;
+}
+
 .spacer {
   flex: 1;
 }

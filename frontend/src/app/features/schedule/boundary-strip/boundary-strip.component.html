@@ -17,6 +17,8 @@
   <div
     #track
     class="track"
+    [class.with-tabs]="editable() && handles().length > 0"
+    [class.staggered]="editable() && handles().length > 1"
   >
     <div class="blocks">
       @for (view of views(); track $index; let i = $index) {
@@ -92,6 +94,13 @@
             class="grip"
             aria-hidden="true"
           ></span>
+          <span
+            class="tab"
+            aria-hidden="true"
+            [class.row-2]="handle.index % 2 === 0"
+          >
+            <span class="knob"></span>
+          </span>
         </div>
       }
     }

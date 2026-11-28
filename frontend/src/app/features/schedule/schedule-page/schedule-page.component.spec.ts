@@ -98,6 +98,7 @@ describe('S-03 schedule editor page', () => {
   }
 
   const saveButton = () => root.querySelector<HTMLElement>('hw-page-header hw-button');
+  const dirtySlot = () => root.querySelector('.dirty-slot') as HTMLElement;
   const handles = () => Array.from(root.querySelectorAll<HTMLElement>('.handle'));
   const press = (element: HTMLElement, key: string) =>
     element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
@@ -249,7 +250,21 @@ describe('S-03 schedule editor page', () => {
 
       expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:45');
       expect(api.setScheduleAsync).not.toHaveBeenCalled();
-      expect(root.textContent).toContain('Unsaved changes');
+      expect(dirtySlot().classList.contains('clean')).toBe(false);
+    });
+
+    it('keeps the toolbar and the unsaved indicator rendered in both clean and dirty states so nothing above the strip moves (IR-20)', async () => {
+      await create({ day: 'mon' });
+      const toolbar = root.querySelector('.toolbar') as HTMLElement;
+      expect(toolbar.contains(dirtySlot())).toBe(true);
+      expect(dirtySlot().classList.contains('clean')).toBe(true);
+      expect(dirtySlot().getAttribute('aria-hidden')).toBe('true');
+
+      await editFirstBoundary();
+      expect(root.querySelector('.toolbar')).toBe(toolbar);
+      expect(toolbar.contains(dirtySlot())).toBe(true);
+      expect(dirtySlot().classList.contains('clean')).toBe(false);
+      expect(dirtySlot().textContent).toContain('Unsaved changes');
     });
 
     it('adds a boundary where the add zone is tapped and splits that block', async () => {
@@ -292,7 +307,7 @@ describe('S-03 schedule editor page', () => {
         expect.objectContaining({ title: 'Discard changes?', destructive: true }),
       );
       expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:30');
-      expect(root.textContent).not.toContain('Unsaved changes');
+      expect(dirtySlot().classList.contains('clean')).toBe(true);
     });
 
     it('copies the day to the chosen days in the draft and offers Undo while nothing else changed (FR-519)', async () => {
@@ -433,7 +448,9 @@ describe('S-03 schedule editor page', () => {
 
       expect(api.setScheduleAsync).toHaveBeenCalledTimes(1);
       expect(
-        TestBed.inject(ToastService).toasts().some(toast => toast.message.includes('Home Assistant administrator')),
+        TestBed.inject(ToastService)
+          .toasts()
+          .some(toast => toast.message.includes('Home Assistant administrator')),
       ).toBe(true);
     });
   });

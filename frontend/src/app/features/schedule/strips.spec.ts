@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Weekday } from '../../core/api/models/common';
@@ -207,9 +209,52 @@ describe('FR-518 / IR-20 boundary strip: pointer drag snaps to 15 minutes', () =
   it('gives every boundary a 48 px hit area through the kit tap token (IR-20)', () => {
     const { strip } = setup();
     const handle = handles(strip)[0];
-    // The component stylesheet sets width / min-height to var(--hw-tap) (48 px) on the handle itself.
+    // The component stylesheet sets width / height to var(--hw-tap) (48 px) on the grip tab, which carries the hit area.
     expect(handle.classList.contains('handle')).toBe(true);
     expect(handle.querySelector('.grip')).not.toBeNull();
+    expect(handle.querySelector('.tab .knob')).not.toBeNull();
+  });
+
+  it('keeps every block tappable: grip tabs sit outside the block row and the line over the bar is inert (IR-20, FR-518)', () => {
+    const { strip, host } = setup();
+    const blocks = strip.querySelector('.blocks') as HTMLElement;
+    const list = handles(strip);
+
+    // No handle (and so no hit area) is inside the row of blocks; they are siblings of it in the track.
+    expect(list.length).toBeGreaterThan(0);
+    for (const handle of list) {
+      expect(blocks.contains(handle)).toBe(false);
+      expect(handle.parentElement).toBe(blocks.parentElement);
+      expect(handle.querySelector('.tab')).not.toBeNull();
+    }
+
+    // Adjacent boundaries alternate between two tab rows so their 48 px tabs cannot overlap.
+    const rows = list.map(handle => handle.querySelector('.tab')?.classList.contains('row-2'));
+    expect(rows[0]).not.toBe(rows[1]);
+    expect(rows[1]).not.toBe(rows[2]);
+    expect(strip.querySelector('.track')?.classList.contains('staggered')).toBe(true);
+
+    // A narrow block is still selected by a tap on it.
+    const narrow = strip.querySelectorAll<HTMLElement>('button.block')[0];
+    narrow.click();
+    expect(host.selected).toEqual([
+      0,
+    ]);
+  });
+
+  it('hardens strip surfaces against text selection and tap highlight on touch (IR-20)', () => {
+    const { strip } = setup();
+    // jsdom does not apply component styles reliably, so check the stylesheet source shipped with the component.
+    const source = readFileSync(resolve(__dirname, 'boundary-strip/boundary-strip.component.less'), 'utf8');
+    for (const rule of [
+      'user-select: none',
+      '-webkit-user-select: none',
+      '-webkit-touch-callout: none',
+      '-webkit-tap-highlight-color: transparent',
+    ])
+      expect(source).toContain(rule);
+
+    expect(strip.querySelector('.readout-row')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('adds a boundary at the tapped grid time on the add zone', () => {
