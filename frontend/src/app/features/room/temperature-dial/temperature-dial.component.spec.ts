@@ -40,16 +40,18 @@ const press = (dial: HTMLElement, key: string) =>
   dial.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 
 // A pointer event at an angle on the dial (centre 100/100, radius 80; 135° = start of the arc, 45° = end).
-function pointer(dial: HTMLElement, type: string, degrees: number): void {
+function pointer(dial: HTMLElement, type: string, degrees: number, pointerType = 'mouse'): void {
   const radians = (degrees * Math.PI) / 180;
-  dial.dispatchEvent(
-    new MouseEvent(type, {
-      clientX: 100 + Math.cos(radians) * 80,
-      clientY: 100 + Math.sin(radians) * 80,
-      bubbles: true,
-    }),
-  );
+  const event = new MouseEvent(type, {
+    clientX: 100 + Math.cos(radians) * 80,
+    clientY: 100 + Math.sin(radians) * 80,
+    bubbles: true,
+  });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  dial.dispatchEvent(event);
 }
+
+const touch = (dial: HTMLElement, type: string, degrees: number) => pointer(dial, type, degrees, 'touch');
 
 const valueText = (fixture: ComponentFixture<TemperatureDialComponent>) =>
   (fixture.nativeElement as HTMLElement).querySelector('.number')?.textContent?.trim();
@@ -144,14 +146,24 @@ describe('FR-513 / IR-03 / IR-22 keyboard steps are debounced for 1.0 s', () => 
     expect(committed).toEqual([]);
   });
 
-  it('mouse-wheel steps are debounced like keys', () => {
+  it('mouse-wheel steps are debounced like keys while the dial has focus', () => {
     const { dial, committed } = setup(21);
+    dial.focus();
     dial.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
     dial.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
     vi.advanceTimersByTime(DIAL_DEBOUNCE_MS);
     expect(committed).toEqual([
       22,
     ]);
+  });
+
+  it('NFR-501 wheel over an unfocused dial does nothing and leaves the page scroll alone', () => {
+    const { dial, committed } = setup(21);
+    const wheel = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+    dial.dispatchEvent(wheel);
+    vi.advanceTimersByTime(DIAL_DEBOUNCE_MS);
+    expect(wheel.defaultPrevented).toBe(false);
+    expect(committed).toEqual([]);
   });
 
   it('the − and + buttons step and are debounced', () => {
@@ -259,6 +271,42 @@ describe('FR-513 / IR-02 the dial sends on release only', () => {
     expect(committed).toEqual([
       'off',
     ]);
+  });
+
+  it('NFR-501 a touch press away from the thumb changes nothing and commits nothing', () => {
+    const { fixture, dial, committed } = setup(21);
+    touch(dial, 'pointerdown', 135);
+    touch(dial, 'pointermove', 90);
+    fixture.detectChanges();
+    expect(valueText(fixture)).toBe('21.0°');
+    touch(dial, 'pointerup', 90);
+    expect(committed).toEqual([]);
+  });
+
+  it('NFR-501 a touch drag that starts on the thumb changes the value and commits on release', () => {
+    const { fixture, dial, committed } = setup(25);
+    touch(dial, 'pointerdown', 45);
+    fixture.detectChanges();
+    expect(valueText(fixture)).toBe('25.0°');
+    touch(dial, 'pointermove', 135);
+    fixture.detectChanges();
+    expect(valueText(fixture)).toBe('Off');
+    expect(committed).toEqual([]);
+    touch(dial, 'pointerup', 135);
+    expect(committed).toEqual([
+      'off',
+    ]);
+  });
+
+  it('NFR-501 a touch drag cancelled by the browser reverts and commits nothing', () => {
+    const { fixture, dial, committed } = setup(25);
+    touch(dial, 'pointerdown', 45);
+    touch(dial, 'pointermove', 135);
+    dial.dispatchEvent(new Event('pointercancel', { bubbles: true }));
+    touch(dial, 'pointerup', 135);
+    fixture.detectChanges();
+    expect(committed).toEqual([]);
+    expect(valueText(fixture)).toBe('25.0°');
   });
 
   it('a cancelled drag sends nothing and returns to the shown value', () => {

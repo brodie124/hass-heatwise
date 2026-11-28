@@ -62,7 +62,8 @@ each(@tones, {
   container-type: inline-size;
   border-radius: 50%;
   cursor: pointer;
-  touch-action: none;
+  // The page may scroll vertically from the dial body; only the thumb hit area captures touch.
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -103,6 +104,14 @@ each(@tones, {
   fill: var(--hw-surface);
   stroke: var(--dial-color);
   stroke-width: 4;
+}
+
+.thumb-hit {
+  position: absolute;
+  width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
+  touch-action: none;
 }
 
 .candidate .thumb {

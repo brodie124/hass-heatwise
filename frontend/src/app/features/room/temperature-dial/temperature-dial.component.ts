@@ -31,6 +31,8 @@ export const DIAL_DEBOUNCE_MS = 1000;
 
 const CENTER = 120;
 const RADIUS = 100;
+// Touch target around the thumb; matches .thumb-hit in the stylesheet.
+const THUMB_HIT_PX = 48;
 
 // The room's one primary control (S-02). A named slider whose positions are Off, then the room minimum to maximum in
 // 0.5 °C steps (IR-04, IR-05). Dragging shows a candidate and sends nothing until release (IR-02); − / + , keys and
@@ -159,7 +161,7 @@ export class TemperatureDialComponent {
 
   // Mouse-wheel steps while the dial has focus (IR-03); the page keeps scrolling otherwise.
   protected handleWheel(event: WheelEvent): void {
-    if (this.disabled() || event.deltaY === 0)
+    if (this.disabled() || event.deltaY === 0 || !this.hasFocus(event))
       return;
 
     this.step(event.deltaY < 0 ? 1 : -1);
@@ -170,10 +172,17 @@ export class TemperatureDialComponent {
     if (this.disabled() || (event.button !== undefined && event.button > 0))
       return;
 
+    // Touch and pen only adjust when the gesture starts on the thumb; anywhere else the page scrolls and a tap
+    // changes nothing. A mouse press still sets the value where it lands.
+    const direct = event.pointerType === 'touch' || event.pointerType === 'pen';
+    if (direct && !this.isOnThumb(event))
+      return;
+
     this._dragging = true;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     this.clearTimer();
-    this.moveTo(event);
+    if (!direct)
+      this.moveTo(event);
   }
 
   protected handlePointerMove(event: PointerEvent): void {
@@ -197,6 +206,21 @@ export class TemperatureDialComponent {
 
     this._dragging = false;
     this.discard();
+  }
+
+  private hasFocus(event: Event): boolean {
+    const dial = event.currentTarget as HTMLElement;
+    return dial.ownerDocument.activeElement === dial;
+  }
+
+  // The thumb hit area is THUMB_HIT_PX square (a 48 px target), centred on the thumb.
+  private isOnThumb(event: PointerEvent): boolean {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const scale = rect.width / (CENTER * 2);
+    const thumb = this.thumb();
+    const dx = event.clientX - (rect.left + thumb.x * scale);
+    const dy = event.clientY - (rect.top + thumb.y * scale);
+    return Math.abs(dx) <= THUMB_HIT_PX / 2 && Math.abs(dy) <= THUMB_HIT_PX / 2;
   }
 
   private moveTo(event: PointerEvent): void {
