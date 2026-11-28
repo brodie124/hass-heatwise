@@ -50,24 +50,41 @@
 </div>
 
 <div class="section">
-  <hw-field-action-row>
-    <hw-select
-      [label]="s.splitAt"
-      [options]="splitOptions()"
-      [value]="splitAt()"
-      [disabled]="!canSplit()"
-      [hint]="canSplit() ? s.splitHint : s.splitHintFull"
-      (valueChange)="chooseSplit($event)"
-    />
-    <hw-button
-      hwFieldAction
-      variant="secondary"
-      [disabled]="!canSplit()"
-      (click)="split()"
+  @if (canSplit()) {
+    <details
+      class="disclosure"
+      [open]="splitOpen()"
+      (toggle)="onSplitToggle($event)"
     >
-      {{ s.split }}
-    </hw-button>
-  </hw-field-action-row>
+      <summary
+        aria-controls="hw-block-split-panel"
+        [attr.aria-expanded]="splitOpen()"
+      >
+        <hw-icon [name]="splitOpen() ? 'chevron-down' : 'chevron-right'" />
+        <span>{{ s.splitDisclosure }}</span>
+      </summary>
+      <div id="hw-block-split-panel">
+        <hw-field-action-row>
+          <hw-select
+            [label]="s.splitAt"
+            [options]="splitOptions()"
+            [value]="splitAt()"
+            [hint]="s.splitHint"
+            (valueChange)="chooseSplit($event)"
+          />
+          <hw-button
+            hwFieldAction
+            variant="secondary"
+            (click)="split()"
+          >
+            {{ s.split }}
+          </hw-button>
+        </hw-field-action-row>
+      </div>
+    </details>
+  } @else {
+    <p class="hint">{{ s.splitHintFull }}</p>
+  }
   <p class="hint">{{ s.deleteHint }}</p>
 </div>
 

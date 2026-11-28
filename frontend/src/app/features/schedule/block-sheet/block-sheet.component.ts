@@ -6,6 +6,7 @@ import {
   FieldActionRowComponent,
   HW_DIALOG_DATA,
   HwDialogRef,
+  IconComponent,
   OptionValue,
   SegmentOption,
   SegmentedControlComponent,
@@ -48,6 +49,7 @@ export const BLOCK_SHEET_TITLE_ID = 'hw-block-sheet-title';
   imports: [
     ButtonComponent,
     FieldActionRowComponent,
+    IconComponent,
     SegmentedControlComponent,
     SelectComponent,
     SheetActionBarComponent,
@@ -62,6 +64,7 @@ export class BlockSheetComponent {
   private readonly _ref = inject<HwDialogRef<void, BlockSheetComponent>>(HwDialogRef);
   private readonly _format = inject(ScheduleFormatService);
   private readonly _chosenSplit = signal<number | null>(null);
+  protected readonly splitOpen = signal(false);
 
   protected readonly data = inject<BlockSheetData>(HW_DIALOG_DATA);
   protected readonly s = inject(STRINGS).schedule;
@@ -169,6 +172,10 @@ export class BlockSheetComponent {
   protected setEnd(value: OptionValue): void {
     if (typeof value === 'number')
       this.data.draft.moveBoundary(this.data.day, this.data.index + 1, value);
+  }
+
+  protected onSplitToggle(event: Event): void {
+    this.splitOpen.set((event.target as HTMLDetailsElement).open);
   }
 
   protected chooseSplit(value: OptionValue): void {

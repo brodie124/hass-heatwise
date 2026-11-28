@@ -25,3 +25,24 @@
   color: var(--hw-text-muted);
   font-size: var(--hw-font-size-sm);
 }
+
+.disclosure {
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--hw-space-2);
+    min-height: var(--hw-tap);
+    color: var(--hw-text);
+    font-weight: var(--hw-font-weight-bold);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  > div {
+    margin-top: var(--hw-space-2);
+  }
+}

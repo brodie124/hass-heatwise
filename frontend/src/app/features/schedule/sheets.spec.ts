@@ -122,6 +122,8 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
   it('splits the block in the middle on the grid and keeps editing the first half', async () => {
     await open(2);
 
+    document.querySelector<HTMLElement>('.disclosure summary')?.click();
+    await settle();
     press('Split');
     await settle();
 

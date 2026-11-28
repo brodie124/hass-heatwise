@@ -65,8 +65,31 @@ describe('IR-20 / IR-25 block sheet uses the kit field + action row and the shee
     await TestBed.inject(OverlayHistoryService).whenSettled();
   });
 
+  it('FR-518 keeps the split controls collapsed by default behind a disclosure with aria-expanded and aria-controls', async () => {
+    await open(1);
+    const details = sheet().querySelector('details.disclosure') as HTMLDetailsElement;
+    const toggle = details.querySelector('summary') as HTMLElement;
+    expect(toggle.textContent).toContain('Split this block');
+    expect(details.open).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(toggle.getAttribute('aria-controls') as string)).not.toBeNull();
+
+    toggle.click();
+    await settle();
+    expect(details.open).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(details.querySelector('hw-select')?.textContent).toContain('Split at');
+
+    toggle.click();
+    await settle();
+    expect(details.open).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('puts the "Split at" select and the Split button in one hw-field-action-row, the button in the action slot', async () => {
     await open(1);
+    (sheet().querySelector('.disclosure summary') as HTMLElement).click();
+    await settle();
     const row = sheet().querySelector('hw-field-action-row') as HTMLElement;
     expect(row).not.toBeNull();
     expect(row.querySelector('hw-select')?.textContent).toContain('Split at');
@@ -90,15 +113,14 @@ describe('IR-20 / IR-25 block sheet uses the kit field + action row and the shee
     expect(sheet().querySelector('.footer')).toBeNull();
   });
 
-  it('says why a full day cannot be split: the select is disabled with the 24-block hint (SCH-1)', async () => {
+  it('says why a full day cannot be split: the disclosure is replaced by the 24-block hint (SCH-1)', async () => {
     const full: ScheduleBlock[] = Array.from({ length: MAX_BLOCKS_PER_DAY }, (_unused, i) => ({
       start: `${String(i).padStart(2, '0')}:00`,
       target: i % 2 === 0 ? 17 : 21,
     }));
     await open(2, full);
-    const row = sheet().querySelector('hw-field-action-row') as HTMLElement;
-    expect(row.querySelector('.action button')?.hasAttribute('disabled')).toBe(true);
-    expect(row.textContent).toContain('A day can have at most 24 blocks.');
+    expect(sheet().querySelector('.disclosure')).toBeNull();
+    expect(sheet().textContent).toContain('A day can have at most 24 blocks.');
   });
 
   it('adds no one-off offsets: the sheet style has no bottom-alignment or magic margin for the button', () => {
@@ -137,6 +159,23 @@ describe('IR-20 / IR-25 copy-to sheet uses the sheet action bar (issue 5)', () =
     expect(bar.querySelector('.end button')?.hasAttribute('disabled')).toBe(true);
     expect(sheet().querySelector('.footer')).toBeNull();
     expect(sheet().textContent).toContain('Choose at least one day.');
+  });
+
+  it('IR-20 keeps the "Choose at least one day." hint element in the DOM when days are selected, with no text (no layout shift)', async () => {
+    ref = TestBed.inject(BottomSheetService).open<CopyDaysSheetComponent, unknown, CopyDaysSheetData>(
+      CopyDaysSheetComponent,
+      { data: { source: 'mon' }, ariaLabelledBy: 'hw-copy-sheet-title' },
+    );
+    await settle();
+    const hint = sheet().querySelector('.hint') as HTMLElement;
+    expect(hint.getAttribute('aria-live')).toBe('polite');
+    expect(hint.textContent?.trim()).toBe('Choose at least one day.');
+
+    (sheet().querySelector('hw-checkbox input') as HTMLElement).click();
+    await settle();
+    expect(sheet().querySelector('.hint')).toBe(hint);
+    expect(hint.textContent?.trim()).toBe('');
+    expect(read('src/app/features/schedule/copy-days-sheet/copy-days-sheet.component.less')).toContain('min-height');
   });
 });
 
