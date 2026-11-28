@@ -17,7 +17,7 @@ Heatwise is a Home Assistant custom integration for heating control, with its ow
 
 The full design is in [`docs/`](docs/README.md).
 
-> **Status:** `1.0.0-beta.4` is a pre-release for testing (see [CHANGELOG.md](CHANGELOG.md)). It has not been verified on real heating hardware.
+> **Status:** `1.0.0-beta.5` is a pre-release for testing (see [CHANGELOG.md](CHANGELOG.md)). It has not been verified on real heating hardware.
 
 ## Requirements
 

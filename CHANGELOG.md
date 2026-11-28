@@ -6,6 +6,20 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 The newest entry must match the version in `custom_components/heatwise/manifest.json`
 (`node scripts/check-versions.mjs`).
 
+## [1.0.0-beta.5] - 2026-11-28
+
+### Fixed
+
+- Release build: the repository uses immutable GitHub releases, so `1.0.0-beta.4` was published without `heatwise.zip` attached. The release workflow now creates a draft release, attaches the ZIP, then publishes it. `1.0.0-beta.5` contains everything listed under `1.0.0-beta.4`.
+
+### Changed
+
+- The repository moved to <https://github.com/brodie124/hass-heatwise>; the manifest's documentation and issue links and the config flow's Tado checklist link point there.
+
+### Compatibility
+
+- Same as `1.0.0-beta.4`.
+
 ## [1.0.0-beta.4] - 2026-11-27
 
 ### Fixed
