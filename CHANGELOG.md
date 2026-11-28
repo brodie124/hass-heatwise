@@ -6,6 +6,23 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 The newest entry must match the version in `custom_components/heatwise/manifest.json`
 (`node scripts/check-versions.mjs`).
 
+## [1.0.0-beta.6] - 2026-11-28
+
+### Fixed
+
+- Schedule editor: dragging a boundary no longer makes the timeline jump. The "Unsaved changes" indicator keeps its space whether or not there are changes, and the validation banner sits below the day timeline.
+- Schedule editor: short blocks can be selected again. Boundary handles are now grabbed by a tab below the bar, so they no longer cover narrow blocks, and the handles still have a 48 px touch target.
+- Schedule editor: the "Copy to" sheet no longer shifts when the first day is ticked or unticked.
+- Room page: touch-scrolling over the temperature dial no longer changes the target temperature. Touch adjusts the dial only when the drag starts on its thumb, a cancelled drag reverts without sending anything, and the mouse wheel adjusts the dial only while it has focus.
+
+### Changed
+
+- Block sheet: splitting a block is now behind a collapsed "Split this block" control.
+
+### Compatibility
+
+- Same as `1.0.0-beta.5`.
+
 ## [1.0.0-beta.5] - 2026-11-28
 
 ### Fixed
