@@ -3,6 +3,7 @@ import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
 import { Room, Settings } from '../../../core/api/models/config';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
@@ -26,8 +27,10 @@ export class SettingsPageComponent {
   private readonly _store = inject(HeatwiseStore);
   private readonly _ui = inject(UiStateService);
   private readonly _theme = inject(ThemeService);
-  private readonly _apiRooms = signal<Room[] | null>(null);
-  private readonly _settings = signal<Settings | null>(null);
+  private readonly _cache = inject(SettingsCacheService);
+  // Seeded from the settings cache so a second visit renders at once; the load below revalidates quietly.
+  private readonly _apiRooms = signal<readonly Room[] | null>(this._cache.rooms());
+  private readonly _settings = signal<Settings | null>(this._cache.settings());
   private _loaded = false;
 
   protected readonly s = inject(STRINGS).settings;
@@ -111,11 +114,15 @@ export class SettingsPageComponent {
       this._api.listRoomsAsync(),
       this._api.getSettingsAsync(),
     ]);
-    if (rooms.ok)
+    if (rooms.ok) {
+      this._cache.setRooms(rooms.value.rooms, false);
       this._apiRooms.set(rooms.value.rooms);
+    }
 
-    if (settings.ok)
+    if (settings.ok) {
+      this._cache.setSettings(settings.value.settings);
       this._settings.set(settings.value.settings);
+    }
 
     this._loaded = rooms.ok || settings.ok;
   }

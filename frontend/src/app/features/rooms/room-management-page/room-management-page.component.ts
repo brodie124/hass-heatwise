@@ -5,6 +5,7 @@ import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
 import { Room, Suggestion } from '../../../core/api/models/config';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import {
@@ -60,20 +61,25 @@ export class RoomManagementPageComponent {
   private readonly _store = inject(HeatwiseStore);
   private readonly _ui = inject(UiStateService);
   private readonly _toast = inject(ToastService);
+  private readonly _cache = inject(SettingsCacheService);
   private readonly _sheets = inject(BottomSheetService);
   private readonly _router = inject(Router);
   private readonly _seed = inject(RoomEditorSeedService);
   private readonly _imports = inject(ImportAreasService);
 
-  private readonly _loadState = signal<LoadState>('loading');
-  private readonly _rooms = signal<readonly Room[]>([]);
+  // Seeded from the settings cache so a second visit renders at once; the load revalidates quietly. The cached
+  // retention days come with the cached settings; suggestions are not cached and arrive with the revalidation.
+  private readonly _loadState = signal<LoadState>(this._cache.roomsWithArchived() === null ? 'loading' : 'ready');
+  private readonly _rooms = signal<readonly Room[]>(this._cache.roomsWithArchived() ?? []);
   private readonly _suggestions = signal<readonly Suggestion[]>([]);
-  private readonly _retentionDays = signal<number | null>(null);
+  private readonly _retentionDays = signal<number | null>(
+    this._cache.settings()?.general.archive_retention_days ?? null,
+  );
   // The new order while a reorder command is in flight (shown at once, rolled back when it fails).
   private readonly _pendingOrder = signal<readonly string[] | null>(null);
   private readonly _busyId = signal<string | null>(null);
   private readonly _announcement = signal('');
-  private _loaded = false;
+  private _loaded = this._cache.roomsWithArchived() !== null;
   private _lastConfigSeq = 0;
   private _lastPending = -1;
   private _lastSuggestionsSeq = 0;
@@ -202,6 +208,7 @@ export class RoomManagementPageComponent {
         room,
       ] as const));
       this._rooms.update(rooms => rooms.map(room => updated.get(room.id) ?? room));
+      this.cacheRooms(this._rooms());
       this._pendingOrder.set(null);
       if (moved !== undefined)
         this._announcement.set(this.s.moved(moved.name, after.indexOf(moved.id) + 1, after.length));
@@ -340,6 +347,12 @@ export class RoomManagementPageComponent {
     });
   }
 
+  // Keeps both cached room lists in step with what this page now shows.
+  private cacheRooms(rooms: readonly Room[]): void {
+    this._cache.setRooms(rooms, true);
+    this._cache.setRooms(activeRooms(rooms), false);
+  }
+
   private async loadAsync(): Promise<void> {
     if (!this._loaded)
       this._loadState.set('loading');
@@ -362,9 +375,12 @@ export class RoomManagementPageComponent {
     }
 
     this._rooms.set(rooms.value.rooms);
+    this.cacheRooms(rooms.value.rooms);
     this._suggestions.set(suggestions.value.pending);
-    if (settings.ok)
+    if (settings.ok) {
+      this._cache.setSettings(settings.value.settings);
       this._retentionDays.set(settings.value.settings.general.archive_retention_days);
+    }
 
     this._loaded = true;
     this._loadState.set('ready');

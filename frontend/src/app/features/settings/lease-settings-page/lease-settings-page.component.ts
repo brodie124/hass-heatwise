@@ -18,6 +18,7 @@ import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import {
@@ -151,6 +152,7 @@ export class LeaseSettingsPageComponent implements HasUnsavedChanges {
   private readonly _ui = inject(UiStateService);
   private readonly _unsaved = inject(UnsavedChangesService);
   private readonly _toast = inject(ToastService);
+  private readonly _cache = inject(SettingsCacheService);
   private readonly _loadState = signal<LoadState>('loading');
   private readonly _saved = signal<Lease | null>(null);
   private readonly _saving = signal(false);
@@ -284,6 +286,13 @@ export class LeaseSettingsPageComponent implements HasUnsavedChanges {
     controls.interval.valueChanges.subscribe(() => controls.jitter.updateValueAndValidity());
     controls.mode.valueChanges.subscribe(() => this.syncVisibility());
 
+    // A second visit renders the cached settings at once; the load below revalidates quietly.
+    const cached = this._cache.settings();
+    if (cached !== null) {
+      this.applyLease(cached.lease);
+      this._loadState.set('ready');
+    }
+
     effect(() => {
       const live = this.live();
       untracked(() => {
@@ -312,6 +321,7 @@ export class LeaseSettingsPageComponent implements HasUnsavedChanges {
   }
 
   protected retry(): void {
+    this._loadState.set('loading');
     void this.loadAsync();
   }
 
@@ -326,6 +336,7 @@ export class LeaseSettingsPageComponent implements HasUnsavedChanges {
     this._saving.set(false);
 
     if (result.ok) {
+      this._cache.setSettings(result.value.settings);
       this._rejection.set(null);
       this.applyLease(result.value.settings.lease);
       this._toast.show({ message: this.s.leaseSaved, tone: 'neutral' });
@@ -387,16 +398,25 @@ export class LeaseSettingsPageComponent implements HasUnsavedChanges {
 
   private async loadAsync(): Promise<void> {
     this._requested = true;
-    this._loadState.set('loading');
+    // Already showing data (cached or loaded): revalidate without a loading state.
+    const quiet = this._loadState() === 'ready';
+    if (!quiet)
+      this._loadState.set('loading');
+
     const result = await this._api.getSettingsAsync();
     if (result.ok) {
-      this.applyLease(result.value.settings.lease);
+      this._cache.setSettings(result.value.settings);
+      // Never clobber a draft: with unsaved edits (or a save in flight) the fresh copy is only cached.
+      if (!quiet || (!this.isDirty() && !this._saving()))
+        this.applyLease(result.value.settings.lease);
+
       this._loadState.set('ready');
       return;
     }
 
     this._requested = false;
-    this._loadState.set('failed');
+    if (!quiet)
+      this._loadState.set('failed');
   }
 
   private applyLease(lease: Lease): void {

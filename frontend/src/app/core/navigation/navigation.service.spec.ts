@@ -2,6 +2,7 @@ import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { SettingsCacheService } from '../state/settings-cache.service';
 import { NavigationService } from './navigation.service';
 
 @Component({ selector: 'hw-test-page', template: '' })
@@ -19,6 +20,8 @@ describe('FR-534 / NAV-07 / NAV-10 navigation', () => {
           { path: '', component: TestPageComponent },
           { path: 'room/:id', component: TestPageComponent },
           { path: 'room/:id/schedule', component: TestPageComponent },
+          { path: 'settings', component: TestPageComponent },
+          { path: 'settings/rooms/:id', component: TestPageComponent },
         ]),
       ],
     });
@@ -59,5 +62,16 @@ describe('FR-534 / NAV-07 / NAV-10 navigation', () => {
     expect(router.url).toBe('/room/abc/schedule?day=tue');
     expect(pushed).not.toHaveBeenCalled();
     expect(replaced).toHaveBeenCalled();
+  });
+
+  it('NAV-07: the settings read cache is kept inside the settings section and cleared when leaving it', async () => {
+    const cache = TestBed.inject(SettingsCacheService);
+    await router.navigateByUrl('/settings');
+    cache.setRooms([], false);
+    await router.navigateByUrl('/settings/rooms/abc?x=1');
+    expect(cache.rooms()).not.toBeNull();
+
+    await router.navigateByUrl('/room/abc');
+    expect(cache.rooms()).toBeNull();
   });
 });

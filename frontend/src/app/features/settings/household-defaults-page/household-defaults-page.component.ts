@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { startWith } from 'rxjs';
+import { map, startWith } from 'rxjs';
 import { isUnauthorized } from '../../../core/api/api-error';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
 import { Settings } from '../../../core/api/models/config';
@@ -18,6 +18,7 @@ import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import {
@@ -86,6 +87,7 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
   private readonly _ui = inject(UiStateService);
   private readonly _unsaved = inject(UnsavedChangesService);
   private readonly _toast = inject(ToastService);
+  private readonly _cache = inject(SettingsCacheService);
   private readonly _loadState = signal<LoadState>('loading');
   private readonly _saved = signal<Settings['general'] | null>(null);
   private readonly _saving = signal(false);
@@ -133,9 +135,17 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
       ],
     }),
   });
-  private readonly _values = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
-    initialValue: this.form.getRawValue(),
-  });
+  private readonly _values = toSignal(
+    // `valueChanges` leaves out disabled controls (the form is disabled for non-admins and while saving), which would
+    // read every field as changed; the raw value is always the full draft.
+    this.form.valueChanges.pipe(
+      map(() => this.form.getRawValue()),
+      startWith(this.form.getRawValue()),
+    ),
+    {
+      initialValue: this.form.getRawValue(),
+    },
+  );
   private readonly _formValid = toSignal(this.form.statusChanges.pipe(startWith(this.form.status)), {
     initialValue: this.form.status,
   });
@@ -208,6 +218,13 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
   public readonly unsavedChangesKey = 'household-defaults';
 
   constructor() {
+    // A second visit renders the cached settings at once; the load below revalidates quietly.
+    const cached = this._cache.settings();
+    if (cached !== null) {
+      this.applySettings(cached);
+      this._loadState.set('ready');
+    }
+
     effect(() => {
       const live = this.live();
       untracked(() => {
@@ -236,6 +253,7 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
   }
 
   protected retry(): void {
+    this._loadState.set('loading');
     void this.loadAsync();
   }
 
@@ -250,6 +268,7 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
     this._saving.set(false);
 
     if (result.ok) {
+      this._cache.setSettings(result.value.settings);
       this._rejection.set(null);
       this.applySettings(result.value.settings);
       this._toast.show({ message: this.s.defaultsSaved, tone: 'neutral' });
@@ -279,16 +298,25 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
 
   private async loadAsync(): Promise<void> {
     this._requested = true;
-    this._loadState.set('loading');
+    // Already showing data (cached or loaded): revalidate without a loading state.
+    const quiet = this._loadState() === 'ready';
+    if (!quiet)
+      this._loadState.set('loading');
+
     const result = await this._api.getSettingsAsync();
     if (result.ok) {
-      this.applySettings(result.value.settings);
+      this._cache.setSettings(result.value.settings);
+      // Never clobber a draft: with unsaved edits (or a save in flight) the fresh copy is only cached.
+      if (!quiet || (!this.isDirty() && !this._saving()))
+        this.applySettings(result.value.settings);
+
       this._loadState.set('ready');
       return;
     }
 
     this._requested = false;
-    this._loadState.set('failed');
+    if (!quiet)
+      this._loadState.set('failed');
   }
 
   private applySettings(settings: Settings): void {

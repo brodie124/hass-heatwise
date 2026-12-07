@@ -1,12 +1,15 @@
 import { Location } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { NavigationEnd, NavigationStart, Params, Router } from '@angular/router';
+import { SettingsCacheService } from '../state/settings-cache.service';
+import { APP_PATHS } from './app-paths';
 
 // NAV-07 (logical back), NAV-10 (replaceState for day/range switches).
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly _router = inject(Router);
   private readonly _location = inject(Location);
+  private readonly _settingsCache = inject(SettingsCacheService);
 
   // Number of in-app history entries pushed since the app loaded. 0 = arrived by deep link.
   private _depth = 0;
@@ -23,6 +26,9 @@ export class NavigationService {
         this._pendingReplace = this._router.getCurrentNavigation()?.extras.replaceUrl === true;
       } else if (event instanceof NavigationEnd) {
         this.recordNavigation(event.id);
+        // The settings read cache lives only while the user is inside the settings section.
+        if (!isInSettings(event.urlAfterRedirects))
+          this._settingsCache.clear();
       }
     });
   }
@@ -69,4 +75,9 @@ export class NavigationService {
     this._pendingReplace = false;
     this._pendingRestoredId = null;
   }
+}
+
+function isInSettings(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return path === APP_PATHS.settings || path.startsWith(`${APP_PATHS.settings}/`);
 }

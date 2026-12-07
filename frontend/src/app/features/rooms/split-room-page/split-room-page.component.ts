@@ -10,6 +10,7 @@ import { NavigationService } from '../../../core/navigation/navigation.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import {
   BannerComponent,
   ButtonComponent,
@@ -61,6 +62,7 @@ function requiredTrimmed(control: { value: unknown }): ValidationErrors | null {
 })
 export class SplitRoomPageComponent {
   private readonly _api = inject(HeatwiseApiService);
+  private readonly _cache = inject(SettingsCacheService);
   private readonly _store = inject(HeatwiseStore);
   private readonly _ui = inject(UiStateService);
   private readonly _dialogs = inject(DialogService);
@@ -279,6 +281,7 @@ export class SplitRoomPageComponent {
       primary_zone: room.primary_zone,
     };
     const result = await this._api.updateRoomAsync(room.id, fields, after.revision);
+    this.invalidateRooms(room.id);
     if (result.ok) {
       this._room.set(result.value.room);
       this._sourceAfter.set(null);
@@ -294,6 +297,12 @@ export class SplitRoomPageComponent {
       message: isUnauthorized(result.error) ? this.errors.unauthorized : this.s.splitUndoFailed,
       tone: 'alert',
     });
+  }
+
+  // A split changes the set of rooms and the split room itself: whatever the outcome, drop what is cached.
+  private invalidateRooms(roomId: string): void {
+    this._cache.invalidateRooms();
+    this._cache.invalidateRoom(roomId);
   }
 
   private async stepOneAsync(room: Room): Promise<void> {
@@ -316,6 +325,7 @@ export class SplitRoomPageComponent {
 
     this._phase.set('working');
     const result = await this._api.updateRoomAsync(room.id, fields, room.revision);
+    this.invalidateRooms(room.id);
     if (!result.ok) {
       this._phase.set('ready');
       this.handleStepOneError(result.error);
@@ -352,6 +362,7 @@ export class SplitRoomPageComponent {
 
     this._phase.set('working');
     const created = await this._api.createRoomAsync(params);
+    this.invalidateRooms(room.id);
     if (!created.ok) {
       this.handleStepTwoError(created.error);
       return;

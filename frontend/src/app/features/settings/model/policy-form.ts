@@ -41,16 +41,13 @@ export class PolicyForm {
       this._typeSignal.set(value);
       this.syncDuration();
     });
-    this.group.events.subscribe(() => {
-      this._policy.set(this.toPolicy());
-      this._value.set(this.toValue());
-      this._valid.set(this.group.valid);
-    });
+    this.group.events.subscribe(() => this.refresh());
   }
 
   // Loads a stored policy and marks the group pristine (the form shows the saved state).
-  public load(policy: OverridePolicy | null): void {
-    const value = policy === null ? { type: INHERIT, duration_min: null } : policyToForm(policy);
+  public load(policy: OverridePolicy | null | undefined): void {
+    const inherit = policy === null || policy === undefined;
+    const value = inherit ? { type: INHERIT, duration_min: null } : policyToForm(policy);
     this.type.setValue(value.type);
     this.duration.setValue(value.duration_min);
     this.syncDuration();
@@ -65,6 +62,8 @@ export class PolicyForm {
       this.group.enable({ emitEvent: false });
       this.syncDuration();
     }
+    // `emitEvent: false` above skips `group.events`, so mirror the signals explicitly: they must never lag the form.
+    this.refresh();
   }
 
   // What to store: `null` for "Use household default", else the policy.
@@ -84,6 +83,12 @@ export class PolicyForm {
     }
   }
 
+  private refresh(): void {
+    this._policy.set(this.toPolicy());
+    this._value.set(this.toValue());
+    this._valid.set(this.group.valid);
+  }
+
   private syncDuration(): void {
     if (this.typeValue() === 'fixed_duration') {
       this.duration.setValidators([
@@ -101,9 +106,26 @@ export class PolicyForm {
   }
 }
 
-export function samePolicy(a: OverridePolicy | null, b: OverridePolicy | null): boolean {
-  if (a === null || b === null)
-    return a === b;
+// What the form can express of a stored policy: a fixed duration without minutes shows the default duration, and a
+// type the MVP form has no option for (always-revert, retired) shows as "until next schedule change".
+function canonical(policy: OverridePolicy): { type: string; duration_min: number | null } {
+  switch (policy.type) {
+    case 'fixed_duration':
+      return { type: policy.type, duration_min: policy.duration_min ?? POLICY_DURATION_DEFAULT };
+    case 'until_resumed':
+      return { type: policy.type, duration_min: null };
+    default:
+      return { type: 'until_next_block', duration_min: null };
+  }
+}
 
-  return a.type === b.type && (a.duration_min ?? null) === (b.duration_min ?? null);
+// Compares policies the way the form sees them. `undefined` (a stored policy the server left out) means the same as
+// `null`: use the household default. Dirty must reflect real draft-vs-saved differences only.
+export function samePolicy(a: OverridePolicy | null | undefined, b: OverridePolicy | null | undefined): boolean {
+  if (a === null || a === undefined || b === null || b === undefined)
+    return (a ?? null) === (b ?? null);
+
+  const left = canonical(a);
+  const right = canonical(b);
+  return left.type === right.type && left.duration_min === right.duration_min;
 }

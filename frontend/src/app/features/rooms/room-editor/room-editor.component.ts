@@ -27,6 +27,7 @@ import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import {
@@ -97,6 +98,7 @@ const asId = (value: OptionValue): string | null => (typeof value === 'string' &
 })
 export class RoomEditorComponent {
   private readonly _api = inject(HeatwiseApiService);
+  private readonly _cache = inject(SettingsCacheService);
   private readonly _store = inject(HeatwiseStore);
   private readonly _ui = inject(UiStateService);
   private readonly _unsaved = inject(UnsavedChangesService);
@@ -428,6 +430,8 @@ export class RoomEditorComponent {
     const result = await this._api.restoreRoomAsync(room.id);
     this._busy.set(false);
     if (result.ok) {
+      this._cache.invalidateRooms();
+      this._cache.invalidateRoom(room.id);
       const dropped = result.value.dropped_zones;
       this._toast.show({
         message:
@@ -481,6 +485,8 @@ export class RoomEditorComponent {
     const result = await this._api.deleteRoomAsync(room.id);
     this._busy.set(false);
     if (result.ok) {
+      this._cache.invalidateRooms();
+      this._cache.invalidateRoom(room.id);
       this.markClean();
       this._toast.show({ message: this.s.deleted(room.name), tone: 'neutral' });
       await this._navigation.goBackAsync(this.backUrl);
@@ -509,12 +515,16 @@ export class RoomEditorComponent {
       const result = await this._api.createRoomAsync(this.createParams());
       error = result.ok ? null : result.error;
       name = result.ok ? result.value.room.name : name;
+      if (result.ok)
+        this._cache.invalidateRooms();
     } else {
       const fields = this.updateFields(room);
       if (Object.keys(fields).length > 0) {
         const result = await this._api.updateRoomAsync(room.id, fields, expectedRevision);
         error = result.ok ? null : result.error;
         name = result.ok ? result.value.room.name : name;
+        if (result.ok)
+          this._cache.setRoom(result.value.room);
       }
     }
     this._saving.set(false);

@@ -17,6 +17,7 @@ import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { SettingsCacheService } from '../../../core/state/settings-cache.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import {
@@ -62,6 +63,7 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
   private readonly _ui = inject(UiStateService);
   private readonly _unsaved = inject(UnsavedChangesService);
   private readonly _toast = inject(ToastService);
+  private readonly _cache = inject(SettingsCacheService);
   private readonly _loadState = signal<LoadState>('loading');
   private readonly _room = signal<Room | null>(null);
   // Wrapped because a stored policy of `null` (use household default) is a real value; `null` here = not loaded.
@@ -72,6 +74,8 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
   // `undefined`: no conflict. `null`: conflict without the current room in the error data.
   private readonly _conflict = signal<Room | null | undefined>(undefined);
   private _loadedFor: string | null = null;
+  // The room id the form currently shows (cached or loaded); differs from `_loadedFor` while a load is in flight.
+  private _shownFor: string | null = null;
 
   protected readonly s = inject(STRINGS).settings;
   protected readonly common = inject(STRINGS).common;
@@ -120,6 +124,8 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
       const id = this.id();
       const live = this.live();
       untracked(() => {
+        // A second visit renders the cached room at once; the load below revalidates quietly.
+        this.showCached(id);
         if (live && this._loadedFor !== id)
           void this.loadAsync(id);
       });
@@ -160,6 +166,7 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
     this._saving.set(false);
 
     if (result.ok) {
+      this._cache.setRoom(result.value.room);
       this._conflict.set(undefined);
       this._rejection.set(null);
       this.applyRoom(result.value.room);
@@ -195,9 +202,25 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
     }
   }
 
+  private showCached(id: string): void {
+    const room = this._cache.room(id);
+    if (room === null || this._shownFor === id)
+      return;
+
+    const settings = this._cache.settings();
+    if (settings !== null)
+      this._householdDefault.set(settings.general.default_override_policy);
+
+    this.applyRoom(room);
+    this._loadState.set('ready');
+  }
+
   private async loadAsync(id: string): Promise<void> {
     this._loadedFor = id;
-    this._loadState.set('loading');
+    // Already showing this room (cached or loaded): revalidate without a loading state.
+    const quiet = this._shownFor === id;
+    if (!quiet)
+      this._loadState.set('loading');
     const [
       result,
       settings,
@@ -208,20 +231,31 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
     if (this.id() !== id)
       return;
 
-    if (settings.ok)
+    if (settings.ok) {
+      this._cache.setSettings(settings.value.settings);
       this._householdDefault.set(settings.value.settings.general.default_override_policy);
+    }
 
     if (result.ok) {
-      this.applyRoom(result.value.room);
+      this._cache.setRoom(result.value.room);
+      // Never clobber a draft: with unsaved edits (or a save in flight) the fresh copy is only cached.
+      if (!quiet || (!this.isDirty() && !this._saving()))
+        this.applyRoom(result.value.room);
+
       this._loadState.set('ready');
       return;
     }
 
     this._loadedFor = null;
+    if (quiet && result.error.code !== 'room_not_found')
+      return;
+
+    this._cache.invalidateRoom(id);
     this._loadState.set(result.error.code === 'room_not_found' ? 'missing' : 'failed');
   }
 
   private applyRoom(room: Room): void {
+    this._shownFor = room.id;
     this._room.set(room);
     this._saved.set({ policy: room.override_policy });
     this.policy.load(room.override_policy);
