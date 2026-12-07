@@ -837,6 +837,7 @@ Override end semantics, mode-change effects on overrides and boost semantics are
 | `heatwise/settings/get` | — | `{settings}` (full object, values converted to the display unit; `presence.rings.home` only for admins) | Read | MVP | — |
 | `heatwise/settings/set` | partial `settings` object | `{settings}` | Admin | MVP | `invalid_setting` |
 | `heatwise/notices/ack` | `notice` (`data_reset`, `tado_settings`) | `{}` | Admin | MVP | `invalid_format` |
+| `heatwise/notices/reset` | `notice` (`tado_settings` only; `data_reset` is rejected) | `{}`; removes the acknowledgement so the reminder (and Repairs issue, if a `tado_homekit` room exists) returns | Admin | MVP | `invalid_format` |
 
 #### Suggestions (new-device detection)
 

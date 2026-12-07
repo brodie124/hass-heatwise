@@ -50,6 +50,7 @@ Method index (04 command -> method; all return the 04 result object as a ``dict`
 ``heatwise/settings/get``       :meth:`HeatwiseService.get_settings`
 ``heatwise/settings/set``       :meth:`HeatwiseService.set_settings`
 ``heatwise/notices/ack``        :meth:`HeatwiseService.ack_notice`
+``heatwise/notices/reset``      :meth:`HeatwiseService.unack_notice` (``tado_settings`` only)
 ``heatwise/subscribe``          ``coordinator.hub.subscribe(callback, user)`` (see ``events``)
 ==============================  =====================================================
 
@@ -601,4 +602,22 @@ class HeatwiseService:
             async_clear_tado_settings_check(self._hass)
         self._c.runtime.async_schedule_save()
         self._c.hub.snapshot_changed()  # the notice list is not incremental
+        return {}
+
+    def unack_notice(self, notice: Any, context: Context | None = None) -> dict[str, Any]:
+        """``heatwise/notices/reset`` -> ``{}``: show a reminder again (``tado_settings`` only).
+
+        Pops the acknowledgement and re-evaluates the issues, which re-raises the Repairs
+        issue only when a ``tado_homekit`` room exists.
+        """
+        try:
+            notice_id = NoticeId(notice)
+        except ValueError as err:
+            raise InvalidFormatError(f"unknown notice {notice!r}") from err
+        if notice_id != NoticeId.TADO_SETTINGS:
+            raise InvalidFormatError(f"notice {notice!r} cannot be reset")
+        self._data["meta"]["acknowledged_notices"].pop(notice_id.value, None)
+        self._c.evaluate_issues()
+        self._c.runtime.async_schedule_save()
+        self._c.hub.snapshot_changed()
         return {}

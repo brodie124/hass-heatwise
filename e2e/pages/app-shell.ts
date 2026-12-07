@@ -50,7 +50,7 @@ export class AppShell {
   }
 
   get adminNoticeBanner(): Locator {
-    return this.banner(/Check your Tado settings|could not load its saved data|thermostat in one of your rooms is unavailable|new thermostat needs a room|could not keep a thermostat under control|could not send settings to a thermostat|has a notice for administrators/);
+    return this.banner(/Check a few settings in the tado° app|could not load its saved data|thermostat in one of your rooms is unavailable|new thermostat needs a room|could not keep a thermostat under control|could not send settings to a thermostat|has a notice for administrators/);
   }
 
   get dataResetBanner(): Locator {

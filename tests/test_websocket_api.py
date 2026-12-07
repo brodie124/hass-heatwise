@@ -572,6 +572,17 @@ async def test_notices_ack(env, admin_ws):
     )
 
 
+async def test_notices_reset(env, admin_ws):
+    """04 ``heatwise/notices/reset``: only ``tado_settings`` is resettable."""
+    assert await ok(admin_ws, "heatwise/notices/reset", notice="tado_settings") == {}
+    assert (await err(admin_ws, "heatwise/notices/reset", notice="data_reset"))["code"] == (
+        ERR_INVALID_FORMAT
+    )
+    assert (await err(admin_ws, "heatwise/notices/reset", notice="other"))["code"] == (
+        ERR_INVALID_FORMAT
+    )
+
+
 # --- suggestions -------------------------------------------------------------------------------
 
 

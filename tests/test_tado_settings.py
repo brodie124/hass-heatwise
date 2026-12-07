@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from homeassistant.components.repairs import issue_handler
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -178,3 +179,43 @@ async def test_first_setup_import_of_tado_devices_raises_the_issue(
     assert (
         "tado_settings" not in entry.runtime_data.data["meta"]["acknowledged_notices"]
     )
+
+
+async def test_reset_re_raises_the_issue_when_a_tado_room_exists(
+    hass: HomeAssistant, hass_storage, sim: SimHeating, setup_heatwise
+):
+    """FR-013: ``notices/reset`` removes the ack and the Repairs issue returns."""
+    entry = await _tado_room_entry(hass, sim, setup_heatwise)
+    service = entry.runtime_data.coordinator.service
+    service.ack_notice("tado_settings")
+    assert _issue(hass) is None
+
+    service.unack_notice("tado_settings")
+
+    assert "tado_settings" not in entry.runtime_data.data["meta"]["acknowledged_notices"]
+    assert _issue(hass) is not None
+
+
+async def test_reset_without_a_tado_room_raises_nothing(
+    hass: HomeAssistant, hass_storage, sim: SimHeating, setup_heatwise
+):
+    zone = await sim.async_add_zone("Generic TRV")
+    data = seed_data()
+    add_room(data, "Room", [zone.entity_id], profile="generic")
+    entry = await setup_heatwise(data=data)
+    service = entry.runtime_data.coordinator.service
+
+    service.unack_notice("tado_settings")
+
+    assert _issue(hass) is None
+
+
+async def test_reset_rejects_data_reset(
+    hass: HomeAssistant, hass_storage, sim: SimHeating, setup_heatwise
+):
+    from custom_components.heatwise.engine.errors import InvalidFormatError
+
+    entry = await _tado_room_entry(hass, sim, setup_heatwise)
+    service = entry.runtime_data.coordinator.service
+    with pytest.raises(InvalidFormatError):
+        service.unack_notice("data_reset")

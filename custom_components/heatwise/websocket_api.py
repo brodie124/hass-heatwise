@@ -474,6 +474,10 @@ def _notices_ack(call: Call) -> Any:
     return call.service.ack_notice(call.msg["notice"], call.context)
 
 
+def _notices_reset(call: Call) -> Any:
+    return call.service.unack_notice(call.msg["notice"], call.context)
+
+
 def _suggestions(call: Call) -> Any:
     manager = call.runtime.suggestions
     if manager is None:
@@ -645,6 +649,13 @@ def async_register_commands(hass: HomeAssistant) -> None:
         {probatio.Required("notice"): probatio.In(_NOTICES)},
         TIER_ADMIN,
         _notices_ack,
+    )
+    reg(
+        hass,
+        "heatwise/notices/reset",
+        {probatio.Required("notice"): probatio.In(_NOTICES)},
+        TIER_ADMIN,
+        _notices_reset,
     )
 
     # Suggestions (Admin)
