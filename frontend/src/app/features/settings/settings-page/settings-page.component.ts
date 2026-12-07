@@ -7,7 +7,8 @@ import { SettingsCacheService } from '../../../core/state/settings-cache.service
 import { STRINGS } from '../../../core/strings/strings';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
-import { ListRowComponent, PageHeaderComponent } from '../../../shared/ui';
+import { BottomSheetService, ListRowComponent, PageHeaderComponent, ToastService } from '../../../shared/ui';
+import { TadoChecklistSheetComponent } from '../../../shell/tado-checklist-sheet/tado-checklist-sheet.component';
 import { roomPolicySummary } from '../model/settings-model';
 
 // S-05 Settings index (05 § S-05, FR-521, FR-529, IR-13). Admin sections are hidden for everyone else, never shown
@@ -28,6 +29,9 @@ export class SettingsPageComponent {
   private readonly _ui = inject(UiStateService);
   private readonly _theme = inject(ThemeService);
   private readonly _cache = inject(SettingsCacheService);
+  private readonly _sheets = inject(BottomSheetService);
+  private readonly _toast = inject(ToastService);
+  private readonly _strings = inject(STRINGS);
   // Seeded from the settings cache so a second visit renders at once; the load below revalidates quietly.
   private readonly _apiRooms = signal<readonly Room[] | null>(this._cache.rooms());
   private readonly _settings = signal<Settings | null>(this._cache.settings());
@@ -125,6 +129,25 @@ export class SettingsPageComponent {
     }
 
     this._loaded = rooms.ok || settings.ok;
+  }
+
+  protected openTadoChecklist(): void {
+    this._sheets.open(TadoChecklistSheetComponent, { ariaLabel: this._strings.shell.banner.tadoChecklist.title });
+  }
+
+  // Show the "check the tado° app" reminder again; the banner returns when a tado_homekit room exists.
+  protected async remindTadoAsync(): Promise<void> {
+    const result = await this._api.resetNoticeAsync('tado_settings');
+    if (!result.ok) {
+      this._toast.show({ message: this.s.tadoChecklistRemindFailed, tone: 'alert' });
+      return;
+    }
+
+    const state = await this._api.getStateAsync();
+    if (state.ok)
+      this._store.applySnapshot(state.value);
+
+    this._toast.show({ message: this.s.tadoChecklistReminded, tone: 'neutral' });
   }
 
   protected roomLink(roomId: string): string {

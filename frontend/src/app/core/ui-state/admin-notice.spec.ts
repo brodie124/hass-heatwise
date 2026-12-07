@@ -2,7 +2,7 @@ import { noticeTarget, summarizeAdminNotices } from './admin-notice';
 
 describe('FR-535 admin notice routing', () => {
   it('maps each known notice id to the page where it is dealt with', () => {
-    expect(noticeTarget('tado_settings').path).toBe('/settings/lease');
+    expect(noticeTarget('tado_settings')).toEqual({ kind: 'tado-settings', path: '' });
     expect(noticeTarget('store_migration_failed').path).toBe('/settings/backup');
     expect(noticeTarget('all_zones_unavailable').path).toBe('/settings/rooms');
     expect(noticeTarget('zone_missing_r1').path).toBe('/settings/rooms');
@@ -40,6 +40,15 @@ describe('FR-535 admin notice routing', () => {
       '/settings',
     );
     expect(summary).toEqual({ kind: 'store-problem', path: '/settings/backup', more: 2 });
+  });
+
+  it('FR-013 keeps the tado reminder on every page except Home, including Settings', () => {
+    const notices = [
+      { id: 'tado_settings', severity: 'warning' },
+    ];
+    expect(summarizeAdminNotices(notices, '/settings')?.kind).toBe('tado-settings');
+    expect(summarizeAdminNotices(notices, '/settings/lease')?.kind).toBe('tado-settings');
+    expect(summarizeAdminNotices(notices, '/')).toBeNull();
   });
 
   it('does not count data_reset, which has its own banner', () => {

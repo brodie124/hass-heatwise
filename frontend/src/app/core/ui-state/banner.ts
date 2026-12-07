@@ -22,7 +22,7 @@ export const BANNER_PRIORITY: readonly BannerKind[] = [
   'admin-notice',
 ];
 
-export type BannerActionId = 'retry' | 'reload' | 'sign-in' | 'open-backup' | 'open-notice';
+export type BannerActionId = 'retry' | 'reload' | 'sign-in' | 'open-backup' | 'open-notice' | 'open-tado-checklist';
 
 export interface BannerModel {
   kind: BannerKind;

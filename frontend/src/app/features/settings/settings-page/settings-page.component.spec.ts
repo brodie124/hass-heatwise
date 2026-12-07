@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { success } from '../../../core/api/api-error';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
-import { makeRoomState } from '../../../core/testing/fixtures';
+import { makeRoomState, makeSnapshot } from '../../../core/testing/fixtures';
 import { goLive, makeRoom, makeSettings, normalise, settle } from '../testing/spec-helpers';
 import { SettingsPageComponent } from './settings-page.component';
 
@@ -20,6 +20,8 @@ function makeApi() {
       ),
     ),
     getSettingsAsync: vi.fn(() => Promise.resolve(success({ settings: makeSettings({ lease: { mode: 'aligned' } }) }))),
+    resetNoticeAsync: vi.fn(() => Promise.resolve(success({}))),
+    getStateAsync: vi.fn(() => Promise.resolve(success(makeSnapshot()))),
   };
 }
 
@@ -122,6 +124,23 @@ describe('S-05 settings index (FR-521, FR-529, IR-13)', () => {
     }
     const living = rows.find(row => normalise(row).includes('Living room'));
     expect(living?.querySelector('.secondary')?.textContent).toContain('Manual: next block');
+  });
+
+  it('FR-013: admins can reopen the tado° checklist and ask to be reminded again', async () => {
+    await create(true);
+
+    const remind = Array.from(root.querySelectorAll('hw-list-row')).find(row =>
+      normalise(row).includes('Remind me again'),
+    )!;
+    expect(normalise(root)).toContain('tado° app checklist');
+    remind.querySelector<HTMLElement>('button')!.click();
+    await settle(fixture);
+    expect(api.resetNoticeAsync).toHaveBeenCalledWith('tado_settings');
+  });
+
+  it('FR-013: a non-admin sees no tado° checklist row', async () => {
+    await create(false);
+    expect(normalise(root)).not.toContain('tado° app checklist');
   });
 
   it('FR-521 / FR-218: room rows sit under a titled, described manual-changes section', async () => {

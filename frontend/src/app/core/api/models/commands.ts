@@ -108,6 +108,8 @@ export interface SettingsResult {
 }
 
 export type NoticeId = 'data_reset' | 'tado_settings';
+// Notices that can be shown again (`heatwise/notices/reset`).
+export type ResettableNoticeId = 'tado_settings';
 
 export interface SuggestionsListResult {
   pending: Suggestion[];

@@ -24,7 +24,8 @@ const DATA_RESET_ID = 'data_reset';
 
 export function noticeTarget(id: string): AdminNoticeTarget {
   if (id === 'tado_settings')
-    return { kind: 'tado-settings', path: APP_PATHS.lease };
+    // No destination page: the banner opens the checklist sheet, from any page.
+    return { kind: 'tado-settings', path: '' };
 
   if (id === 'store_migration_failed' || id === 'store_version_unsupported')
     return { kind: 'store-problem', path: APP_PATHS.backup };
@@ -49,6 +50,9 @@ function rank(notice: SnapshotNotice): number {
 }
 
 function isOnPath(currentPath: string, path: string): boolean {
+  if (path === '')
+    return false;
+
   // Settings is the parent of every settings page, so only its own page counts as being there.
   return currentPath === path || (path !== APP_PATHS.settings && currentPath.startsWith(`${path}/`));
 }

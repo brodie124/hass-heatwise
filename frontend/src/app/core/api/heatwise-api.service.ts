@@ -12,6 +12,7 @@ import {
   ImportRunResult,
   InfoResult,
   NoticeId,
+  ResettableNoticeId,
   ResumeAllResult,
   RoomCreateParams,
   RoomGetResult,
@@ -184,6 +185,11 @@ export class HeatwiseApiService {
 
   public ackNoticeAsync(notice: NoticeId): Promise<ApiResult<Record<string, never>>> {
     return this.send<Record<string, never>>('heatwise/notices/ack', { notice }, 'write');
+  }
+
+  // Show an acknowledged reminder again (admin).
+  public resetNoticeAsync(notice: ResettableNoticeId): Promise<ApiResult<Record<string, never>>> {
+    return this.send<Record<string, never>>('heatwise/notices/reset', { notice }, 'write');
   }
 
   // --- Suggestions (new-device detection) -----------------------------------------------------------------

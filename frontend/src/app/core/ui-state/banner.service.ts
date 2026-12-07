@@ -108,10 +108,15 @@ export class BannerService {
     switch (model.action) {
       case 'open-notice': {
         const summary = this._adminNotice();
+        if (summary?.kind === 'tado-settings')
+          return { id: 'open-tado-checklist', label: s.shell.banner.adminNoticeAction['tado-settings'] };
+
         return summary === null
           ? null
           : { id: 'open-notice', label: s.shell.banner.adminNoticeAction[summary.kind], path: summary.path };
       }
+      case 'open-tado-checklist':
+        return null; // only ever produced from `open-notice` above
       case 'retry':
         return { id: 'retry', label: s.common.retry };
       case 'reload':

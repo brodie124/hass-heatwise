@@ -8,7 +8,8 @@ import { HeatwiseStore } from '../../core/state/heatwise-store';
 import { STRINGS } from '../../core/strings/strings';
 import { BannerView } from '../../core/ui-state/banner.service';
 import { BannerService } from '../../core/ui-state/banner.service';
-import { BannerComponent, BannerSeverity, ToastService } from '../../shared/ui';
+import { BannerComponent, BannerSeverity, BottomSheetService, ToastService } from '../../shared/ui';
+import { TadoChecklistSheetComponent } from '../tado-checklist-sheet/tado-checklist-sheet.component';
 
 // The single banner slot (05 S-01, ST-02): renders the highest-priority banner of BannerService, if any.
 @Component({
@@ -32,6 +33,8 @@ export class BannerSlotComponent {
   private readonly _store = inject(HeatwiseStore);
   private readonly _toast = inject(ToastService);
   private readonly _setup = inject(STRINGS).setup;
+  private readonly _s = inject(STRINGS);
+  private readonly _sheets = inject(BottomSheetService);
 
   protected readonly banners = inject(BannerService);
 
@@ -76,6 +79,9 @@ export class BannerSlotComponent {
         break;
       case 'open-backup':
         void this._router.navigateByUrl(APP_PATHS.backup);
+        break;
+      case 'open-tado-checklist':
+        void this._sheets.open(TadoChecklistSheetComponent, { ariaLabel: this._s.shell.banner.tadoChecklist.title });
         break;
       case 'open-notice':
         void this._router.navigateByUrl(view.action.path ?? APP_PATHS.settings);

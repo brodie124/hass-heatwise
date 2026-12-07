@@ -23,7 +23,7 @@ export const SHELL_STRINGS = {
     dataReset: 'Your Heatwise data was reset. Restore from a Home Assistant backup or a JSON export.',
     dataResetNonAdmin: 'Heating setup is being repaired',
     adminNotice: {
-      'tado-settings': 'Check your Tado settings so Heatwise can control your thermostats.',
+      'tado-settings': 'Check a few settings in the tado° app so Heatwise can control your thermostats.',
       'store-problem': 'Heatwise could not load its saved data.',
       'zones-unavailable': 'A thermostat in one of your rooms is unavailable.',
       'new-thermostat': 'A new thermostat needs a room.',
@@ -33,7 +33,7 @@ export const SHELL_STRINGS = {
     },
     adminNoticeMore: (count: number) => (count === 1 ? ' And 1 more notice.' : ` And ${count} more notices.`),
     adminNoticeAction: {
-      'tado-settings': 'Review Tado settings',
+      'tado-settings': 'Show checklist',
       'store-problem': 'Open backup',
       'zones-unavailable': 'Manage rooms',
       'new-thermostat': 'Manage rooms',
@@ -42,6 +42,22 @@ export const SHELL_STRINGS = {
       unknown: 'Open settings',
     },
     openBackup: 'Open backup',
+    tadoChecklist: {
+      title: 'Check the tado° app',
+      intro:
+        'This is a one-time reminder. These settings live in the tado° app, not in Heatwise, and Heatwise cannot check them for you.',
+      items: [
+        'Manual Control on the tado° device: set to Timer, 2 hours, in every room. Never "Until you resume schedule".',
+        'Smart Schedule: set one in every room, with no Off blocks. Use a heating block at your frost protection temperature instead, and enter the same schedule in Heatwise.',
+        'Open Window Detection: turn it off in rooms where Heatwise handles open windows.',
+        'Geofencing and automatic Home/Away: turn them off, and leave the home set to Home.',
+        'Early Start: turn it off in every room.',
+      ],
+      leaseLink: 'Open the manual-control timer settings',
+      confirm: "I've checked these",
+      later: 'Not now',
+      ackFailed: 'Could not save that. Try again.',
+    },
     signedOut: 'You were signed out',
     signIn: 'Sign in',
   },

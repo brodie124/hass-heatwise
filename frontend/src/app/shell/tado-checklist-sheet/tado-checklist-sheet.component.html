@@ -1,0 +1,37 @@
+<hw-sheet-header
+  headingId="hw-tado-checklist-title"
+  [heading]="s.title"
+/>
+
+<div class="body">
+  <p class="intro">{{ s.intro }}</p>
+
+  <ol class="items">
+    @for (item of s.items; track item) {
+      <li>{{ item }}</li>
+    }
+  </ol>
+
+  <hw-button
+    variant="text"
+    (click)="openLease()"
+  >
+    {{ s.leaseLink }}
+  </hw-button>
+
+  <hw-button
+    variant="primary"
+    [fullWidth]="true"
+    [loading]="busy()"
+    (click)="confirmAsync()"
+  >
+    {{ s.confirm }}
+  </hw-button>
+  <hw-button
+    variant="secondary"
+    [fullWidth]="true"
+    (click)="later()"
+  >
+    {{ s.later }}
+  </hw-button>
+</div>

@@ -61,6 +61,16 @@ describe('FR-535 admin notice banner', () => {
     expect(service.banner()).toBeNull();
   });
 
+  it('FR-013 explains the tado reminder and opens the checklist sheet instead of a page', async () => {
+    const { service } = await setup([
+      { id: 'tado_settings', severity: 'warning' },
+    ], true, '/settings/backup');
+    expect(service.banner()?.message).toBe(
+      'Check a few settings in the tado° app so Heatwise can control your thermostats.',
+    );
+    expect(service.banner()?.action).toEqual({ id: 'open-tado-checklist', label: 'Show checklist' });
+  });
+
   it('falls back to a generic text linking to Settings for an unknown id', async () => {
     const { service } = await setup([
       { id: 'mystery', severity: 'warning' },

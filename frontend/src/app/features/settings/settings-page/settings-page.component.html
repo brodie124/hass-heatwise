@@ -81,6 +81,20 @@
       />
       <hw-list-row
         class="hw-bleed"
+        [text]="s.tadoChecklistRow"
+        [secondary]="s.tadoChecklistHint"
+        [interactive]="true"
+        (click)="openTadoChecklist()"
+      />
+      <hw-list-row
+        class="hw-bleed"
+        [text]="s.tadoChecklistRemind"
+        [secondary]="s.tadoChecklistRemindHint"
+        [interactive]="true"
+        (click)="remindTadoAsync()"
+      />
+      <hw-list-row
+        class="hw-bleed"
         [text]="s.backupRow"
         [routerLink]="paths.backup"
       />
