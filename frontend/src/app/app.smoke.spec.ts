@@ -431,8 +431,8 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
       document.querySelector<HTMLInputElement>('hw-duration-sheet input[type="range"]');
     await h.until(() => range() !== null, 'the duration slider');
     await h.settle();
-    // Stop 11 is 1 h on the 5 / 15 / 30 minute scale.
-    (range() as HTMLInputElement).value = '11';
+    // The slider is weighted (0..1000): the 1 h stop (index 11 of 37) sits at 220.
+    (range() as HTMLInputElement).value = '220';
     (range() as HTMLInputElement).dispatchEvent(new Event('input', { bubbles: true }));
     await h.settle();
     buttonByText(document.querySelector('hw-duration-sheet') as HTMLElement, 'Apply')?.click();

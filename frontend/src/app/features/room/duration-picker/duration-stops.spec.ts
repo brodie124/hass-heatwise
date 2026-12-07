@@ -2,6 +2,7 @@ import {
   MAX_STOP_INDEX,
   NEXT_STOP_INDEX,
   RESUME_STOP_INDEX,
+  STOP_POSITIONS,
   TIMED_STOPS_MIN,
   endToIndex,
   indexToEnd,
@@ -73,5 +74,16 @@ describe('IR-26 duration slider stops', () => {
     expect(indexToEnd(0)).toEqual({ type: 'fixed_duration', duration_min: 5 });
     expect(indexToEnd(NEXT_STOP_INDEX)).toEqual({ type: 'until_next_block' });
     expect(indexToEnd(RESUME_STOP_INDEX)).toEqual({ type: 'until_resumed' });
+  });
+
+  it('gives the two special stops their own wide zone at the right end', () => {
+    expect(STOP_POSITIONS).toHaveLength(MAX_STOP_INDEX + 1);
+    expect(STOP_POSITIONS[0]).toBe(0);
+    expect(STOP_POSITIONS[RESUME_STOP_INDEX]).toBe(1);
+    const gap = STOP_POSITIONS[RESUME_STOP_INDEX] - STOP_POSITIONS[NEXT_STOP_INDEX];
+    expect(gap).toBeGreaterThanOrEqual(0.1);
+    expect(STOP_POSITIONS[NEXT_STOP_INDEX] - STOP_POSITIONS[NEXT_STOP_INDEX - 1]).toBeGreaterThanOrEqual(0.1);
+    for (let i = 1; i < STOP_POSITIONS.length; i++)
+      expect(STOP_POSITIONS[i]).toBeGreaterThan(STOP_POSITIONS[i - 1]);
   });
 });

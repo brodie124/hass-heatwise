@@ -56,3 +56,15 @@ export function indexToEnd(index: number): OverrideEnd {
   const minutes = TIMED_STOPS_MIN[Math.max(index, 0)];
   return { type: 'fixed_duration', duration_min: minutes };
 }
+
+// Track positions (0..1) for the slider: the timed stops share the first 74 %, then a gap, then "Until next schedule
+// change" and "Until I resume" each get a wide zone of their own so they are easy to hit.
+export const TIMED_ZONE_END = 0.74;
+export const NEXT_STOP_POSITION = 0.87;
+export const STOP_POSITIONS: readonly number[] = [
+  ...TIMED_STOPS_MIN.map((_, i) => (i / (TIMED_STOPS_MIN.length - 1)) * TIMED_ZONE_END),
+  NEXT_STOP_POSITION,
+  1,
+];
+// Divider between the timed zone and the two special stops.
+export const DIVIDER_POSITION = (TIMED_ZONE_END + NEXT_STOP_POSITION) / 2;

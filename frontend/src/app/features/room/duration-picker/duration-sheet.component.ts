@@ -11,9 +11,11 @@ import {
 } from '../../../shared/ui';
 import { formatDuration, formatWhen } from '../room-format';
 import {
+  DIVIDER_POSITION,
   MAX_STOP_INDEX,
   NEXT_STOP_INDEX,
   RESUME_STOP_INDEX,
+  STOP_POSITIONS,
   TIMED_STOPS_MIN,
   endToIndex,
   indexToEnd,
@@ -47,13 +49,15 @@ export class DurationSheetComponent {
   protected readonly s = inject(STRINGS);
 
   protected readonly maxIndex = MAX_STOP_INDEX;
+  protected readonly positions = STOP_POSITIONS;
   protected readonly index = signal(endToIndex(this._data.choice));
   protected readonly ticks: SliderTick[] = [
     { index: TIMED_STOPS_MIN.indexOf(60), label: this.s.room.endTickHour(1) },
     { index: TIMED_STOPS_MIN.indexOf(180), label: this.s.room.endTickHour(3) },
     { index: TIMED_STOPS_MIN.indexOf(360), label: this.s.room.endTickHour(6) },
-    { index: TIMED_STOPS_MIN.indexOf(720), label: this.s.room.endTickHour(12), align: 'end' },
-    { index: NEXT_STOP_INDEX, label: this.s.room.endTickNext, align: 'end', row: 1 },
+    { index: TIMED_STOPS_MIN.indexOf(720), label: this.s.room.endTickHour(12) },
+    { index: 0, fraction: DIVIDER_POSITION, label: null },
+    { index: NEXT_STOP_INDEX, label: this.s.room.endTickNext },
     { index: RESUME_STOP_INDEX, label: this.s.room.endTickResume, align: 'end' },
   ];
 

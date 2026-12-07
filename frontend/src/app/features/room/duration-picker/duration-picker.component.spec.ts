@@ -4,9 +4,9 @@ import { OverrideEnd } from '../../../core/api/models/common';
 import { OverlayHistoryService } from '../../../shared/ui/overlay/overlay-history.service';
 import { DurationPickerComponent } from './duration-picker.component';
 import {
-  MAX_STOP_INDEX,
   NEXT_STOP_INDEX,
   RESUME_STOP_INDEX,
+  STOP_POSITIONS,
   TIMED_STOPS_MIN,
   nearestTimedIndex,
 } from './duration-stops';
@@ -58,9 +58,10 @@ async function open(fixture: ComponentFixture<DurationPickerComponent>): Promise
   await settle();
 }
 
-async function drag(index: number): Promise<void> {
+// The slider runs in 0..1000 with weighted positions: drag to a stop's position.
+async function dragToStop(index: number): Promise<void> {
   const input = slider();
-  input.value = String(index);
+  input.value = String(Math.round(STOP_POSITIONS[index] * 1000));
   input.dispatchEvent(new Event('input', { bubbles: true }));
   await settle();
 }
@@ -82,8 +83,7 @@ describe('FR-541 / IR-26 duration picker', () => {
 
     await open(fixture);
     expect(sheet()).not.toBeNull();
-    expect(slider().getAttribute('max')).toBe(String(MAX_STOP_INDEX));
-    expect(slider().value).toBe(String(NEXT_STOP_INDEX));
+    expect(slider().value).toBe(String(Math.round(STOP_POSITIONS[NEXT_STOP_INDEX] * 1000)));
     expect(slider().getAttribute('aria-valuetext')).toBe(readout());
   });
 
@@ -105,7 +105,7 @@ describe('FR-541 / IR-26 duration picker', () => {
   it('the far-right stop sends until_resumed and no duration', async () => {
     const { fixture, chosen } = setup();
     await open(fixture);
-    await drag(RESUME_STOP_INDEX);
+    await dragToStop(RESUME_STOP_INDEX);
     expect(readout()).toBe('Until I resume');
     await applyAndClose();
     expect(chosen).toEqual([
@@ -116,8 +116,8 @@ describe('FR-541 / IR-26 duration picker', () => {
   it('the next-change stop sends until_next_block only', async () => {
     const { fixture, chosen } = setup({ type: 'until_resumed' });
     await open(fixture);
-    expect(slider().value).toBe(String(RESUME_STOP_INDEX));
-    await drag(NEXT_STOP_INDEX);
+    expect(slider().value).toBe('1000');
+    await dragToStop(NEXT_STOP_INDEX);
     await applyAndClose();
     expect(chosen).toEqual([
       { type: 'until_next_block' },
@@ -127,7 +127,7 @@ describe('FR-541 / IR-26 duration picker', () => {
   it('a timed stop sends fixed_duration and reads out the duration and end time', async () => {
     const { fixture, chosen } = setup();
     await open(fixture);
-    await drag(nearestTimedIndex(150));
+    await dragToStop(nearestTimedIndex(150));
     expect(readout()).toMatch(/^2 h 30 min · ends /);
     await applyAndClose();
     expect(chosen).toEqual([
@@ -138,7 +138,7 @@ describe('FR-541 / IR-26 duration picker', () => {
   it('starts at the nearest stop to the current fixed duration', async () => {
     const { fixture } = setup({ type: 'fixed_duration', duration_min: 47 });
     await open(fixture);
-    expect(TIMED_STOPS_MIN[Number(slider().value)]).toBe(45);
+    expect(Number(slider().value)).toBe(Math.round(STOP_POSITIONS[TIMED_STOPS_MIN.indexOf(45)] * 1000));
   });
 
   it('keeps the same rows whichever stop is selected', async () => {
@@ -146,8 +146,8 @@ describe('FR-541 / IR-26 duration picker', () => {
     await open(fixture);
     const rows = () => sheet()?.querySelectorAll('.body > *').length;
     const before = rows();
-    await drag(0);
-    await drag(RESUME_STOP_INDEX);
+    await dragToStop(0);
+    await dragToStop(RESUME_STOP_INDEX);
     expect(rows()).toBe(before);
   });
 
