@@ -8,7 +8,7 @@ import { Strings } from '../../../core/strings/strings';
 // accepts values in HA's display unit, so the limits are converted for display (IR-15, 04 § Conventions).
 export const FROST_RANGE_C = { min: 5, max: 12 } as const;
 export const BOOST_DURATION_RANGE = { min: 5, max: 180 } as const;
-export const POLICY_DURATION_RANGE = { min: 15, max: 720 } as const;
+export const POLICY_DURATION_RANGE = { min: 5, max: 720 } as const;
 export const POLICY_DURATION_DEFAULT = 120;
 
 export const LEASE_LIMITS = {

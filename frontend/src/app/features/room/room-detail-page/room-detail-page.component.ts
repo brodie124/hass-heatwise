@@ -401,7 +401,7 @@ export class RoomDetailPageComponent {
   }
 
   // The end of the active (non-boost) override as a choice. A fixed duration only has an end time on the wire, so
-  // its remaining minutes (15–720) stand for it.
+  // its remaining minutes (5–720) stand for it.
   private overrideChoiceAt(now: number): OverrideEnd | null {
     const room = this.room();
     const override = room?.override ?? null;

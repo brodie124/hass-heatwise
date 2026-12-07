@@ -149,21 +149,21 @@ describe('S-05b room settings (FR-218, IR-13, NAV-09)', () => {
     expect(root.querySelector('hw-text-field')).toBeNull();
   });
 
-  it('FR-012: rejects a duration outside 15..720 on the client and keeps Save disabled', async () => {
+  it('FR-012: rejects a duration outside 5..720 on the client and keeps Save disabled', async () => {
     await create();
 
     await pickOption(fixture, root, 'When a room is changed by hand', 'For a set time');
-    setField(root, 'Duration', '5');
+    setField(root, 'Duration', '4');
     await settle(fixture);
 
-    expect(fieldError(root, 'Duration')).toBe('Enter a whole number of minutes from 15 to 720.');
+    expect(fieldError(root, 'Duration')).toBe('Enter a whole number of minutes from 5 to 720.');
     expect(isDisabled(saveButton())).toBe(true);
 
     setField(root, 'Duration', '721');
     await settle(fixture);
     expect(isDisabled(saveButton())).toBe(true);
 
-    setField(root, 'Duration', '15');
+    setField(root, 'Duration', '5');
     await settle(fixture);
     expect(fieldError(root, 'Duration')).toBeNull();
     expect(isDisabled(saveButton())).toBe(false);

@@ -53,9 +53,9 @@ export const SETTINGS_STRINGS = {
   policyFixedDuration: 'For a set time',
   policyUntilResumed: 'Until I resume',
   policyDurationLabel: 'Duration',
-  policyDurationHint: '15 to 720 minutes',
+  policyDurationHint: '5 to 720 minutes',
   policyDurationSuffix: 'min',
-  policyDurationRange: 'Enter a whole number of minutes from 15 to 720.',
+  policyDurationRange: 'Enter a whole number of minutes from 5 to 720.',
   // Index row value, for example "Manual: next block".
   policyValueUntilNextBlock: 'Manual: next block',
   policyValueFixedDuration: (minutes: number) => `Manual: ${minutes} min`,

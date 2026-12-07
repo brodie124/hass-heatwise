@@ -19,7 +19,7 @@ export const WEEKDAYS: readonly Weekday[] = [
 
 export type OverrideEndType = 'until_next_block' | 'fixed_duration' | 'until_resumed';
 
-// `heatwise/rooms/override/set` `end` (IR-26): duration_min 15-720, only for fixed_duration.
+// `heatwise/rooms/override/set` `end` (IR-26): duration_min 5-720, only for fixed_duration.
 export interface OverrideEnd {
   type: OverrideEndType;
   duration_min?: number;
