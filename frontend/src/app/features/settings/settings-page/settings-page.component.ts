@@ -80,6 +80,10 @@ export class SettingsPageComponent {
       };
     });
   });
+  // The reminder only exists while a room uses a tado° thermostat.
+  protected readonly hasTadoRoom = computed(() =>
+    (this._apiRooms() ?? []).some(room => room.zones.some(zone => zone.profile === 'tado_homekit')),
+  );
   protected readonly leaseValue = computed(() => {
     switch (this._settings()?.lease.mode) {
       case 'renew_same':

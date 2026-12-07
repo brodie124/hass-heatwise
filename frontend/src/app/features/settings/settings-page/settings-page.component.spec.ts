@@ -12,7 +12,14 @@ function makeApi() {
       Promise.resolve(
         success({
           rooms: [
-            makeRoom({ id: 'r1', name: 'Living room', override_policy: { type: 'until_next_block' } }),
+            makeRoom({
+              id: 'r1',
+              name: 'Living room',
+              override_policy: { type: 'until_next_block' },
+              zones: [
+                { entity_id: 'climate.living', profile: 'tado_homekit' },
+              ],
+            }),
             makeRoom({ id: 'r2', name: 'Bedroom', override_policy: { type: 'until_resumed' } }),
             makeRoom({ id: 'r3', name: 'Kitchen', override_policy: null }),
           ],
@@ -30,8 +37,12 @@ describe('S-05 settings index (FR-521, FR-529, IR-13)', () => {
   let root: HTMLElement;
   let api: ReturnType<typeof makeApi>;
 
-  async function create(isAdmin: boolean, pending = isAdmin ? 2 : 0): Promise<void> {
+  async function create(isAdmin: boolean, pending = isAdmin ? 2 : 0, tado = true): Promise<void> {
     api = makeApi();
+    if (!tado)
+      api.listRoomsAsync.mockImplementation(() => Promise.resolve(success({ rooms: [
+        makeRoom({ id: 'r1', name: 'Living room', zones: [] }),
+      ] })));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -136,6 +147,12 @@ describe('S-05 settings index (FR-521, FR-529, IR-13)', () => {
     remind.querySelector<HTMLElement>('button')!.click();
     await settle(fixture);
     expect(api.resetNoticeAsync).toHaveBeenCalledWith('tado_settings');
+  });
+
+  it('FR-013: hides the tado° checklist rows when no room has a tado_homekit zone', async () => {
+    await create(true, 0, false);
+    expect(normalise(root)).not.toContain('tado° app checklist');
+    expect(normalise(root)).not.toContain('Remind me again');
   });
 
   it('FR-013: a non-admin sees no tado° checklist row', async () => {
