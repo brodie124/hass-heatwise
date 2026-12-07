@@ -42,6 +42,9 @@ export class DurationPickerComponent {
   // The end the chip stands for; the sheet starts here.
   public readonly choice = input.required<OverrideEnd>();
   public readonly disabled = input<boolean>(false);
+  // Shown at the slider's "Until next schedule change" stop.
+  public readonly nextChangeAt = input<string | null>(null);
+  public readonly timeZone = input<string | null>(null);
 
   public readonly choiceChange = output<OverrideEnd>();
 
@@ -52,7 +55,7 @@ export class DurationPickerComponent {
     this._open.set(true);
     try {
       const ref = this._sheets.open<DurationSheetComponent, OverrideEnd, DurationSheetData>(DurationSheetComponent, {
-        data: { choice: this.choice() },
+        data: { choice: this.choice(), nextChangeAt: this.nextChangeAt(), timeZone: this.timeZone() },
         ariaLabel: this.s.room.endSheetTitle,
       });
       const result = await this._sheets.closedAsync(ref);

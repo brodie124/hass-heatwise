@@ -271,9 +271,9 @@ def test_non_mapping_settings_and_groups():
         ({"type": "until_next_block", "duration_min": 120}, True),
         ({"type": "until_next_block"}, True),
         ({"type": "until_next_block", "duration_min": None}, True),
-        ({"type": "fixed_duration", "duration_min": 15}, True),
+        ({"type": "fixed_duration", "duration_min": 5}, True),
         ({"type": "fixed_duration", "duration_min": 720}, True),
-        ({"type": "fixed_duration", "duration_min": 14}, False),
+        ({"type": "fixed_duration", "duration_min": 4}, False),
         ({"type": "fixed_duration", "duration_min": 721}, False),
         ({"type": "fixed_duration"}, False),  # required for fixed_duration
         ({"type": "fixed_duration", "duration_min": 60.5}, False),

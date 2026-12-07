@@ -154,20 +154,18 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
 
   /**
    * @scenario The duration sheet
-   * @when the user opens the "ends" chip and picks "For …" and "Custom"
-   * @then the sheet, its option groups, the minutes field and the Apply button all fit the viewport without clipping
+   * @when the user opens the "ends" chip and sees the duration slider
+   * @then the sheet, its slider, readout and the Apply button all fit the viewport without clipping
    */
   test(
-    'Duration sheet: groups, minutes field and Apply fit the viewport (issue 1, IR-20, IR-25, IR-26)',
+    'Duration sheet: slider and Apply fit the viewport (issue 1, IR-20, IR-25, IR-26)',
     { tag: '@critical' },
     async ({ openRoom, adminPage }) => {
       const room = await openRoom('Study');
       await room.endChip.click();
       const sheet = room.endSheet;
       await expect(sheet).toBeVisible();
-      await sheet.getByRole('radio', { name: 'For …' }).click();
-      await sheet.getByRole('radio', { name: 'Custom' }).click();
-      await expect(sheet.getByLabel('Minutes (15–720)')).toBeVisible();
+      await expect(sheet.getByRole('slider', { name: 'How long the change lasts' })).toBeVisible();
 
       const viewport = adminPage.viewportSize()!;
       const box = await boxOf(sheet);

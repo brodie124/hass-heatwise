@@ -1,41 +1,39 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { OverrideEnd, OverrideEndType } from '../../../core/api/models/common';
+import { OverrideEnd } from '../../../core/api/models/common';
 import { STRINGS } from '../../../core/strings/strings';
 import {
   ButtonComponent,
   HW_DIALOG_DATA,
   HwDialogRef,
-  OptionValue,
-  SegmentOption,
-  SegmentedControlComponent,
   SheetHeaderComponent,
-  TextFieldComponent,
+  SliderTick,
+  SteppedSliderComponent,
 } from '../../../shared/ui';
+import { formatDuration, formatWhen } from '../room-format';
 import {
-  MAX_DURATION_MIN,
-  MIN_DURATION_MIN,
-  PRESET_DURATIONS_MIN,
-  isPresetDuration,
-  isValidDuration,
-} from './end-choice';
+  MAX_STOP_INDEX,
+  NEXT_STOP_INDEX,
+  RESUME_STOP_INDEX,
+  TIMED_STOPS_MIN,
+  endToIndex,
+  indexToEnd,
+} from './duration-stops';
 
 export interface DurationSheetData {
   choice: OverrideEnd;
+  // When the schedule next changes (ISO), shown at the "Until next schedule change" stop.
+  nextChangeAt?: string | null;
+  timeZone?: string | null;
 }
 
-const CUSTOM = 'custom';
-
-// IR-26 sheet: Until next schedule change / For … (1 h, 2 h, 3 h, Custom 15–720 min) / Until I resume. The user picks
-// a draft and applies it; Escape, backdrop and Back (NAV-08) close it without a change.
+// IR-26 sheet: one slider from 5 min to 12 h, then "Until next schedule change", then "Until I resume". The user
+// picks a draft and applies it; Escape, backdrop and Back (NAV-08) close it without a change.
 @Component({
   selector: 'hw-duration-sheet',
   imports: [
     ButtonComponent,
-    ReactiveFormsModule,
-    SegmentedControlComponent,
     SheetHeaderComponent,
-    TextFieldComponent,
+    SteppedSliderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './duration-sheet.component.html',
@@ -44,88 +42,42 @@ const CUSTOM = 'custom';
 export class DurationSheetComponent {
   private readonly _ref = inject<HwDialogRef<OverrideEnd>>(HwDialogRef);
   private readonly _data = inject<DurationSheetData>(HW_DIALOG_DATA);
+  private readonly _openedAt = Date.now();
 
   protected readonly s = inject(STRINGS);
 
-  protected readonly type = signal<OptionValue>(this._data.choice.type);
-  protected readonly durationKey = signal<OptionValue>(this.initialDurationKey());
-  protected readonly custom = new FormControl<number | null>(this.initialCustom(), [
-    control => Validators.required(control),
-    Validators.min(MIN_DURATION_MIN),
-    Validators.max(MAX_DURATION_MIN),
-    Validators.pattern(/^\d+$/),
-  ]);
-  protected readonly customErrors = {
-    required: this.s.room.endCustomRange,
-    min: this.s.room.endCustomRange,
-    max: this.s.room.endCustomRange,
-    pattern: this.s.room.endCustomRange,
-  };
-
-  protected readonly typeOptions: SegmentOption[] = [
-    { value: 'until_next_block', label: this.s.room.endTypeNextBlock },
-    { value: 'fixed_duration', label: this.s.room.endTypeFor },
-    { value: 'until_resumed', label: this.s.room.endTypeResume },
-  ];
-  protected readonly durationOptions: SegmentOption[] = [
-    { value: '60', label: this.s.room.endDuration1h },
-    { value: '120', label: this.s.room.endDuration2h },
-    { value: '180', label: this.s.room.endDuration3h },
-    { value: CUSTOM, label: this.s.room.endDurationCustom },
+  protected readonly maxIndex = MAX_STOP_INDEX;
+  protected readonly index = signal(endToIndex(this._data.choice));
+  protected readonly ticks: SliderTick[] = [
+    { index: TIMED_STOPS_MIN.indexOf(60), label: this.s.room.endTickHour(1) },
+    { index: TIMED_STOPS_MIN.indexOf(180), label: this.s.room.endTickHour(3) },
+    { index: TIMED_STOPS_MIN.indexOf(360), label: this.s.room.endTickHour(6) },
+    { index: TIMED_STOPS_MIN.indexOf(720), label: this.s.room.endTickHour(12), align: 'end' },
+    { index: NEXT_STOP_INDEX, label: this.s.room.endTickNext, align: 'end', row: 1 },
+    { index: RESUME_STOP_INDEX, label: this.s.room.endTickResume, align: 'end' },
   ];
 
-  protected readonly isFixed = computed(() => this.type() === 'fixed_duration');
-  protected readonly isCustom = computed(() => this.isFixed() && this.durationKey() === CUSTOM);
-  // Tracks the custom field so Apply follows its validity.
-  private readonly _customValue = signal<number | null>(this.custom.value);
-  protected readonly canApply = computed(() => !this.isCustom() || isValidDuration(this._customValue()));
+  protected readonly readout = computed(() => {
+    const index = this.index();
+    if (index >= RESUME_STOP_INDEX)
+      return this.s.room.endReadoutResume;
 
-  constructor() {
-    this.custom.valueChanges.subscribe(value => this._customValue.set(value));
-  }
-
-  protected setType(value: OptionValue): void {
-    this.type.set(value);
-  }
-
-  protected setDuration(value: OptionValue): void {
-    this.durationKey.set(value);
-    this.custom.markAsTouched();
-  }
-
-  protected apply(): void {
-    if (!this.canApply())
-      return;
-
-    const type = this.type() as OverrideEndType;
-    if (type !== 'fixed_duration') {
-      this._ref.close({ type });
-      return;
+    if (index >= NEXT_STOP_INDEX) {
+      const at = this._data.nextChangeAt ?? null;
+      return at === null
+        ? this.s.room.endReadoutNext
+        : this.s.room.endReadoutNextAt(formatWhen(at, this._openedAt, this._data.timeZone ?? null));
     }
 
-    const key = this.durationKey();
-    const minutes = key === CUSTOM ? this._customValue() : Number(key);
-    if (isValidDuration(minutes))
-      this._ref.close({ type: 'fixed_duration', duration_min: minutes });
-  }
+    const minutes = TIMED_STOPS_MIN[index];
+    const endsAt = new Date(this._openedAt + minutes * 60_000).toISOString();
+    return this.s.room.endReadoutFor(
+      formatDuration(minutes, this.s),
+      formatWhen(endsAt, this._openedAt, this._data.timeZone ?? null),
+    );
+  });
 
-  private initialDurationKey(): OptionValue {
-    const choice = this._data.choice;
-    if (choice.type !== 'fixed_duration' || choice.duration_min === undefined)
-      return '120';
-
-    return isPresetDuration(choice.duration_min) ? String(choice.duration_min) : CUSTOM;
-  }
-
-  private initialCustom(): number | null {
-    const choice = this._data.choice;
-    if (
-      choice.type === 'fixed_duration'
-      && choice.duration_min !== undefined
-      && !PRESET_DURATIONS_MIN.includes(choice.duration_min)
-    )
-      return choice.duration_min;
-
-    return null;
+  protected apply(): void {
+    this._ref.close(indexToEnd(this.index()));
   }
 }

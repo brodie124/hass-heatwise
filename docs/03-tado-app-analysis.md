@@ -123,7 +123,7 @@
 - ***Maps to in Heatwise:*** per-room override policies: *until next block* (default), *fixed duration*, *until resumed* ([DC-9](design-constraints.md#dc-9)). The room policy is the default end condition for every manual change, whether made in the app, through an entity or outside Heatwise (dial, Tado app, other HA users) ([DC-3](design-constraints.md#dc-3), amended ([OQ-025](open-questions.md#oq-025))). These are defined in [09 – Override policies](09-control-logic.md#override-policies) and set in advanced settings ([05 – Screens](05-web-ui.md#screens)).
 - ***Dropped / changed and why:***
   - Heatwise's *until next block* ends at the next boundary where the scheduled target changes, like Tado's "Until next automatic change", because a boundary that keeps the same temperature would otherwise end an override with no visible effect ([09 – End conditions](09-control-logic.md#end-conditions)).
-  - A per-change duration picker is in **MVP**: room detail offers "Until next schedule change", "For …" (1 h, 2 h, 3 h or custom, 15–720 min, matching Tado's 12 h timer limit) and "Until I resume", pre-set to the room policy ([05 – S-02 Room detail](05-web-ui.md#s-02-room-detail)).
+  - A per-change duration picker is in **MVP**: room detail offers "Until next schedule change", "For …" (a slider from 5 min to 12 h, 5–720 min, matching Tado's 12 h timer limit) and "Until I resume", pre-set to the room policy ([05 – S-02 Room detail](05-web-ui.md#s-02-room-detail)).
   - The Tado-side setting is reused for a different purpose. In Heatwise it is the **lease** timer, set to Timer = 2 h ([08 – Tado app settings](08-hardware-tado-homekit.md#tado-app-settings), [09 – Lease pattern](09-control-logic.md#lease-pattern)).
 - ***Tado subscription tier:*** Free.
 

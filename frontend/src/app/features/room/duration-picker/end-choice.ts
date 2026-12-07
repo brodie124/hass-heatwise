@@ -1,18 +1,8 @@
 import { OverrideEnd } from '../../../core/api/models/common';
 
-// IR-26 / 04 `heatwise/rooms/override/set` `end`: duration_min 15-720, only for fixed_duration.
-export const MIN_DURATION_MIN = 15;
+// IR-26 / 04 `heatwise/rooms/override/set` `end`: duration_min 5-720, only for fixed_duration.
+export const MIN_DURATION_MIN = 5;
 export const MAX_DURATION_MIN = 720;
-export const PRESET_DURATIONS_MIN: readonly number[] = [
-  60,
-  120,
-  180,
-];
-
-export function isPresetDuration(minutes: number | undefined): boolean {
-  return minutes !== undefined && PRESET_DURATIONS_MIN.includes(minutes);
-}
-
 export function isValidDuration(minutes: number | null | undefined): minutes is number {
   return (
     typeof minutes === 'number'

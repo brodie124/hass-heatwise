@@ -110,11 +110,8 @@ Tap a tile → S-02 Room detail. Long-press has no function (it is reserved for 
 - Header: back arrow, room name, and for admins a gear icon (→ S-05b Room settings).
 - **Current temperature** (large) and humidity (small, if a humidity source exists). Humidity is allowed here because this is not the home screen.
 - **One large dial** showing the effective target. The dial is the only primary control. It runs from the room's minimum to maximum (IR-05), with a lowest detent labelled **Off**. Two visible **− / +** buttons sit beside the dial (IR-03, accessibility).
-- **Duration picker** (MVP): a small "ends" chip directly under the dial that shows when the next manual change will end, for example "Until 22:00 ▾". It is pre-set to the room's [override policy](09-control-logic.md#override-policies) and is never shown as a question. Tapping it opens a sheet with three options, the same three choices Tado's app offers per change ([03 §4](03-tado-app-analysis.md#4-manual-control-termination-options)):
-  - **Until next schedule change** (*until next block*);
-  - **For …** with *1 h*, *2 h*, *3 h* and *Custom* (15–720 min) (*fixed duration*);
-  - **Until I resume** (*until resumed*).
-  
+- **Duration picker** (MVP): a small "ends" chip directly under the dial that shows when the next manual change will end, for example "Until 22:00 ▾". It is pre-set to the room's [override policy](09-control-logic.md#override-policies) and is never shown as a question. Tapping it opens a sheet with one horizontal **slider** (constant sheet height, a live readout above the track). From left to right the stops are timed durations from 5 min to 12 h (5-minute steps to 1 h, 15-minute steps to 3 h, 30-minute steps to 12 h; *fixed duration*, 5–720 min), then **Until next schedule change** (*until next block*, readout shows its clock time), then **∞ Until I resume** (*until resumed*). These are the same three kinds of end Tado's app offers per change ([03 §4](03-tado-app-analysis.md#4-manual-control-termination-options)). The slider is a keyboard-operable range control whose value text equals the readout.
+
   The rules are in IR-26. The picker is hidden while boost is active (boost keeps its own duration) and whenever the dial is disabled.
 - **Status line** under the dial, from server state. Every manual override shows the end condition the server returns: "· until 22:00" (*until next block*), "· for 1 h 30 min" (*fixed duration*) or "· until you resume" (*until resumed*). For example:
   - "Following schedule · 21° until 22:00, then 18°"

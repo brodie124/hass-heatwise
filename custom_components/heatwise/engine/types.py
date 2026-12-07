@@ -224,7 +224,7 @@ class TargetEngine(Protocol):
 class OverrideEndSpec:
     """A per-change end condition (04 ``heatwise/rooms/override/set`` ``end``).
 
-    ``duration_min`` is 15-720 and required for ``fixed_duration``.
+    ``duration_min`` is 5-720 and required for ``fixed_duration``.
     """
 
     type: OverridePolicyType

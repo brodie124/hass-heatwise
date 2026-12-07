@@ -90,7 +90,7 @@ SUGGESTIONS_PENDING_MAX: Final = 100
 TEMP_HARD_MIN_C: Final = 5.0
 TEMP_HARD_MAX_C: Final = 30.0
 
-OVERRIDE_DURATION_MIN_MIN: Final = 15
+OVERRIDE_DURATION_MIN_MIN: Final = 5
 OVERRIDE_DURATION_MAX_MIN: Final = 720
 OVERRIDE_DURATION_DEFAULT_MIN: Final = 120
 
@@ -524,7 +524,7 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         "general.default_override_policy",
         _K.OVERRIDE_POLICY,
         DEFAULT_OVERRIDE_POLICY,
-        cross="duration_min 15-720, required for fixed_duration",
+        cross="duration_min 5-720, required for fixed_duration",
     ),
     SettingSpec(
         "general.boost_temp",

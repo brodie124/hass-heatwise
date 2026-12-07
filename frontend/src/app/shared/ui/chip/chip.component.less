@@ -36,6 +36,16 @@
     flex: none;
     --hw-icon-size: 1.125rem;
   }
+
+  // Projected text and icons (for example "Until 22:00" + chevron) centre on one axis instead of baseline-aligning.
+  .content {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--hw-space-1);
+    min-width: 0;
+  }
 }
 
 .hit[aria-pressed='true'] .chip {

@@ -284,7 +284,7 @@ def validate_override_policy(
     """Validate an override policy/``end`` object; return rule ids (empty = valid).
 
     ``type`` must be one of ``until_next_block``/``fixed_duration``/``until_resumed``
-    (``always_revert`` was removed, OQ-026). ``duration_min`` is 15-720 and required
+    (``always_revert`` was removed, OQ-026). ``duration_min`` is 5-720 and required
     for ``fixed_duration``; for the other types it may be null/absent.
     """
     if not isinstance(policy, Mapping):

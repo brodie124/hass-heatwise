@@ -19,6 +19,8 @@ export { FormFieldComponent } from './form-field/form-field.component';
 export { FormControlDirective } from './form-field/form-control.directive';
 export { CheckboxComponent } from './checkbox/checkbox.component';
 export { ChipComponent } from './chip/chip.component';
+export { SteppedSliderComponent } from './stepped-slider/stepped-slider.component';
+export type { SliderTick } from './stepped-slider/stepped-slider.component';
 export { ListRowComponent } from './list-row/list-row.component';
 export { TileComponent } from './tile/tile.component';
 export {

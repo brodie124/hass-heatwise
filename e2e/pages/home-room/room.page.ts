@@ -6,6 +6,17 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { step } from '../../support/step';
 
+/** Stops of the duration slider: 5 min steps to 1 h, 15 min to 3 h, 30 min to 12 h (mirrors the UI's scale). */
+function timedStopIndex(minutes: number): number {
+  const stops: number[] = [];
+  for (let m = 5; m <= 60; m += 5) stops.push(m);
+  for (let m = 75; m <= 180; m += 15) stops.push(m);
+  for (let m = 210; m <= 720; m += 30) stops.push(m);
+  const index = stops.indexOf(minutes);
+  if (index < 0) throw new Error(`${minutes} min is not a stop of the duration slider`);
+  return index;
+}
+
 export type EndChoice =
   | { type: 'until_next_block' }
   | { type: 'until_resumed' }
@@ -200,24 +211,21 @@ export class RoomScreen extends BasePage {
     await this.endChip.click();
     const sheet = this.endSheet;
     await expect(sheet).toBeVisible();
-    const type = sheet.getByRole('radiogroup', { name: 'End of the change' });
+    const slider = sheet.getByRole('slider', { name: 'How long the change lasts' });
+    await slider.focus();
+    // Keyboard only: Home is 5 min, End is "Until I resume", one step left of that is "Until next schedule change".
     switch (choice.type) {
       case 'until_next_block':
-        await type.getByRole('radio', { name: 'Until next schedule change' }).click();
+        await slider.press('End');
+        await slider.press('ArrowLeft');
         break;
       case 'until_resumed':
-        await type.getByRole('radio', { name: 'Until I resume' }).click();
+        await slider.press('End');
         break;
       case 'fixed_duration': {
-        await type.getByRole('radio', { name: 'For …' }).click();
-        const durations = sheet.getByRole('radiogroup', { name: 'How long' });
-        const preset = { 60: '1 h', 120: '2 h', 180: '3 h' }[choice.minutes];
-        if (preset !== undefined) {
-          await durations.getByRole('radio', { name: preset }).click();
-        } else {
-          await durations.getByRole('radio', { name: 'Custom' }).click();
-          await sheet.getByLabel('Minutes (15–720)').fill(String(choice.minutes));
-        }
+        const index = timedStopIndex(choice.minutes);
+        await slider.press('Home');
+        for (let i = 0; i < index; i++) await slider.press('ArrowRight');
         break;
       }
     }

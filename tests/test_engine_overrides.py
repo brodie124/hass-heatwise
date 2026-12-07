@@ -226,9 +226,9 @@ def test_app_per_change_end_replaces_the_room_policy(
     assert ends_at(ov) == expected_end
 
 
-@pytest.mark.parametrize("duration", [14, 721, 0, -5, None, 30.5, True])
+@pytest.mark.parametrize("duration", [4, 721, 0, -5, None, 30.5, True])
 def test_per_change_fixed_duration_bounds(duration):
-    """FR-240: duration_min must be 15-720 and is required for fixed_duration."""
+    """FR-240: duration_min must be 5-720 and is required for fixed_duration."""
     env = Env()
     with pytest.raises(InvalidEndError) as err:
         env.create(
@@ -238,6 +238,18 @@ def test_per_change_fixed_duration_bounds(duration):
         )
     assert err.value.code == "invalid_format"
     assert env.data["overrides"] == {}
+
+
+def test_per_change_fixed_duration_accepts_the_5_and_720_minute_bounds():
+    """FR-240: the duration slider's shortest stop (5 min) and longest (720 min) are valid."""
+    for minutes in (5, 720):
+        env = Env()
+        env.create(
+            OverrideSource.APP,
+            21.0,
+            end=OverrideEndSpec(OverridePolicyType.FIXED_DURATION, minutes),
+        )
+        assert len(env.data["overrides"]) == 1
 
 
 def test_per_change_end_is_ignored_for_entity_external_and_boost():

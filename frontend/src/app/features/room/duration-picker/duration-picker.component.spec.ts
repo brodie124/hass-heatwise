@@ -3,6 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OverrideEnd } from '../../../core/api/models/common';
 import { OverlayHistoryService } from '../../../shared/ui/overlay/overlay-history.service';
 import { DurationPickerComponent } from './duration-picker.component';
+import {
+  MAX_STOP_INDEX,
+  NEXT_STOP_INDEX,
+  RESUME_STOP_INDEX,
+  TIMED_STOPS_MIN,
+  nearestTimedIndex,
+} from './duration-stops';
 import { isValidDuration, normalizeEnd, sameEnd } from './end-choice';
 
 async function settle(): Promise<void> {
@@ -38,25 +45,29 @@ function setup(choice: OverrideEnd = { type: 'until_next_block' }, disabled = fa
 const chip = (fixture: ComponentFixture<DurationPickerComponent>) =>
   (fixture.nativeElement as HTMLElement).querySelector('hw-chip button') as HTMLButtonElement;
 const sheet = () => document.querySelector<HTMLElement>('hw-duration-sheet');
-const radio = (label: string) =>
-  Array.from(document.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find(
-    button => button.textContent?.trim() === label,
-  ) as HTMLButtonElement;
+const slider = () =>
+  document.querySelector<HTMLInputElement>('hw-duration-sheet input[type="range"]') as HTMLInputElement;
 const apply = () =>
   Array.from(document.querySelectorAll<HTMLButtonElement>('hw-duration-sheet hw-button button')).find(button =>
     button.textContent?.includes('Apply'),
   ) as HTMLButtonElement;
-const customInput = () => document.querySelector<HTMLInputElement>('hw-duration-sheet input[type="number"]');
+const readout = () => document.querySelector('hw-duration-sheet .readout')?.textContent?.trim();
 
 async function open(fixture: ComponentFixture<DurationPickerComponent>): Promise<void> {
   chip(fixture).click();
   await settle();
 }
 
-async function type(minutes: string): Promise<void> {
-  const input = customInput() as HTMLInputElement;
-  input.value = minutes;
+async function drag(index: number): Promise<void> {
+  const input = slider();
+  input.value = String(index);
   input.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+}
+
+async function applyAndClose(): Promise<void> {
+  apply().click();
+  await settleClosed();
   await settle();
 }
 
@@ -65,110 +76,79 @@ describe('FR-541 / IR-26 duration picker', () => {
     await TestBed.inject(OverlayHistoryService).whenSettled();
   });
 
-  it('shows the chip with the end and opens a sheet with the three choices (FR-512)', async () => {
+  it('shows the chip with the end and opens a sheet with one slider (FR-512)', async () => {
     const { fixture } = setup();
     expect(chip(fixture).textContent).toContain('Until 22:00');
 
     await open(fixture);
     expect(sheet()).not.toBeNull();
-    expect(radio('Until next schedule change')).toBeDefined();
-    expect(radio('For …')).toBeDefined();
-    expect(radio('Until I resume')).toBeDefined();
-    expect(radio('Until next schedule change').getAttribute('aria-checked')).toBe('true');
+    expect(slider().getAttribute('max')).toBe(String(MAX_STOP_INDEX));
+    expect(slider().value).toBe(String(NEXT_STOP_INDEX));
+    expect(slider().getAttribute('aria-valuetext')).toBe(readout());
   });
 
-  it('Until I resume sends type until_resumed and no duration', async () => {
+  it('reads out the next schedule change time', async () => {
+    const { fixture } = setup();
+    fixture.componentRef.setInput('nextChangeAt', '2026-11-22T18:00:00Z');
+    fixture.componentRef.setInput('timeZone', 'UTC');
+    fixture.detectChanges();
+    await open(fixture);
+    expect(readout()).toMatch(/^Until next schedule change · /);
+  });
+
+  it('falls back to plain text when no next change is known', async () => {
+    const { fixture } = setup();
+    await open(fixture);
+    expect(readout()).toBe('Until next schedule change');
+  });
+
+  it('the far-right stop sends until_resumed and no duration', async () => {
     const { fixture, chosen } = setup();
     await open(fixture);
-    radio('Until I resume').click();
-    await settle();
-    apply().click();
-    await settleClosed();
-    await settle();
+    await drag(RESUME_STOP_INDEX);
+    expect(readout()).toBe('Until I resume');
+    await applyAndClose();
     expect(chosen).toEqual([
       { type: 'until_resumed' },
     ]);
   });
 
-  it('Until next schedule change sends type until_next_block only', async () => {
+  it('the next-change stop sends until_next_block only', async () => {
     const { fixture, chosen } = setup({ type: 'until_resumed' });
     await open(fixture);
-    radio('Until next schedule change').click();
-    await settle();
-    apply().click();
-    await settleClosed();
-    await settle();
+    expect(slider().value).toBe(String(RESUME_STOP_INDEX));
+    await drag(NEXT_STOP_INDEX);
+    await applyAndClose();
     expect(chosen).toEqual([
       { type: 'until_next_block' },
     ]);
   });
 
-  it.each([
-    [
-      '1 h',
-      60,
-    ],
-    [
-      '2 h',
-      120,
-    ],
-    [
-      '3 h',
-      180,
-    ],
-  ])('For … %s sends fixed_duration with %i minutes', async (label, minutes) => {
+  it('a timed stop sends fixed_duration and reads out the duration and end time', async () => {
     const { fixture, chosen } = setup();
     await open(fixture);
-    radio('For …').click();
-    await settle();
-    radio(label).click();
-    await settle();
-    apply().click();
-    await settleClosed();
-    await settle();
+    await drag(nearestTimedIndex(150));
+    expect(readout()).toMatch(/^2 h 30 min · ends /);
+    await applyAndClose();
     expect(chosen).toEqual([
-      { type: 'fixed_duration', duration_min: minutes },
+      { type: 'fixed_duration', duration_min: 150 },
     ]);
   });
 
-  it('Custom accepts 15–720 minutes and nothing outside that range', async () => {
-    const { fixture, chosen } = setup();
+  it('starts at the nearest stop to the current fixed duration', async () => {
+    const { fixture } = setup({ type: 'fixed_duration', duration_min: 47 });
     await open(fixture);
-    radio('For …').click();
-    await settle();
-    radio('Custom').click();
-    await settle();
-
-    for (const invalid of [
-      '14',
-      '721',
-      '0',
-      '1.5',
-    ]) {
-      await type(invalid);
-      expect(apply().disabled).toBe(true);
-    }
-
-    await type('15');
-    expect(apply().disabled).toBe(false);
-    await type('720');
-    expect(apply().disabled).toBe(false);
-
-    await type('90');
-    apply().click();
-    await settleClosed();
-    await settle();
-    expect(chosen).toEqual([
-      { type: 'fixed_duration', duration_min: 90 },
-    ]);
+    expect(TIMED_STOPS_MIN[Number(slider().value)]).toBe(45);
   });
 
-  it('starts at the current choice: a duration that is not 1, 2 or 3 h shows as Custom', async () => {
-    const { fixture } = setup({ type: 'fixed_duration', duration_min: 45 });
+  it('keeps the same rows whichever stop is selected', async () => {
+    const { fixture } = setup();
     await open(fixture);
-    expect(radio('For …').getAttribute('aria-checked')).toBe('true');
-    expect(radio('Custom').getAttribute('aria-checked')).toBe('true');
-    expect(customInput()?.value).toBe('45');
+    const rows = () => sheet()?.querySelectorAll('.body > *').length;
+    const before = rows();
+    await drag(0);
+    await drag(RESUME_STOP_INDEX);
+    expect(rows()).toBe(before);
   });
 
   it('Escape closes the sheet without choosing anything (NAV-08)', async () => {
@@ -207,10 +187,10 @@ describe('IR-26 end choice helpers', () => {
     });
   });
 
-  it('accepts whole minutes from 15 to 720', () => {
-    expect(isValidDuration(15)).toBe(true);
+  it('accepts whole minutes from 5 to 720', () => {
+    expect(isValidDuration(5)).toBe(true);
     expect(isValidDuration(720)).toBe(true);
-    expect(isValidDuration(14)).toBe(false);
+    expect(isValidDuration(4)).toBe(false);
     expect(isValidDuration(721)).toBe(false);
     expect(isValidDuration(null)).toBe(false);
   });

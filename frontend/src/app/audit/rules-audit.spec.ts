@@ -209,6 +209,7 @@ describe('IR-20 / NFR-502: every kit control reserves a 48 px target', () => {
     'button/icon-button.component.less',
     'link-button/link-button.component.less',
     'chip/chip.component.less',
+    'stepped-slider/stepped-slider.component.less',
     'toggle/toggle.component.less',
     'checkbox/checkbox.component.less',
     'segmented-control/segmented-control.component.less',

@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  --hw-slider-thumb: 1.75rem;
+}
+
+.slider {
+  position: relative;
+  padding-bottom: 2rem; // two label rows below the track
+}
+
+input[type='range'] {
+  display: block;
+  width: 100%;
+  height: var(--hw-tap);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hw-focus);
+    outline-offset: 2px;
+    border-radius: var(--hw-radius-sm);
+  }
+
+  &::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: var(--hw-radius-pill);
+    background: linear-gradient(
+      to right,
+      var(--hw-manual) calc(var(--hw-slider-fill) * 100%),
+      var(--hw-surface-2) calc(var(--hw-slider-fill) * 100%)
+    );
+    border: 1px solid var(--hw-border);
+  }
+
+  &::-moz-range-track {
+    height: 0.5rem;
+    border-radius: var(--hw-radius-pill);
+    background: var(--hw-surface-2);
+    border: 1px solid var(--hw-border);
+  }
+
+  &::-moz-range-progress {
+    height: 0.5rem;
+    border-radius: var(--hw-radius-pill);
+    background: var(--hw-manual);
+  }
+
+  &::-webkit-slider-thumb {
+    width: var(--hw-slider-thumb);
+    height: var(--hw-slider-thumb);
+    margin-top: calc((0.5rem - var(--hw-slider-thumb)) / 2 - 1px);
+    border: 3px solid var(--hw-manual);
+    border-radius: 50%;
+    background: var(--hw-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--hw-slider-thumb);
+    height: var(--hw-slider-thumb);
+    border: 3px solid var(--hw-manual);
+    border-radius: 50%;
+    background: var(--hw-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  }
+}
+
+// Ticks line up with the thumb centre, which stays half a thumb inside each end of the track.
+.ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tick,
+.tick-label {
+  position: absolute;
+  left: calc(var(--hw-slider-thumb) / 2 + (100% - var(--hw-slider-thumb)) * var(--hw-tick-pos));
+}
+
+.tick {
+  top: calc(var(--hw-tap) / 2 + 0.375rem);
+  width: 2px;
+  height: 0.5rem;
+  margin-left: -1px;
+  background: var(--hw-border);
+}
+
+.tick-label {
+  top: calc(var(--hw-tap) / 2 + 0.9rem);
+  transform: translateX(-50%);
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+
+  &.end {
+    transform: translateX(-100%);
+  }
+
+  &.row2 {
+    top: calc(var(--hw-tap) / 2 + 2.2rem);
+  }
+}

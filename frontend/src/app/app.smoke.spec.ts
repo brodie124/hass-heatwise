@@ -424,17 +424,16 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     expect(h.root.querySelector('h1')?.textContent).toContain('Living room');
     expect(textOf(h.root)).not.toContain('Resume schedule');
 
-    // The duration picker chip is preset to the room policy; choose "For 1 h" in its sheet (NAV-08: a history entry).
+    // The duration picker chip is preset to the room policy; pick the 1 h stop on its slider (NAV-08: a history entry).
     (h.root.querySelector('hw-duration-picker hw-chip button') as HTMLElement).click();
     await h.until(() => document.querySelector('hw-duration-sheet') !== null, 'the duration sheet');
-    const radio = (label: string): HTMLElement | undefined =>
-      Array.from(document.querySelectorAll<HTMLElement>('hw-duration-sheet [role="radio"]')).find(
-        el => el.textContent?.trim() === label,
-      );
-    await h.until(() => radio('For …') !== undefined, 'the duration choices');
-    radio('For …')?.click();
-    await h.until(() => radio('1 h') !== undefined, 'the duration options');
-    radio('1 h')?.click();
+    const range = (): HTMLInputElement | null =>
+      document.querySelector<HTMLInputElement>('hw-duration-sheet input[type="range"]');
+    await h.until(() => range() !== null, 'the duration slider');
+    await h.settle();
+    // Stop 11 is 1 h on the 5 / 15 / 30 minute scale.
+    (range() as HTMLInputElement).value = '11';
+    (range() as HTMLInputElement).dispatchEvent(new Event('input', { bubbles: true }));
     await h.settle();
     buttonByText(document.querySelector('hw-duration-sheet') as HTMLElement, 'Apply')?.click();
     await h.until(() => document.querySelector('hw-duration-sheet') === null, 'the sheet to close');

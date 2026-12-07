@@ -76,7 +76,7 @@ class OverridePolicy(TypedDict):
     """Room / default override policy (04 rooms map, settings table)."""
 
     type: Literal["until_next_block", "fixed_duration", "until_resumed"]
-    duration_min: int | None  # 15-720; required for fixed_duration
+    duration_min: int | None  # 5-720; required for fixed_duration
 
 
 class Room(TypedDict):

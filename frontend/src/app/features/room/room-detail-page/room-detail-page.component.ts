@@ -197,6 +197,7 @@ export class RoomDetailPageComponent {
   );
   protected readonly choiceForSheet = computed<OverrideEnd>(() => this.choice() ?? { type: 'until_next_block' });
   protected readonly chipLabel = computed(() => this.buildChipLabel());
+  protected readonly timeZone = computed(() => this._store.timeZone());
 
   // Issue 2: while a boost is active the control shows the time left (from the server's override end, as the status
   // line does) and cannot be pressed again; it is available again once the boost ends, is resumed or is replaced.
