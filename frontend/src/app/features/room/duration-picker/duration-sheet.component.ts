@@ -9,7 +9,8 @@ import {
   SliderTick,
   SteppedSliderComponent,
 } from '../../../shared/ui';
-import { formatDuration, formatWhen } from '../room-format';
+import { formatDuration } from '../room-format';
+import { formatReadoutTime } from './duration-readout';
 import {
   DIVIDER_POSITION,
   MAX_STOP_INDEX,
@@ -61,24 +62,32 @@ export class DurationSheetComponent {
     { index: RESUME_STOP_INDEX, label: this.s.room.endTickResume, align: 'end' },
   ];
 
-  protected readonly readout = computed(() => {
+  // Up to two lines; the box is always two lines high, so the sheet keeps its height.
+  protected readonly readout = computed<{ main: string; sub: string | null }>(() => {
     const index = this.index();
+    const zone = this._data.timeZone ?? null;
     if (index >= RESUME_STOP_INDEX)
-      return this.s.room.endReadoutResume;
+      return { main: this.s.room.endReadoutResume, sub: null };
 
     if (index >= NEXT_STOP_INDEX) {
       const at = this._data.nextChangeAt ?? null;
-      return at === null
-        ? this.s.room.endReadoutNext
-        : this.s.room.endReadoutNextAt(formatWhen(at, this._openedAt, this._data.timeZone ?? null));
+      return {
+        main: this.s.room.endReadoutNext,
+        sub: at === null ? null : formatReadoutTime(at, this._openedAt, zone),
+      };
     }
 
     const minutes = TIMED_STOPS_MIN[index];
     const endsAt = new Date(this._openedAt + minutes * 60_000).toISOString();
-    return this.s.room.endReadoutFor(
-      formatDuration(minutes, this.s),
-      formatWhen(endsAt, this._openedAt, this._data.timeZone ?? null),
-    );
+    return {
+      main: formatDuration(minutes, this.s),
+      sub: this.s.room.endReadoutEnds(formatReadoutTime(endsAt, this._openedAt, zone)),
+    };
+  });
+  // The slider's value text: the same words on one line.
+  protected readonly readoutText = computed(() => {
+    const { main, sub } = this.readout();
+    return sub === null ? main : `${main}, ${sub}`;
   });
 
   protected apply(): void {

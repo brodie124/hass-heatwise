@@ -25,10 +25,17 @@ input[type='range'] {
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 3px solid var(--hw-focus);
-    outline-offset: 2px;
-    border-radius: var(--hw-radius-sm);
+  // No box around the whole control; the keyboard focus indicator is a ring on the thumb (see below).
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--hw-focus);
+  }
+
+  &:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 4px var(--hw-focus);
   }
 
   &::-webkit-slider-runnable-track {

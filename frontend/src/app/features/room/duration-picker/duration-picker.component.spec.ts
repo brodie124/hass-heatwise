@@ -51,7 +51,10 @@ const apply = () =>
   Array.from(document.querySelectorAll<HTMLButtonElement>('hw-duration-sheet hw-button button')).find(button =>
     button.textContent?.includes('Apply'),
   ) as HTMLButtonElement;
-const readout = () => document.querySelector('hw-duration-sheet .readout')?.textContent?.trim();
+const readout = () => ({
+  main: document.querySelector('hw-duration-sheet .readout .main')?.textContent?.trim(),
+  sub: document.querySelector('hw-duration-sheet .readout .sub')?.textContent?.trim() ?? null,
+});
 
 async function open(fixture: ComponentFixture<DurationPickerComponent>): Promise<void> {
   chip(fixture).click();
@@ -84,7 +87,7 @@ describe('FR-541 / IR-26 duration picker', () => {
     await open(fixture);
     expect(sheet()).not.toBeNull();
     expect(slider().value).toBe(String(Math.round(STOP_POSITIONS[NEXT_STOP_INDEX] * 1000)));
-    expect(slider().getAttribute('aria-valuetext')).toBe(readout());
+    expect(slider().getAttribute('aria-valuetext')).toBe('Until next schedule change');
   });
 
   it('reads out the next schedule change time', async () => {
@@ -93,20 +96,22 @@ describe('FR-541 / IR-26 duration picker', () => {
     fixture.componentRef.setInput('timeZone', 'UTC');
     fixture.detectChanges();
     await open(fixture);
-    expect(readout()).toMatch(/^Until next schedule change · /);
+    expect(readout().main).toBe('Until next schedule change');
+    expect(readout().sub).toMatch(/^\d{1,2}:\d{2} [AP]M$|^\w{3} \d{1,2}:\d{2} [AP]M$/);
+    expect(slider().getAttribute('aria-valuetext')).toBe(`Until next schedule change, ${readout().sub}`);
   });
 
   it('falls back to plain text when no next change is known', async () => {
     const { fixture } = setup();
     await open(fixture);
-    expect(readout()).toBe('Until next schedule change');
+    expect(readout()).toEqual({ main: 'Until next schedule change', sub: null });
   });
 
   it('the far-right stop sends until_resumed and no duration', async () => {
     const { fixture, chosen } = setup();
     await open(fixture);
     await dragToStop(RESUME_STOP_INDEX);
-    expect(readout()).toBe('Until I resume');
+    expect(readout()).toEqual({ main: 'Until I resume', sub: null });
     await applyAndClose();
     expect(chosen).toEqual([
       { type: 'until_resumed' },
@@ -128,7 +133,8 @@ describe('FR-541 / IR-26 duration picker', () => {
     const { fixture, chosen } = setup();
     await open(fixture);
     await dragToStop(nearestTimedIndex(150));
-    expect(readout()).toMatch(/^2 h 30 min · ends /);
+    expect(readout().main).toBe('2 h 30 min');
+    expect(readout().sub).toMatch(/^ends (\w{3} )?\d{1,2}:\d{2} [AP]M$/);
     await applyAndClose();
     expect(chosen).toEqual([
       { type: 'fixed_duration', duration_min: 150 },

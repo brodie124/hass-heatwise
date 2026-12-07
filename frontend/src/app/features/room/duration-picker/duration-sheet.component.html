@@ -8,7 +8,10 @@
     class="readout"
     aria-hidden="true"
   >
-    {{ readout() }}
+    <span class="main">{{ readout().main }}</span>
+    @if (readout().sub; as sub) {
+      <span class="sub">{{ sub }}</span>
+    }
   </p>
 
   <hw-stepped-slider
@@ -16,7 +19,7 @@
     [max]="maxIndex"
     [ticks]="ticks"
     [positions]="positions"
-    [valueText]="readout()"
+    [valueText]="readoutText()"
     [(value)]="index"
   />
 
