@@ -22,6 +22,7 @@ ENTITY_PLATFORMS = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
     Platform.SELECT,
+    Platform.SWITCH,
 ]
 
 # unique_id suffix -> platform domain of every MVP room entity (04 Entity catalogue).

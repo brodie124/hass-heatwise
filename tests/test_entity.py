@@ -86,7 +86,7 @@ async def test_hub_device_and_mode_select_unique_id(
             er.async_get(hass), env.entry.entry_id
         )
     }
-    assert domains == {"climate", "sensor", "binary_sensor", "select"}
+    assert domains == {"climate", "sensor", "binary_sensor", "select", "switch"}
 
 
 async def test_default_enabled_flags(hass, hass_storage, sim, freezer, monkeypatch):

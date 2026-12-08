@@ -1,6 +1,6 @@
 """The global mode select (hub device): options, selection, context.
 
-Requirements: FR-121 (options Home and Off; Away is P2), FR-217 (Off clears overrides),
+Requirements: FR-121 (options Home, Away and Off), FR-217 (Off clears overrides),
 FR-301 (global mode), NFR-012 (caller context), 04 Global entities.
 """
 
@@ -35,13 +35,13 @@ async def _choose(hass, env, select, option, context: Context | None = None):
     await env.advance(seconds=1)
 
 
-async def test_mode_select_has_home_and_off_only(
+async def test_mode_select_has_home_away_and_off(
     hass, hass_storage, sim, freezer, monkeypatch
 ):
-    """FR-121: options are Home and Off (no Away in the MVP); state mirrors the mode."""
+    """FR-121: options are Home, Away and Off (ADR-021); state mirrors the mode."""
     env = await async_setup_entities(monkeypatch, hass, hass_storage, sim, freezer)
     state = hass.states.get(await _select(hass, env))
-    assert state.attributes[ATTR_OPTIONS] == ["home", "off"]
+    assert state.attributes[ATTR_OPTIONS] == ["home", "away", "off"]
     assert state.state == "home"
 
 
@@ -84,9 +84,9 @@ async def test_select_follows_a_mode_change_from_the_app(
 async def test_select_rejects_unknown_option(
     hass, hass_storage, sim, freezer, monkeypatch
 ):
-    """Away is P2: HA refuses it before it reaches the service layer."""
+    """An option outside home/away/off is refused by HA before the service layer."""
     env = await async_setup_entities(monkeypatch, hass, hass_storage, sim, freezer)
     select = await _select(hass, env)
     with pytest.raises(ServiceValidationError):
-        await _choose(hass, env, select, "away")
+        await _choose(hass, env, select, "eco")
     assert env.data["global"]["mode"] == "home"

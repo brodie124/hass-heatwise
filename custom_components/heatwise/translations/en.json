@@ -45,6 +45,15 @@
       },
       "humidity": {
         "name": "Humidity"
+      },
+      "house_presence": {
+        "name": "House presence",
+        "state": {
+          "home": "Home",
+          "arriving": "Arriving",
+          "away": "Away",
+          "unknown": "Unknown"
+        }
       }
     },
     "binary_sensor": {
@@ -55,11 +64,17 @@
         "name": "Heating"
       }
     },
+    "switch": {
+      "away": {
+        "name": "Away"
+      }
+    },
     "select": {
       "mode": {
         "name": "Mode",
         "state": {
           "home": "Home",
+          "away": "Away",
           "off": "Off"
         }
       }

@@ -233,13 +233,14 @@ async def test_override_errors(hass, hass_storage, sim, freezer):
     )
 
 
-async def test_set_mode_away_is_phase_disabled_and_validates(
-    hass, hass_storage, sim, freezer
-):
-    """04 ``mode/set``: ``away`` is P2 -> ``phase_disabled``; unknown -> ``invalid_format``."""
+async def test_set_mode_away_is_manual_and_validates(hass, hass_storage, sim, freezer):
+    """FR-301/FR-312 (ADR-021): ``mode/set`` accepts ``away`` as a manual set; unknown
+    -> ``invalid_format``."""
     env = await _env(hass, hass_storage, sim, freezer)
-    with pytest.raises(PhaseDisabledError):
-        env.service.set_mode("away")
+    away = env.service.set_mode("away", env.ctx())["global_state"]
+    assert away["mode"] == "away" and away["mode_source"] == "manual"
+    assert env.data["global"]["mode"] == "away"
+    env.service.set_mode("home")
     with pytest.raises(InvalidFormatError):
         env.service.set_mode("eco")
     assert env.data["global"]["mode"] == "home"

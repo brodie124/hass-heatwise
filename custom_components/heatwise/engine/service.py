@@ -526,20 +526,21 @@ class HeatwiseService:
     def set_mode(self, mode: Any, context: Context | None = None) -> dict[str, Any]:
         """``heatwise/mode/set`` -> ``{global_state}`` (``mode_source = manual``).
 
-        ``home`` and ``off`` are MVP; ``away`` answers ``phase_disabled`` (P2). Off clears
-        every override (FR-217); the engine then recomputes every room's target and
+        ``away`` is accepted since the HA-person presence work (ADR-021). Every manual
+        set is a manual hold (FR-312, ``mode_source = manual``), so no arrival lift
+        applies afterwards. Off clears every override (FR-217) and Home -> Away clears
+        the short overrides (FR-304); the engine then recomputes every room's target and
         writes where it changed.
         """
         try:
             new = GlobalMode(mode)
         except ValueError as err:
             raise InvalidFormatError(f"unknown mode {mode!r}") from err
-        if new == GlobalMode.AWAY:
-            raise PhaseDisabledError("Away mode is not available in the MVP")
 
         def apply() -> None:
             glob = self._data["global"]
             old = GlobalMode(glob["mode"])
+            lift_before = self._c.arrival_lift()
             glob["mode_source"] = ModeSource.MANUAL.value
             glob["changed_by_user_id"] = self._uid(context)
             if old != new:
@@ -550,11 +551,41 @@ class HeatwiseService:
                 self._c.mode_changed(context)
             else:
                 self._c.runtime.async_schedule_save()
-                self._c.hub.global_changed()
+                if lift_before:  # a manual hold ends the arrival lift (FR-312)
+                    self._c.mode_changed(context)
+                else:
+                    self._c.hub.global_changed()
 
         # While rooms are still being reconciled the change waits for them (FR-233).
         self._control(None, apply, context)
         return {"global_state": dict(self._c.builder.global_state())}
+
+    def presence_candidates(self) -> dict[str, Any]:
+        """``heatwise/presence/candidates`` -> ``{persons, zones}`` (04, S-05d).
+
+        Every ``person.*`` (with its state string) and every ``zone.*`` except
+        ``zone.home`` (radius in metres) for the participants checklist and the
+        approach-zone select (ADR-021).
+        """
+        states = self._hass.states
+
+        def name(state: Any) -> str:
+            return str(state.attributes.get("friendly_name") or state.entity_id)
+
+        persons = [
+            {"entity_id": s.entity_id, "name": name(s), "state": s.state}
+            for s in sorted(states.async_all("person"), key=lambda s: s.entity_id)
+        ]
+        zones = [
+            {
+                "entity_id": s.entity_id,
+                "name": name(s),
+                "radius_m": float(s.attributes.get("radius") or 0),
+            }
+            for s in sorted(states.async_all("zone"), key=lambda s: s.entity_id)
+            if s.entity_id != "zone.home"
+        ]
+        return {"persons": persons, "zones": zones}
 
     # --- settings and notices ----------------------------------------------------------
 

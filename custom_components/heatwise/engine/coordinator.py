@@ -66,6 +66,8 @@ from ..const import (
     SIGNAL_ROOM_REMOVED,
     ConfigChangeKind,
     GlobalMode,
+    HousePresence,
+    ModeSource,
     NoticeCode,
     WriteReason,
     ZoneProfile,
@@ -85,6 +87,14 @@ from .events import StateBuilder, SubscriptionHub
 from .fallback import TadoFallbackRecognizer
 from .lease import LeaseManager
 from .overrides import OverrideChange, OverrideManager
+from .presence import (
+    ParticipantObservation,
+    ParticipantStatus,
+    PresenceEngine,
+    arrival_lift_active,
+    decide_mode,
+)
+from .presence.ha_source import HaPersonSource
 from .reconcile import HeatwiseReconciler
 from .schedule import ScheduleBook
 from .service import HeatwiseService
@@ -176,8 +186,16 @@ class HeatwiseCoordinator:
             # late-bound: the builder is created after the override manager
             range_provider=lambda room_id: self.builder.room_range(room_id),  # noqa: PLW0108
         )
+        self.presence = PresenceEngine(
+            data["settings"]["presence"]["approach_timeout_min"]
+        )
+        self.house_presence = HousePresence.UNKNOWN
         self.target_engine = EffectiveTargetEngine.from_runtime(
-            runtime, self.clock, self.schedules, self.overrides
+            runtime,
+            self.clock,
+            self.schedules,
+            self.overrides,
+            arrival_lift=self.arrival_lift,
         )
         self.writer = HeatwiseZoneWriter(
             hass,
@@ -229,6 +247,7 @@ class HeatwiseCoordinator:
             self.target_engine,
             self.writer,
         )
+        self.builder.presence_provider = self.presence_view
         self.hub = SubscriptionHub(hass, self.clock, self.builder)
         self.rooms = RoomManager(hass, entry, runtime, self.clock, self)
         self.service = HeatwiseService(hass, self)
@@ -240,6 +259,9 @@ class HeatwiseCoordinator:
         self._states_unsub: CALLBACK_TYPE | None = None
         self._transition_cancel: CALLBACK_TYPE | None = None
         self._expiry_cancel: CALLBACK_TYPE | None = None
+        self._presence_cancel: CALLBACK_TYPE | None = None
+        self._presence_source: HaPersonSource | None = None
+        self._presence_cfg_key: tuple[Any, ...] = ()
         self._retention_cancel: CALLBACK_TYPE | None = None
         self._boundaries: dict[str, datetime] = {}
         self._deferred: dict[str | None, list[Callable[[], None]]] = {}
@@ -283,6 +305,7 @@ class HeatwiseCoordinator:
             self.hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, self._on_core_config)
         )
         self._refresh_entity_listeners()
+        self._start_presence()
         self.evaluate_issues()
 
     @callback
@@ -318,6 +341,7 @@ class HeatwiseCoordinator:
             self._expiry_cancel,
             self._retention_cancel,
             self._states_unsub,
+            self._presence_cancel,
         ):
             if cancel is not None:
                 cancel()
@@ -325,6 +349,8 @@ class HeatwiseCoordinator:
         self._expiry_cancel = None
         self._retention_cancel = None
         self._states_unsub = None
+        self._presence_cancel = None
+        self._stop_presence_source()
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -558,6 +584,125 @@ class HeatwiseCoordinator:
                 self.writer.request_write(room_id, WriteReason.TRANSITION)
                 self._room_changed(room_id)
 
+    # --- presence (ADR-021; 09 Presence and away; FR-302..FR-313, FR-330..FR-333) -------
+
+    def arrival_lift(self) -> bool:
+        """Return True while the arrival lift applies (FR-313; used by the target engine)."""
+        glob = self.runtime.data["global"]
+        return arrival_lift_active(
+            GlobalMode(glob["mode"]),
+            ModeSource(glob["mode_source"]),
+            self.house_presence,
+            auto_mode=bool(self.runtime.data["settings"]["presence"]["auto_mode"]),
+        )
+
+    def presence_view(self) -> tuple[HousePresence, list[ParticipantStatus]]:
+        """Return the house presence and the participants (``GlobalState``), in order."""
+        order = self.runtime.data["settings"]["presence"]["participants"]
+        statuses = self.presence.statuses
+        return self.house_presence, [statuses[p] for p in order if p in statuses]
+
+    def _presence_key(self) -> tuple[Any, ...]:
+        cfg = self.runtime.data["settings"]["presence"]
+        return (
+            tuple(cfg["participants"]),
+            cfg["approach_zone"],
+            cfg["approach_timeout_min"],
+        )
+
+    def _stop_presence_source(self) -> None:
+        if self._presence_source is not None:
+            self._presence_source.stop()
+            self._presence_source.set_change_callback(None)
+            self._presence_source = None
+
+    def _start_presence(self) -> None:
+        """(Re)build the presence engine and source from the settings (a resync).
+
+        The first observation is a resync (FR-304: never ``approaching``); house presence
+        is recomputed from Home Assistant, never persisted (04).
+        """
+        self._stop_presence_source()
+        cfg = self.runtime.data["settings"]["presence"]
+        self._presence_cfg_key = self._presence_key()
+        self.presence = PresenceEngine(cfg["approach_timeout_min"])
+        source = HaPersonSource(
+            self.hass, self.clock, cfg["participants"], cfg["approach_zone"]
+        )
+        source.set_change_callback(self._on_presence_observation)
+        self._presence_source = source
+        source.start()
+        now = self.clock.now()
+        for obs in source.observations():
+            self.presence.update_participant(obs, now)
+        self._presence_evaluate()
+
+    @callback
+    def _on_presence_observation(self, obs: ParticipantObservation) -> None:
+        if self._stopped:
+            return
+        self.presence.update_participant(obs, self.clock.now())
+        self._presence_evaluate()
+
+    @callback
+    def _on_presence_deadline(self, _now: datetime) -> None:
+        self._presence_cancel = None
+        if self._stopped:
+            return
+        self.presence.expire_due(self.clock.now())
+        self._presence_evaluate()
+
+    def _plan_presence_timer(self) -> None:
+        if self._presence_cancel is not None:
+            self._presence_cancel()
+            self._presence_cancel = None
+        deadline = self.presence.next_deadline()
+        if deadline is not None and not self._stopped:
+            self._presence_cancel = async_track_point_in_utc_time(
+                self.hass, self._on_presence_deadline, deadline
+            )
+
+    def _presence_evaluate(self) -> None:
+        """Aggregate, decide the mode (FR-311/312), apply it and refresh clients.
+
+        Status and aggregation run whatever ``presence.auto_mode`` says; only the mode
+        change itself is gated (``decide_mode``). Off is never changed (FR-212).
+        """
+        self._plan_presence_timer()
+        data = self.runtime.data
+        glob = data["global"]
+        lift_before = self.arrival_lift()
+        house = self.presence.aggregate()
+        decision = decide_mode(
+            GlobalMode(glob["mode"]),
+            ModeSource(glob["mode_source"]),
+            self.presence.settled_house,
+            house,
+            auto_mode=bool(data["settings"]["presence"]["auto_mode"]),
+        )
+        self.presence.mark_settled(house)
+        self.house_presence = house
+        old_mode = GlobalMode(glob["mode"])
+        if decision.new_mode is not None:
+            glob["mode_source"] = ModeSource.PRESENCE.value
+            glob["changed_by_user_id"] = None
+            if decision.new_mode != old_mode:
+                glob["mode"] = decision.new_mode.value
+                glob["changed_at"] = self.clock.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+                self.overrides.clear_for_mode_change(old_mode, decision.new_mode)
+            self.runtime.async_schedule_save()
+        if self._stopped:
+            return
+        if decision.new_mode is not None and decision.new_mode != old_mode:
+            self.mode_changed(None, user_initiated=False)
+        else:
+            if self.arrival_lift() != lift_before:
+                for room_id in self._enabled_room_ids():
+                    self.writer.request_write(room_id, WriteReason.MODE_CHANGE)
+                    self._room_changed(room_id)
+            self.hub.global_changed()
+            async_dispatcher_send(self.hass, SIGNAL_GLOBAL_UPDATED)
+
     # --- RoomLifecycle (engine/types.py) ----------------------------------------------
 
     def _sync_engine_zones(self) -> None:
@@ -630,7 +775,9 @@ class HeatwiseCoordinator:
             )
         self._room_changed(room_id)
 
-    def mode_changed(self, context: Context | None) -> None:
+    def mode_changed(
+        self, context: Context | None, *, user_initiated: bool = True
+    ) -> None:
         """The global mode changed (FR-217): evaluate every room, tell clients."""
         if self._stopped:
             return
@@ -638,7 +785,7 @@ class HeatwiseCoordinator:
             self.writer.request_write(
                 room_id,
                 WriteReason.MODE_CHANGE,
-                user_initiated=True,
+                user_initiated=user_initiated,
                 context=context,
             )
             self._room_changed(room_id)
@@ -649,6 +796,12 @@ class HeatwiseCoordinator:
         """Settings changed at runtime (no reload, 04 Integration-wide settings)."""
         if self._stopped:
             return
+        if "presence" in groups:
+            key = self._presence_key()
+            if key != self._presence_cfg_key:
+                self._start_presence()  # participants/zone/timeout changed: resync
+            else:
+                self._presence_evaluate()  # e.g. auto_mode flipped
         if "lease" in groups:
             self.lease.reschedule_all()  # also re-checks ``lease_config_invalid``
         suggestions = self.runtime.suggestions

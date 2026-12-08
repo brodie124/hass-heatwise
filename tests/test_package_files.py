@@ -152,6 +152,7 @@ def test_versions_and_platforms():
         "sensor",
         "binary_sensor",
         "select",
+        "switch",
     ]
     assert (const.STORE_VERSION, const.STORE_MINOR_VERSION) == (1, 2)
     assert const.API_VERSION == 1

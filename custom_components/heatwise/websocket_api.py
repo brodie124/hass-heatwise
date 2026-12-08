@@ -401,6 +401,10 @@ def _candidates(call: Call) -> Any:
     return call.service.entity_candidates(call.msg.get("area_id"))
 
 
+def _presence_candidates(call: Call) -> Any:
+    return call.service.presence_candidates()
+
+
 def _schedules_get(call: Call) -> Any:
     return call.service.get_schedule(
         call.msg["room_id"], call.msg.get("kind", ScheduleKind.ROOM.value)
@@ -575,6 +579,13 @@ def async_register_commands(hass: HomeAssistant) -> None:
         {probatio.Optional("area_id"): str},
         TIER_ADMIN,
         _candidates,
+    )
+    reg(
+        hass,
+        "heatwise/presence/candidates",
+        {},
+        TIER_ADMIN,
+        _presence_candidates,
     )
 
     # Schedules

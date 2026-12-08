@@ -510,7 +510,7 @@ async def test_control_errors(env, user_ws, admin_ws):
 
 
 async def test_mode_set(env, user_ws, admin_ws):
-    """FR-301/FR-217: home/off; ``away`` is P2 (``phase_disabled``); bad mode invalid_format."""
+    """FR-301/FR-217: home/off/away (manual, FR-312); bad mode invalid_format."""
     rid = env.room_id()
     await ok(user_ws, "heatwise/rooms/override/set", room_id=rid, target=22)
     result = await ok(user_ws, "heatwise/mode/set", mode="off")
@@ -521,9 +521,9 @@ async def test_mode_set(env, user_ws, admin_ws):
     assert (await ok(admin_ws, "heatwise/mode/set", mode="home"))["global_state"][
         "mode"
     ] == "home"
-    assert (await err(user_ws, "heatwise/mode/set", mode="away"))["code"] == (
-        "phase_disabled"
-    )
+    away = (await ok(user_ws, "heatwise/mode/set", mode="away"))["global_state"]
+    assert away["mode"] == "away" and away["mode_source"] == "manual"
+    assert away["reason_text_key"] == "set_manually"
     assert (await err(user_ws, "heatwise/mode/set", mode="eco"))["code"] == (
         ERR_INVALID_FORMAT
     )
@@ -945,3 +945,22 @@ async def test_rooms_override_policy_null_over_the_websocket(sim, admin_ws):
     assert cleared["room"]["override_policy"] is None
     stored = await ok(admin_ws, "heatwise/rooms/get", room_id=rid)
     assert stored["room"]["override_policy"] is None
+
+
+async def test_presence_candidates_admin_only(hass, env, admin_ws, user_ws):
+    """FR-330/04 ``presence/candidates``: persons and zones (no ``zone.home``), admin only."""
+    hass.states.async_set("person.alice", "home", {"friendly_name": "Alice"})
+    hass.states.async_set("person.bob", "not_home")
+    hass.states.async_set("zone.home", "1", {"radius": 100.0})
+    hass.states.async_set("zone.work", "0", {"radius": 250.0, "friendly_name": "Work"})
+    result = await ok(admin_ws, "heatwise/presence/candidates")
+    assert result["persons"] == [
+        {"entity_id": "person.alice", "name": "Alice", "state": "home"},
+        {"entity_id": "person.bob", "name": "person.bob", "state": "not_home"},
+    ]
+    assert result["zones"] == [
+        {"entity_id": "zone.work", "name": "Work", "radius_m": 250.0}
+    ]
+    assert (await err(user_ws, "heatwise/presence/candidates"))["code"] == (
+        "unauthorized"
+    )

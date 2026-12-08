@@ -42,8 +42,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN, OFF, SIGNAL_GLOBAL_UPDATED
-from .entity import HeatwiseRoomEntity, async_setup_room_platform
+from .const import DOMAIN, OFF, SIGNAL_GLOBAL_UPDATED, HousePresence
+from .entity import (
+    HeatwiseHubEntity,
+    HeatwiseRoomEntity,
+    async_setup_room_platform,
+)
 from .models import Room, RoomState
 from .runtime import HeatwiseConfigEntry
 
@@ -142,6 +146,28 @@ class HeatwiseRoomSensor(HeatwiseRoomEntity, SensorEntity):
             self._attr_native_value = state["humidity"]
 
 
+class HeatwiseHousePresenceSensor(HeatwiseHubEntity, SensorEntity):
+    """House presence (FR-310): ``home``, ``arriving``, ``away`` or ``unknown``.
+
+    ``unique_id`` ``<instance_id>_house_presence`` on the hub device; disabled by default
+    (04 Entity catalogue). Not persisted: it follows the presence engine.
+    """
+
+    _attr_translation_key = "house_presence"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = [p.value for p in HousePresence]
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: Any, instance_id: str) -> None:
+        """Create the sensor with ``unique_id`` ``<instance_id>_house_presence``."""
+        super().__init__(coordinator, instance_id, "house_presence")
+
+    @property
+    def native_value(self) -> str:
+        """Return the current house presence."""
+        return self.coordinator.house_presence.value
+
+
 def statistics_enabled(entry: HeatwiseConfigEntry) -> bool:
     """Return ``settings.general.statistics_sensors`` (FR-701)."""
     return bool(entry.runtime_data.data["settings"]["general"]["statistics_sensors"])
@@ -165,6 +191,11 @@ async def async_setup_entry(
 
     tracker = async_setup_room_platform(
         entry, Platform.SENSOR.value, async_add_entities, build
+    )
+    coordinator = runtime.coordinator
+    assert coordinator is not None
+    async_add_entities(
+        [HeatwiseHousePresenceSensor(coordinator, runtime.data["meta"]["instance_id"])]
     )
 
     @callback

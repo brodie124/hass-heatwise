@@ -58,6 +58,7 @@ from ..const import (
     PLAUSIBLE_TEMP_MIN_C,
     SUBSCRIPTION_ROOM_THROTTLE_S,
     ConfigChangeKind,
+    GlobalMode,
     HousePresence,
     ModeSource,
     NoticeCode,
@@ -79,6 +80,7 @@ from ..models import (
 from ..repairs import async_active_notices
 from ..store import to_utc_iso
 from .overrides import override_info
+from .presence import ParticipantStatus, reason_text_key
 from .types import Clock, OverrideApi, ScheduleLookup, TargetEngine, ZoneWriter
 from .units import UNIT_F, Units
 from .values import DEFAULT_MAX_TEMP, DEFAULT_MIN_TEMP, read_zone, read_zone_of
@@ -143,6 +145,10 @@ class StateBuilder:
         self._overrides = overrides
         self._target_engine = target_engine
         self._writer = writer
+        #: Set by the coordinator: ``() -> (house presence, participant statuses)``.
+        self.presence_provider: (
+            Callable[[], tuple[HousePresence, list[ParticipantStatus]]] | None
+        ) = None
 
     @property
     def units(self) -> Units:
@@ -358,20 +364,38 @@ class StateBuilder:
     # --- GlobalState -------------------------------------------------------------------
 
     def global_state(self) -> GlobalState:
-        """Return the ``GlobalState`` (no phones in the MVP: presence is P2)."""
+        """Return the ``GlobalState`` (FR-310..FR-313; ``phones`` = HA person participants).
+
+        House presence and participants come from the coordinator's presence engine via
+        ``presence_provider`` (runtime only, not persisted); ``reason_text_key`` follows
+        :func:`~.presence.reason_text_key`.
+        """
         glob = self._runtime.data["global"]
-        manual = glob["mode_source"] == ModeSource.MANUAL.value
-        if manual:
-            text_key = "set_manually"
-        else:
-            text_key = "everyone_away" if glob["mode"] == "away" else "someone_home"
+        house, statuses = (
+            self.presence_provider()
+            if self.presence_provider is not None
+            else (HousePresence.UNKNOWN, [])
+        )
+        mode, source = GlobalMode(glob["mode"]), ModeSource(glob["mode_source"])
+        text_key = reason_text_key(mode, source, house)
+        if text_key is None and source is ModeSource.MANUAL:
+            text_key = "set_manually"  # a manual Off keeps its caption (FR-312)
         return {
             "mode": glob["mode"],
             "mode_source": glob["mode_source"],
             "changed_at": glob["changed_at"],
-            "house_presence": HousePresence.UNKNOWN.value,  # type: ignore[typeddict-item]
-            "reason_text_key": text_key,
-            "phones": [],
+            "house_presence": house.value,  # type: ignore[typeddict-item]
+            "reason_text_key": text_key,  # type: ignore[typeddict-item]
+            "phones": [
+                {
+                    "device_id": s.participant_id,
+                    "name": s.name,
+                    "state": s.state.value,
+                    "state_since": to_utc_iso(s.state_since),
+                    "stale": False,
+                }
+                for s in statuses
+            ],  # type: ignore[typeddict-item]
         }
 
     # --- Snapshot ----------------------------------------------------------------------

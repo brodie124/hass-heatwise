@@ -47,6 +47,7 @@ def test_platforms_are_mvp_entity_platforms():
         "sensor",
         "binary_sensor",
         "select",
+        "switch",
     ]
 
 

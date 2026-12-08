@@ -2,11 +2,10 @@
 
 Spec: ``docs/04-ha-integration.md`` § Global entities, ADR-019.
 
-``unique_id`` is ``<instance_id>_mode``. Options are ``home`` and ``off`` (``away`` is P2).
+``unique_id`` is ``<instance_id>_mode``. Options are ``home``, ``away`` and ``off``.
 Selecting an option equals the app's ``heatwise/mode/set`` command with ``mode_source =
 manual`` and the caller's ``Context`` (NFR-012); Off clears every override (FR-217). The
-current option is ``None`` while the Store holds a mode that is not selectable (``away``,
-written only from P2).
+current option is ``None`` while the Store holds a mode that is not selectable (never, since ``away`` became selectable with the HA-person presence work).
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ from .runtime import HeatwiseConfigEntry
 
 PARALLEL_UPDATES = 0
 
-MODE_OPTIONS = [GlobalMode.HOME.value, GlobalMode.OFF.value]
+MODE_OPTIONS = [GlobalMode.HOME.value, GlobalMode.AWAY.value, GlobalMode.OFF.value]
 
 
 async def async_setup_entry(
@@ -44,7 +43,7 @@ async def async_setup_entry(
 
 
 class HeatwiseModeSelect(HeatwiseHubEntity, SelectEntity):
-    """Global mode: ``home`` or ``off``."""
+    """Global mode: ``home``, ``away`` or ``off``."""
 
     _attr_translation_key = "mode"
     _attr_options = MODE_OPTIONS
