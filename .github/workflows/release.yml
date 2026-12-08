@@ -1,6 +1,10 @@
 # Release workflow (docs/11 § Integration release steps, OQ-024 zip_release).
-# DEFINED ONLY: it runs when a version tag is pushed. Tags are exactly X.Y.Z (the manifest.json
-# version); X.Y.Z-<suffix> tags are published as GitHub pre-releases (11 step 7).
+# Two entry points:
+# - Pushing a version tag builds, tests and PUBLISHES the GitHub release for that tag.
+# - prepare-release.yml calls it (workflow_call) with a tag and the release commit; it then
+#   only creates a DRAFT release. The tag itself is created by GitHub when the draft is
+#   published. Tags are exactly X.Y.Z (the manifest.json version); X.Y.Z-<suffix> tags are
+#   GitHub pre-releases (11 step 7).
 name: Release
 
 on:
@@ -8,20 +12,72 @@ on:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+"
       - "[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, equal to the manifest.json version
+        required: true
+        type: string
+      ref:
+        description: Commit or branch holding the release commit
+        required: true
+        type: string
+      publish:
+        description: Publish the release instead of leaving it as a draft
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  # Publishing a draft made by prepare-release.yml creates the tag, which fires the tag-push
+  # trigger above. That release already exists (and is immutable once published): skip it.
+  guard:
+    name: Check for an existing release
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
     name: Build, test and publish heatwise.zip
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the GitHub release and attach the ZIP
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0 # the api_version check compares with the previous tag
+
+      # A workflow_call release has no tag yet: create it locally (never pushed) so the
+      # previous-tag lookups below work the same way for both entry points.
+      - name: Tag the release commit locally
+        run: |
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            test "$(git rev-parse "${TAG}^{commit}")" = "$(git rev-parse HEAD)"
+          else
+            git tag "${TAG}" HEAD
+          fi
+          echo "RELEASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -37,7 +93,7 @@ jobs:
 
       # 11 step 2: tag = manifest.json = UI build version = CHANGELOG entry.
       - name: Check versions against the tag
-        run: node scripts/check-versions.mjs --tag "${GITHUB_REF_NAME}"
+        run: node scripts/check-versions.mjs --tag "${TAG}"
 
       # 11 step 3: production UI build, embedded into the bundle and the service-worker cache name.
       - name: Install frontend
@@ -71,15 +127,15 @@ jobs:
       # the previous release tag.
       - name: Check the api_version changelog rule
         run: |
-          previous="$(git describe --tags --abbrev=0 --match '[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          previous="$(git describe --tags --abbrev=0 --match '[0-9]*' "${TAG}^" 2>/dev/null || true)"
           if [ -z "$previous" ]; then
             echo "No previous release tag: first release, nothing to compare."
             exit 0
           fi
-          if git diff "$previous" "${GITHUB_REF_NAME}" -- custom_components/heatwise/const.py \
+          if git diff "$previous" "${TAG}" -- custom_components/heatwise/const.py \
             | grep -qiE '^[+-][[:space:]]*(MIN_CLIENT_API_VERSION|API_VERSION)[[:space:]]*(:[^=]*)?='; then
             echo "api_version or min_client_api_version changed since ${previous}."
-            if ! awk -v v="${GITHUB_REF_NAME}" '
+            if ! awk -v v="${TAG}" '
                 index($0, "## [" v "]") == 1 { inentry = 1; next }
                 inentry && /^## \[/ { exit }
                 inentry && /^### Compatibility/ { incompat = 1; next }
@@ -87,7 +143,7 @@ jobs:
                 inentry && incompat && /api_version/ { found = 1 }
                 END { exit found ? 0 : 1 }
               ' CHANGELOG.md; then
-              echo "::error::CHANGELOG.md entry ${GITHUB_REF_NAME} needs a 'Compatibility' section that mentions api_version."
+              echo "::error::CHANGELOG.md entry ${TAG} needs a 'Compatibility' section that mentions api_version."
               exit 1
             fi
           fi
@@ -104,7 +160,7 @@ jobs:
 
       - name: Extract the changelog entry for the release notes
         run: |
-          awk -v v="${GITHUB_REF_NAME}" '
+          awk -v v="${TAG}" '
             index($0, "## [" v "]") == 1 { inentry = 1; next }
             inentry && /^## \[/ { exit }
             inentry { print }
@@ -116,12 +172,16 @@ jobs:
       - name: Create the draft GitHub release with heatwise.zip
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ env.RELEASE_SHA }}
+          name: ${{ env.TAG }}
           files: heatwise.zip
           body_path: release-notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(env.TAG, '-') }}
           draft: true
 
       - name: Publish the GitHub release
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft=false
+        run: gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" --draft=false

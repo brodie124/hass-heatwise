@@ -1,0 +1,114 @@
+# Prepare a release from the Actions tab (docs/11 § Integration release steps).
+# 1. Bumps every version source and turns CHANGELOG.md "## [Unreleased]" into the release entry
+#    (scripts/bump-version.mjs), commits "Release X.Y.Z" on a new branch release/X.Y.Z and pushes it.
+# 2. Runs release.yml against that commit: version checks, UI build, all tests, heatwise.zip, and a
+#    DRAFT GitHub release (pre-release for X.Y.Z-<suffix>) with the changelog entry as its notes.
+# 3. Optionally fast-forwards main to the release commit.
+# Nothing is published: review the draft, then press "Publish release". Publishing creates the tag
+# X.Y.Z on the release commit. Before running, add the release notes under "## [Unreleased]".
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, e.g. 1.0.0 or 1.0.0-beta.8 (no "v" prefix)
+        required: true
+        type: string
+      update_main:
+        description: Fast-forward main to the release commit once the draft is created
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Release commit on release/${{ inputs.version }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the release branch
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the version is new
+        run: |
+          if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::\"$VERSION\" is not X.Y.Z or X.Y.Z-<suffix> (integration tags have no \"v\" prefix)."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${VERSION}" >/dev/null; then
+            echo "::error::Tag ${VERSION} already exists."
+            exit 1
+          fi
+          if git ls-remote --exit-code --heads origin "refs/heads/release/${VERSION}" >/dev/null; then
+            echo "::error::Branch release/${VERSION} already exists; delete it to prepare this release again."
+            exit 1
+          fi
+          if gh release view "${VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::error::A GitHub release (or draft) named ${VERSION} already exists."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Bump the version and promote the changelog
+        run: |
+          node scripts/bump-version.mjs "$VERSION"
+          node scripts/check-versions.mjs --tag "$VERSION"
+
+      - name: Commit and push release/${{ inputs.version }}
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "release/${VERSION}"
+          git commit -a -m "Release ${VERSION}" -m "See CHANGELOG.md."
+          git push origin "release/${VERSION}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build, test and draft the release
+    needs: prepare
+    permissions:
+      contents: write # create the draft release and attach heatwise.zip
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ inputs.version }}
+      ref: ${{ needs.prepare.outputs.sha }}
+      publish: false
+
+  update-main:
+    name: Fast-forward main
+    needs: [prepare, build]
+    if: inputs.update_main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      # A plain push: it fails rather than overwrite main if main moved since the run started.
+      - name: Push the release commit to main
+        run: |
+          git fetch origin "release/${{ inputs.version }}"
+          git merge --ff-only "${{ needs.prepare.outputs.sha }}"
+          git push origin HEAD:main
