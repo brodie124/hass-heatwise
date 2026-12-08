@@ -95,6 +95,7 @@ export class PresenceSettingsPageComponent implements HasUnsavedChanges {
   private readonly _loadState = signal<LoadState>('loading');
   private readonly _saved = signal<PresenceSettings | null>(null);
   private readonly _candidates = signal<PresenceCandidates | null>(null);
+  private readonly _candidatesFailed = signal(false);
   private readonly _participants = signal<string[]>([]);
   private readonly _saving = signal(false);
   private readonly _rejection = signal<Rejection | null>(null);
@@ -128,6 +129,7 @@ export class PresenceSettingsPageComponent implements HasUnsavedChanges {
   protected readonly loadState = this._loadState.asReadonly();
   protected readonly saving = this._saving.asReadonly();
   protected readonly participants = this._participants.asReadonly();
+  protected readonly candidatesFailed = this._candidatesFailed.asReadonly();
   protected readonly isAdmin = computed(() => this._store.isAdmin());
   protected readonly live = computed(() => this._ui.controlsLive());
   protected readonly locked = computed(() => this._saving() || !this.isAdmin());
@@ -144,14 +146,24 @@ export class PresenceSettingsPageComponent implements HasUnsavedChanges {
       ...missing,
     ];
   });
-  protected readonly zoneOptions = computed<SelectOption[]>(() => [
-    { value: null, label: this.s.presenceZoneNone },
-    ...(this._candidates()?.zones ?? []).map(zone => ({
-      value: zone.entity_id,
-      label: zone.name,
-      hint: this.s.presenceZoneRadius(zone.radius_m),
-    })),
-  ]);
+  // zone.home is never offered as the approach zone, whatever the server returns (FR-332). When HA's list could
+  // not be loaded, the saved zone stays selectable so it is not silently dropped.
+  protected readonly zoneOptions = computed<SelectOption[]>(() => {
+    const zones = (this._candidates()?.zones ?? []).filter(zone => zone.entity_id !== 'zone.home');
+    const options: SelectOption[] = [
+      { value: null, label: this.s.presenceZoneNone },
+      ...zones.map(zone => ({
+        value: zone.entity_id,
+        label: zone.name,
+        hint: this.s.presenceZoneRadius(zone.radius_m),
+      })),
+    ];
+    const saved = this._saved()?.approach_zone ?? null;
+    if (saved !== null && saved !== 'zone.home' && !zones.some(zone => zone.entity_id === saved))
+      options.push({ value: saved, label: saved });
+
+    return options;
+  });
   protected readonly houseText = computed(() => {
     switch (this._store.global()?.house_presence) {
       case 'home':
@@ -263,6 +275,11 @@ export class PresenceSettingsPageComponent implements HasUnsavedChanges {
     return this.s.presenceState(state);
   }
 
+  protected reloadCandidates(): void {
+    this._requested = false;
+    void this.loadAsync();
+  }
+
   protected retry(): void {
     this._loadState.set('loading');
     void this.loadAsync();
@@ -323,9 +340,12 @@ export class PresenceSettingsPageComponent implements HasUnsavedChanges {
       this._api.getSettingsAsync(),
       this._api.getPresenceCandidatesAsync(),
     ]);
-    if (settings.ok && candidates.ok) {
+    // Only the settings are essential: without HA's person/zone list the page still shows the saved choices.
+    if (settings.ok) {
       this._cache.setSettings(settings.value.settings);
-      this._candidates.set(candidates.value);
+      this._candidatesFailed.set(!candidates.ok);
+      if (candidates.ok)
+        this._candidates.set(candidates.value);
       // Never clobber a draft: with unsaved edits (or a save in flight) the fresh copy is only cached.
       if (!quiet || (!this.isDirty() && !this._saving()))
         this.applyPresence(settings.value.settings.presence);

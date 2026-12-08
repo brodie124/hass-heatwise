@@ -112,7 +112,7 @@ export class HeatwiseApiService {
     );
   }
 
-  // Admin read for the Presence screen (S-05d): HA persons and zones (zone.home excluded). A malformed answer is
+  // Admin read for the Presence screen (S-05d): HA persons and zones (the UI filters zone.home out of the zones). A malformed answer is
   // refused so the screen never renders half-typed data.
   public async getPresenceCandidatesAsync(): Promise<ApiResult<PresenceCandidates>> {
     const result = await this.send<unknown>('heatwise/presence/candidates', {}, 'read');

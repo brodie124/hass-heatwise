@@ -86,7 +86,7 @@ export interface PresenceCandidateZone {
   radius_m: number;
 }
 
-// `heatwise/presence/candidates` (admin): zone.home is excluded by the server.
+// `heatwise/presence/candidates` (admin): the UI filters zone.home out of `zones`.
 export interface PresenceCandidates {
   persons: PresenceCandidatePerson[];
   zones: PresenceCandidateZone[];

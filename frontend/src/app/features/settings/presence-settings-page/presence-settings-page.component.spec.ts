@@ -113,8 +113,18 @@ describe('S-05d Presence settings (FR-330 to FR-333, IR-01, IR-08)', () => {
     ]);
   });
 
-  it('FR-332: offers None plus the zones (zone.home excluded by the server) with their radius', async () => {
-    await create();
+  it('FR-332: offers None plus the zones with their radius, and never zone.home even if the server returns it', async () => {
+    await create({
+      api: makeApi(
+        makeSettings(),
+        makePresenceCandidates({
+          zones: [
+            { entity_id: 'zone.home', name: 'Home', radius_m: 100 },
+            { entity_id: 'zone.school', name: 'School', radius_m: 250 },
+          ],
+        }),
+      ),
+    });
 
     expect(selectedText(root, 'Approach zone')).toBe('None');
     const trigger = root.querySelector<HTMLButtonElement>('button[role="combobox"]');
@@ -242,9 +252,33 @@ describe('S-05d Presence settings (FR-330 to FR-333, IR-01, IR-08)', () => {
     expect(checkboxes().every(box => box.disabled)).toBe(true);
   });
 
-  it('shows a retry state when the candidates cannot be loaded', async () => {
-    const own = makeApi();
+  it('a candidates failure does not block the page: saved choices show with a notice and Retry', async () => {
+    const own = makeApi(makeSettings({ presence: { participants: [
+      'person.anna',
+    ], approach_zone: 'zone.school' } }));
     own.getPresenceCandidatesAsync.mockResolvedValueOnce(failure('home_assistant_error'));
+    await create({ api: own });
+
+    const text = normalise(root);
+    expect(text).toContain("Couldn't load the list of people and zones from Home Assistant.");
+    expect(text).not.toContain('Could not load the presence settings.');
+    expect(Array.from(root.querySelectorAll('.people li')).map(row => normalise(row))).toEqual([
+      'person.anna Unknown',
+    ]);
+    expect(checkboxes().map(box => box.checked)).toEqual([
+      true,
+    ]);
+    expect(selectedText(root, 'Approach zone')).toBe('zone.school');
+
+    buttonByText(root, 'Retry')?.click();
+    await settle(fixture);
+    expect(normalise(root)).not.toContain("Couldn't load the list");
+    expect(checkboxes()).toHaveLength(2);
+  });
+
+  it('shows the failed state only when the settings themselves cannot be loaded', async () => {
+    const own = makeApi();
+    own.getSettingsAsync.mockResolvedValueOnce(failure('home_assistant_error'));
     await create({ api: own });
 
     expect(normalise(root)).toContain('Could not load the presence settings.');

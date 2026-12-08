@@ -45,6 +45,16 @@
       (ngSubmit)="saveAsync()"
     >
       <p class="intro">{{ s.presenceIntro }}</p>
+      @if (candidatesFailed()) {
+        <hw-banner
+          severity="warning"
+          live="polite"
+          [actionLabel]="common.retry"
+          (action)="reloadCandidates()"
+        >
+          {{ s.presenceCandidatesFailed }}
+        </hw-banner>
+      }
       @if (generalViolations().length > 0) {
         <hw-banner
           severity="error"

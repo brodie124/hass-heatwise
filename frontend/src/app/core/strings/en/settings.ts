@@ -162,6 +162,7 @@ export const SETTINGS_STRINGS = {
 
   // --- S-05d Presence (ADR-021) ---
   presenceIntro: 'Heatwise can switch the house to Away when everyone is out, using the people you choose below.',
+  presenceCandidatesFailed: "Couldn't load the list of people and zones from Home Assistant. Showing what is saved.",
   presenceLoadFailed: 'Could not load the presence settings.',
   presenceSave: 'Save',
   presenceSaved: 'Presence settings saved.',
