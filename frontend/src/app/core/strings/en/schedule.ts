@@ -68,6 +68,8 @@ export const SCHEDULE_STRINGS = {
   fixedEnd: 'Midnight (fixed)',
   split: 'Split',
   splitDisclosure: 'Split this block…',
+  splitTitle: 'Split this block',
+  splitBack: 'Back',
   splitAt: 'Split at',
   splitHint: 'Adds a boundary; both parts keep this temperature.',
   splitHintFull: 'A day can have at most 24 blocks.',

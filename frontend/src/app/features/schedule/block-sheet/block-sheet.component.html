@@ -3,121 +3,133 @@
   [headingId]="titleId"
 />
 
-<div class="section">
-  <hw-segmented-control
-    [label]="s.targetMode"
-    [options]="modeOptions"
-    [value]="mode()"
-    (valueChange)="setMode($event)"
-  />
-  @if (!isOff()) {
-    <hw-stepper
+@if (screen() === 'main') {
+  <div class="section">
+    <hw-segmented-control
       [label]="s.targetMode"
-      [valueText]="targetText()"
-      [decreaseLabel]="s.decrease"
-      [increaseLabel]="s.increase"
-      [canDecrease]="canLower()"
-      [canIncrease]="canRaise()"
-      (decrease)="step(-1)"
-      (increase)="step(1)"
+      [options]="modeOptions"
+      [value]="mode()"
+      (valueChange)="setMode($event)"
     />
-  } @else {
-    <p
-      class="target"
-      aria-live="polite"
-    >
-      {{ targetText() }}
-    </p>
-  }
-</div>
-
-<div class="section times">
-  <hw-select
-    [label]="s.startTime"
-    [options]="startOptions()"
-    [value]="view()?.start ?? null"
-    [disabled]="startFixed()"
-    [hint]="startFixed() ? s.firstBlockFixed : null"
-    (valueChange)="setStart($event)"
-  />
-  <hw-select
-    [label]="s.endTime"
-    [options]="endOptions()"
-    [value]="view()?.end ?? null"
-    [disabled]="endFixed()"
-    (valueChange)="setEnd($event)"
-  />
-</div>
-
-<div class="section">
-  @if (canSplit()) {
-    <details
-      class="disclosure"
-      [open]="splitOpen()"
-      (toggle)="onSplitToggle($event)"
-    >
-      <summary
-        aria-controls="hw-block-split-panel"
-        [attr.aria-expanded]="splitOpen()"
+    @if (!isOff()) {
+      <hw-stepper
+        [label]="s.targetMode"
+        [valueText]="targetText()"
+        [decreaseLabel]="s.decrease"
+        [increaseLabel]="s.increase"
+        [canDecrease]="canLower()"
+        [canIncrease]="canRaise()"
+        (decrease)="step(-1)"
+        (increase)="step(1)"
+      />
+    } @else {
+      <p
+        class="target"
+        aria-live="polite"
       >
-        <hw-icon [name]="splitOpen() ? 'chevron-down' : 'chevron-right'" />
-        <span>{{ s.splitDisclosure }}</span>
-      </summary>
-      <div id="hw-block-split-panel">
-        <hw-field-action-row>
-          <hw-select
-            [label]="s.splitAt"
-            [options]="splitOptions()"
-            [value]="splitAt()"
-            [hint]="s.splitHint"
-            (valueChange)="chooseSplit($event)"
-          />
-          <hw-button
-            hwFieldAction
-            variant="secondary"
-            (click)="split()"
-          >
-            {{ s.split }}
-          </hw-button>
-        </hw-field-action-row>
-      </div>
-    </details>
-  } @else {
-    <p class="hint">{{ s.splitHintFull }}</p>
-  }
-  <p class="hint">{{ s.deleteHint }}</p>
-</div>
+        {{ targetText() }}
+      </p>
+    }
+  </div>
 
-<hw-sheet-action-bar>
-  <hw-button
-    hwActionStart
-    variant="danger"
-    icon="trash"
-    [disabled]="!canDelete()"
-    (click)="delete()"
-  >
-    {{ s.deleteBlock }}
-  </hw-button>
-  @if (canMergePrevious()) {
+  <div class="section times">
+    <hw-select
+      [label]="s.startTime"
+      [options]="startOptions()"
+      [value]="view()?.start ?? null"
+      [disabled]="startFixed()"
+      [hint]="startFixed() ? s.firstBlockFixed : null"
+      (valueChange)="setStart($event)"
+    />
+    <hw-select
+      [label]="s.endTime"
+      [options]="endOptions()"
+      [value]="view()?.end ?? null"
+      [disabled]="endFixed()"
+      (valueChange)="setEnd($event)"
+    />
+  </div>
+
+  <div class="section">
+    @if (canSplit()) {
+      <hw-button
+        class="open-split"
+        variant="secondary"
+        (click)="openSplit()"
+      >
+        {{ s.splitDisclosure }}
+      </hw-button>
+    } @else {
+      <p class="hint">{{ s.splitHintFull }}</p>
+    }
+    <p class="hint">{{ s.deleteHint }}</p>
+  </div>
+
+  <hw-sheet-action-bar>
     <hw-button
-      variant="secondary"
-      (click)="merge(-1)"
+      hwActionStart
+      variant="danger"
+      icon="trash"
+      [disabled]="!canDelete()"
+      (click)="delete()"
     >
-      {{ s.mergePrevious }}
+      {{ s.deleteBlock }}
     </hw-button>
-  }
-  @if (canMergeNext()) {
+    @if (canMergePrevious()) {
+      <hw-button
+        variant="secondary"
+        (click)="merge(-1)"
+      >
+        {{ s.mergePrevious }}
+      </hw-button>
+    }
+    @if (canMergeNext()) {
+      <hw-button
+        variant="secondary"
+        (click)="merge(1)"
+      >
+        {{ s.mergeNext }}
+      </hw-button>
+    }
     <hw-button
-      variant="secondary"
-      (click)="merge(1)"
+      variant="primary"
+      (click)="done()"
     >
-      {{ s.mergeNext }}
+      {{ s.done }}
     </hw-button>
-  }
-  <hw-button
-    variant="primary"
-    (click)="done()"
-  >
-    {{ s.done }}
-  </hw-button>
-</hw-sheet-action-bar>
+  </hw-sheet-action-bar>
+} @else {
+  <div class="section split-screen">
+    <div class="split-head">
+      <hw-button
+        variant="secondary"
+        icon="back"
+        (click)="closeSplit()"
+      >
+        {{ s.splitBack }}
+      </hw-button>
+      <h3
+        class="split-title"
+        tabindex="-1"
+      >
+        {{ s.splitTitle }}
+      </h3>
+    </div>
+    <hw-field-action-row>
+      <hw-select
+        [label]="s.splitAt"
+        [options]="splitOptions()"
+        [value]="splitAt()"
+        [hint]="s.splitHint"
+        (valueChange)="chooseSplit($event)"
+      />
+      <hw-button
+        hwFieldAction
+        variant="secondary"
+        (click)="split()"
+      >
+        {{ s.split }}
+      </hw-button>
+    </hw-field-action-row>
+  </div>
+}

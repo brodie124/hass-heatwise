@@ -150,7 +150,8 @@ test.describe('S-03 split control', { tag: '@e2e' }, () => {
     await schedule.blocks.first().click();
     const sheet = schedule.blockSheet;
     await expect(sheet.root).toBeVisible();
-    await expect(sheet.splitButton).toBeDisabled();
+    await expect(sheet.openSplitButton).toBeHidden();
+    await expect(sheet.root).toContainText('A day can have at most 24 blocks.');
     await sheet.doneButton.click();
 
     await schedule.save();

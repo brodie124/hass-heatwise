@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test, STANDARD_DAY, week } from '../../fixtures/schedule';
 
 /**
@@ -109,6 +110,7 @@ test.describe('S-03 layout', { tag: '@e2e' }, () => {
     const { page } = schedule;
     await schedule.open('mon');
     const sheet = await schedule.openBlock('08:00', '17:00');
+    await sheet.openSplit();
     await expect(sheet.splitButton).toBeVisible();
 
     const select = await sheet.splitSelect.boundingBox();
@@ -136,7 +138,17 @@ test.describe('S-03 layout', { tag: '@e2e' }, () => {
     expect(sideways, `document scrolls sideways (${offenders.join(', ')})`).toBeLessThanOrEqual(0);
 
     const viewport = page.viewportSize()?.width ?? 0;
-    for (const control of [sheet.doneButton, sheet.deleteButton, sheet.splitSelect, sheet.startSelect, sheet.endSelect]) {
+    const inside = async (controls: Locator[]): Promise<void> => {
+      for (const control of controls) {
+        const box = await control.boundingBox();
+        expect(box?.x).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport + 0.5);
+      }
+    };
+    // The split screen hides Done and Delete, so check the two screens one after the other.
+    await inside([sheet.splitSelect, sheet.splitButton]);
+    await sheet.closeSplit();
+    for (const control of [sheet.doneButton, sheet.deleteButton, sheet.startSelect, sheet.endSelect]) {
       const box = await control.boundingBox();
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport + 0.5);

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { Weekday } from '../../../core/api/models/common';
 import { STRINGS } from '../../../core/strings/strings';
 import {
@@ -6,7 +16,6 @@ import {
   FieldActionRowComponent,
   HW_DIALOG_DATA,
   HwDialogRef,
-  IconComponent,
   OptionValue,
   SegmentOption,
   SegmentedControlComponent,
@@ -49,7 +58,6 @@ export const BLOCK_SHEET_TITLE_ID = 'hw-block-sheet-title';
   imports: [
     ButtonComponent,
     FieldActionRowComponent,
-    IconComponent,
     SegmentedControlComponent,
     SelectComponent,
     SheetActionBarComponent,
@@ -64,7 +72,12 @@ export class BlockSheetComponent {
   private readonly _ref = inject<HwDialogRef<void, BlockSheetComponent>>(HwDialogRef);
   private readonly _format = inject(ScheduleFormatService);
   private readonly _chosenSplit = signal<number | null>(null);
-  protected readonly splitOpen = signal(false);
+  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _injector = inject(Injector);
+
+  // The sheet swaps its content between the block screen and the split screen; the header (and so the dialog's
+  // accessible name) stays the same on both.
+  protected readonly screen = signal<'main' | 'split'>('main');
 
   protected readonly data = inject<BlockSheetData>(HW_DIALOG_DATA);
   protected readonly s = inject(STRINGS).schedule;
@@ -174,8 +187,17 @@ export class BlockSheetComponent {
       this.data.draft.moveBoundary(this.data.day, this.data.index + 1, value);
   }
 
-  protected onSplitToggle(event: Event): void {
-    this.splitOpen.set((event.target as HTMLDetailsElement).open);
+  protected openSplit(): void {
+    if (this.canSplit()) {
+      this.screen.set('split');
+      this.focusAfterRender('.split-title');
+    }
+  }
+
+  protected closeSplit(): void {
+    this._chosenSplit.set(null);
+    this.screen.set('main');
+    this.focusAfterRender('.open-split button');
   }
 
   protected chooseSplit(value: OptionValue): void {
@@ -188,7 +210,8 @@ export class BlockSheetComponent {
     if (at !== null)
       this.data.draft.splitBlock(this.data.day, this.data.index, at);
 
-    this._chosenSplit.set(null);
+    // Back on the block screen, now showing the first half (as before).
+    this.closeSplit();
   }
 
   protected merge(direction: -1 | 1): void {
@@ -203,6 +226,12 @@ export class BlockSheetComponent {
 
   protected done(): void {
     this._ref.close();
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this._host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this._injector,
+    });
   }
 
   private timesBetween(range: { min: number; max: number }): SelectOption[] {

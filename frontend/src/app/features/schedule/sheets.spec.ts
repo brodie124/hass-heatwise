@@ -122,7 +122,7 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
   it('splits the block in the middle on the grid and keeps editing the first half', async () => {
     await open(2);
 
-    document.querySelector<HTMLElement>('.disclosure summary')?.click();
+    press('Split this block');
     await settle();
     press('Split');
     await settle();
@@ -136,6 +136,9 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
     ]);
     expect(draft.days().mon[3].target).toBe(21);
     expect(sheet()?.querySelector('h2')?.textContent).toContain('Block 08:00–12:30');
+    // Split returns to the block screen, on the first half.
+    expect(buttonWithText('Done')).toBeDefined();
+    expect(sheet()?.querySelector('.split-title')).toBeNull();
   });
 
   it('offers Merge only next to a block with the same target, and merges on request', async () => {

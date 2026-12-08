@@ -65,30 +65,47 @@ describe('IR-20 / IR-25 block sheet uses the kit field + action row and the shee
     await TestBed.inject(OverlayHistoryService).whenSettled();
   });
 
-  it('FR-518 keeps the split controls collapsed by default behind a disclosure with aria-expanded and aria-controls', async () => {
+  const opener = () => sheet().querySelector('.open-split button') as HTMLButtonElement;
+
+  it('FR-518 shows only a "Split this block…" button on the block screen, no inline split controls', async () => {
     await open(1);
-    const details = sheet().querySelector('details.disclosure') as HTMLDetailsElement;
-    const toggle = details.querySelector('summary') as HTMLElement;
-    expect(toggle.textContent).toContain('Split this block');
-    expect(details.open).toBe(false);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(document.getElementById(toggle.getAttribute('aria-controls') as string)).not.toBeNull();
+    expect(opener().textContent).toContain('Split this block');
+    expect(sheet().querySelector('details')).toBeNull();
+    expect(sheet().querySelector('hw-field-action-row')).toBeNull();
+    expect(texts(sheet().querySelectorAll('hw-select'))).not.toContain('Split at');
+    expect(sheet().querySelector('.split-title')).toBeNull();
+  });
 
-    toggle.click();
+  it('switches to a split screen with a title, a back control and the split controls, hiding Done and Delete', async () => {
+    await open(1);
+    opener().click();
     await settle();
-    expect(details.open).toBe(true);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(details.querySelector('hw-select')?.textContent).toContain('Split at');
+    expect(sheet().querySelector('.split-title')?.textContent).toContain('Split this block');
+    expect(sheet().querySelector('hw-field-action-row hw-select')?.textContent).toContain('Split at');
+    expect(sheet().querySelector('hw-sheet-action-bar')).toBeNull();
+    expect(sheet().querySelector('.open-split')).toBeNull();
+    // The dialog keeps its accessible name: the block heading stays in place.
+    expect(sheet().querySelector('#hw-block-sheet-title')?.textContent).toContain('Block');
+    // Focus moves to the split screen's title.
+    expect(document.activeElement).toBe(sheet().querySelector('.split-title'));
+  });
 
-    toggle.click();
+  it('Back returns to the block screen without changing anything and refocuses the opener', async () => {
+    await open(1);
+    opener().click();
     await settle();
-    expect(details.open).toBe(false);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const back = Array.from(sheet().querySelectorAll('.split-head hw-button button')).find(b => b.textContent?.includes('Back')) as HTMLElement;
+    back.click();
+    await settle();
+    expect(sheet().querySelector('.split-title')).toBeNull();
+    expect(opener()).not.toBeNull();
+    expect(sheet().querySelector('hw-sheet-action-bar')).not.toBeNull();
+    expect(document.activeElement).toBe(opener());
   });
 
   it('puts the "Split at" select and the Split button in one hw-field-action-row, the button in the action slot', async () => {
     await open(1);
-    (sheet().querySelector('.disclosure summary') as HTMLElement).click();
+    opener().click();
     await settle();
     const row = sheet().querySelector('hw-field-action-row') as HTMLElement;
     expect(row).not.toBeNull();
@@ -113,13 +130,13 @@ describe('IR-20 / IR-25 block sheet uses the kit field + action row and the shee
     expect(sheet().querySelector('.footer')).toBeNull();
   });
 
-  it('says why a full day cannot be split: the disclosure is replaced by the 24-block hint (SCH-1)', async () => {
+  it('says why a full day cannot be split: the split button is replaced by the 24-block hint (SCH-1)', async () => {
     const full: ScheduleBlock[] = Array.from({ length: MAX_BLOCKS_PER_DAY }, (_unused, i) => ({
       start: `${String(i).padStart(2, '0')}:00`,
       target: i % 2 === 0 ? 17 : 21,
     }));
     await open(2, full);
-    expect(sheet().querySelector('.disclosure')).toBeNull();
+    expect(sheet().querySelector('.open-split')).toBeNull();
     expect(sheet().textContent).toContain('A day can have at most 24 blocks.');
   });
 

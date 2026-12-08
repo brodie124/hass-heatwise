@@ -149,8 +149,10 @@ test.describe('S-03 day editor', { tag: '@e2e' }, () => {
     await schedule.open('mon');
     const sheet = await schedule.openBlock('08:00', '17:00');
 
+    await sheet.openSplit();
     await expect(sheet.splitSelect).toContainText('12:30');
     await sheet.splitButton.click();
+    // Split returns to the block screen, now on the first half.
     await expect(sheet.heading).toHaveText('Block 08:00–12:30');
     await expect(schedule.blocks).toHaveCount(6);
     await expect(schedule.block('08:00', '12:30')).toBeVisible();
@@ -159,6 +161,7 @@ test.describe('S-03 day editor', { tag: '@e2e' }, () => {
     await expect(sheet.mergeNext).toBeVisible();
     await expect(sheet.mergePrevious).toBeHidden();
 
+    await sheet.openSplit();
     await sheet.chooseOption(sheet.splitSelect, '10:00');
     await sheet.splitButton.click();
     await expect(schedule.blocks).toHaveCount(7);

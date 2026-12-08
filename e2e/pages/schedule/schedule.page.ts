@@ -65,6 +65,23 @@ export class BlockSheet {
     return this.root.getByRole('combobox', { name: 'End' });
   }
 
+  /** Opens the split screen of the sheet ("Split this block…"); absent when the day is full. */
+  get openSplitButton(): Locator {
+    return this.root.getByRole('button', { name: 'Split this block…' });
+  }
+
+  /** Switches the sheet to the split screen, where the "Split at" select and the Split button live. */
+  async openSplit(): Promise<void> {
+    await this.openSplitButton.click();
+    await expect(this.splitSelect).toBeVisible();
+  }
+
+  /** Returns from the split screen to the block screen. */
+  async closeSplit(): Promise<void> {
+    await this.root.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(this.openSplitButton).toBeVisible();
+  }
+
   get splitSelect(): Locator {
     return this.root.getByRole('combobox', { name: 'Split at' });
   }

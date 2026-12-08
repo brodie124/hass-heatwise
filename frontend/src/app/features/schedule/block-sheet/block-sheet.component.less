@@ -26,23 +26,18 @@
   font-size: var(--hw-font-size-sm);
 }
 
-.disclosure {
-  summary {
-    display: flex;
-    align-items: center;
-    gap: var(--hw-space-2);
-    min-height: var(--hw-tap);
-    color: var(--hw-text);
-    font-weight: var(--hw-font-weight-bold);
-    cursor: pointer;
-    list-style: none;
+.split-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hw-space-3);
+}
 
-    &::-webkit-details-marker {
-      display: none;
-    }
-  }
+.split-title {
+  margin: 0;
+  font-size: var(--hw-font-size-lg);
+  font-weight: var(--hw-font-weight-bold);
 
-  > div {
-    margin-top: var(--hw-space-2);
+  &:focus {
+    outline: none;
   }
 }
