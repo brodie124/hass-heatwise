@@ -16,6 +16,10 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 - Notifications (toasts) slide in and fade out, and the banner at the top fades in and out.
 - All of these are brief (0.15–0.25 s) and are switched off when the device is set to reduce motion.
 
+### Fixed
+
+- At 200 % text, words such as "Unknown" and "recommended" on the Presence settings page and in drop-down values no longer break in the middle; the person's state wraps onto its own line instead.
+
 ## [1.0.0-beta.17] - 2026-12-08
 
 ### Fixed
