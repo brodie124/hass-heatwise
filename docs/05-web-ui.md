@@ -181,7 +181,8 @@ Tap a tile → S-02 Room detail. Long-press has no function (it is reserved for 
 
 ```
 ┌────────────────────────────────────────┐
-│ ←  Living room · Schedule       [Save] │
+│ ←  Living room                  [Save] │
+│    Schedule                            │
 │      0    6    12   18   24            │
 │ Mon  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓░░             │
 │ Tue  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓░░    ▼ now    │

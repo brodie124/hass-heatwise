@@ -10,6 +10,9 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 
 ### Fixed
 
+- Schedule: the page heading is now the room name with "Schedule" underneath, instead of "Room · Schedule" with a "Week overview" line. The day editor shows the day's name at its top.
+- Schedule: Undo and Cancel stay side by side on one row instead of wrapping onto separate rows.
+- Schedule: going back from a day you opened from the week view (browser Back or the arrow at the top) returns to all days instead of leaving the schedule; going back again leaves as before.
 - Duration picker: the ∞ ("until the next schedule change") mark now sits centred on its line on the slider instead of to the left of it.
 - Room settings: the "When a room is changed by hand" option that follows the household setting now reads just "Use household default", without the "(currently: …)" note.
 
