@@ -604,7 +604,9 @@ class HeatwiseService:
         self._c.hub.snapshot_changed()  # the notice list is not incremental
         return {}
 
-    def unack_notice(self, notice: Any, context: Context | None = None) -> dict[str, Any]:
+    def unack_notice(
+        self, notice: Any, context: Context | None = None
+    ) -> dict[str, Any]:
         """``heatwise/notices/reset`` -> ``{}``: show a reminder again (``tado_settings`` only).
 
         Pops the acknowledgement and re-evaluates the issues, which re-raises the Repairs

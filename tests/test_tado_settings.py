@@ -192,7 +192,9 @@ async def test_reset_re_raises_the_issue_when_a_tado_room_exists(
 
     service.unack_notice("tado_settings")
 
-    assert "tado_settings" not in entry.runtime_data.data["meta"]["acknowledged_notices"]
+    assert (
+        "tado_settings" not in entry.runtime_data.data["meta"]["acknowledged_notices"]
+    )
     assert _issue(hass) is not None
 
 
