@@ -241,7 +241,7 @@ async def test_throttle_is_per_room(hass, hass_storage, sim, freezer):
 
 
 async def test_global_state_event_on_mode_change(hass, hass_storage, sim, freezer):
-    """04 global_state: pushed when the global mode changes (``set_manually`` caption)."""
+    """04 global_state: pushed when the global mode changes (a manual Off has no caption, FR-312)."""
     env = await _env(hass, hass_storage, sim, freezer)
     recorder, sub = _subscribe(env)
     sub.send_snapshot()
@@ -250,7 +250,7 @@ async def test_global_state_event_on_mode_change(hass, hass_storage, sim, freeze
     states = recorder.of("global_state")
     assert states and states[-1]["mode"] == "off"
     assert states[-1]["mode_source"] == "manual"
-    assert states[-1]["reason_text_key"] == "set_manually"
+    assert states[-1]["reason_text_key"] is None
     assert states[-1]["house_presence"] == "unknown"
     assert recorder.of("room_state")[-1]["reason"] == "global_off"
 

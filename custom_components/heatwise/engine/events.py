@@ -378,8 +378,12 @@ class StateBuilder:
         )
         mode, source = GlobalMode(glob["mode"]), ModeSource(glob["mode_source"])
         text_key = reason_text_key(mode, source, house)
-        if text_key is None and source is ModeSource.MANUAL:
-            text_key = "set_manually"  # a manual Off keeps its caption (FR-312)
+        if text_key == "set_manually":
+            # Only a manual hold that presence could override is worth a caption
+            # (FR-311/FR-312, docs/05 S-01): automatic mode on, someone to follow, not Off.
+            cfg = self._runtime.data["settings"]["presence"]
+            if not (cfg["auto_mode"] and cfg["participants"]):
+                text_key = None
         return {
             "mode": glob["mode"],
             "mode_source": glob["mode_source"],

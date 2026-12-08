@@ -44,10 +44,10 @@ test.describe('Screens', { tag: ['@e2e', '@visual', '@critical'] }, () => {
         .replace(/-$/, '');
       await look.snap(page, slug, {
         full: !['Home', 'Room detail'].includes(screen.name),
-        // Presence lists the persons' live state (Home / Unknown depends on what ran before): masked, the rest is static.
+        // Presence lists the persons' live state (Home / Unknown depends on what ran before, and the text width moves the box): the person rows are masked whole, the rest is static.
         mask: [
           ...(screen.name === 'Room detail' ? [page.locator('.status')] : []),
-          ...(screen.name === 'Presence' ? [page.locator('.person .state')] : []),
+          ...(screen.name === 'Presence' ? [page.locator('.person')] : []),
         ],
       });
     });

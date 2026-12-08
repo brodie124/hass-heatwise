@@ -523,7 +523,9 @@ async def test_mode_set(env, user_ws, admin_ws):
     ] == "home"
     away = (await ok(user_ws, "heatwise/mode/set", mode="away"))["global_state"]
     assert away["mode"] == "away" and away["mode_source"] == "manual"
-    assert away["reason_text_key"] == "set_manually"
+    assert (
+        away["reason_text_key"] is None
+    )  # no participants: nothing could override it (FR-312)
     assert (await err(user_ws, "heatwise/mode/set", mode="eco"))["code"] == (
         ERR_INVALID_FORMAT
     )

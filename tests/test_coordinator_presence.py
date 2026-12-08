@@ -275,3 +275,47 @@ async def test_source_maps_zone_by_radius_without_persons_attribute(
         next(o for o in source.observations() if o.participant_id == B).location
         is ParticipantLocation.HOME
     )
+
+
+# --- the "set manually" caption (FR-311, FR-312; docs/05 S-01, OQ-029) ---------------------
+
+
+async def test_fr312_manual_away_with_participants_shows_set_manually(
+    hass, hass_storage, sim, freezer
+):
+    """FR-312: a manual Away that presence could override carries the caption."""
+    env = await _env(hass, hass_storage, sim, freezer)
+    env.service.set_mode("away", env.ctx())
+    await env.advance(seconds=2)
+    state = _state(env)
+    assert state["mode_source"] == "manual" and state["mode"] == "away"
+    assert state["reason_text_key"] == "set_manually"
+
+
+async def test_fr312_no_participants_no_caption(hass, hass_storage, sim, freezer):
+    """FR-311/FR-312: nobody to follow (a fresh install) -> no caption under Home/Away."""
+    env = await _env(hass, hass_storage, sim, freezer, participants=[])
+    for mode in ("home", "away"):
+        env.service.set_mode(mode, env.ctx())
+        await env.advance(seconds=2)
+        state = _state(env)
+        assert state["mode_source"] == "manual"
+        assert state["reason_text_key"] is None
+
+
+async def test_fr311_auto_mode_off_no_caption(hass, hass_storage, sim, freezer):
+    """FR-311: with the automatic Home/Away switch off nothing overrides a manual mode."""
+    env = await _env(hass, hass_storage, sim, freezer, auto_mode=False)
+    env.service.set_mode("away", env.ctx())
+    await env.advance(seconds=2)
+    assert _state(env)["reason_text_key"] is None
+
+
+async def test_fr312_manual_off_never_has_a_caption(hass, hass_storage, sim, freezer):
+    """FR-312: Off is never changed by presence, so it shows no caption."""
+    env = await _env(hass, hass_storage, sim, freezer)
+    env.service.set_mode("off", env.ctx())
+    await env.advance(seconds=2)
+    state = _state(env)
+    assert state["mode"] == "off" and state["mode_source"] == "manual"
+    assert state["reason_text_key"] is None
