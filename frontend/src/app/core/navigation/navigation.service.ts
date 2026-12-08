@@ -4,7 +4,7 @@ import { NavigationEnd, NavigationStart, Params, Router } from '@angular/router'
 import { SettingsCacheService } from '../state/settings-cache.service';
 import { APP_PATHS } from './app-paths';
 
-// NAV-07 (logical back), NAV-10 (replaceState for day/range switches).
+// NAV-07 (logical back), NAV-10 (replaceState for day/range switches; one pushed entry for week -> day).
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly _router = inject(Router);
@@ -57,6 +57,19 @@ export class NavigationService {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  // NAV-10: opening a day from the week overview adds exactly one history entry so Back returns to the week.
+  public async pushQueryParamsAsync(queryParams: Params): Promise<boolean> {
+    return this._router.navigate([], {
+      queryParams,
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  // Pops the entry pushed by pushQueryParamsAsync.
+  public historyBack(): void {
+    this._location.back();
   }
 
   private recordNavigation(navigationId: number): void {

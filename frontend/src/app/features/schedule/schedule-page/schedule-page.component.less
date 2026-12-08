@@ -29,6 +29,22 @@
   flex: 1;
 }
 
+// Undo and Cancel always share one row: the group never wraps internally, so when the chip and both buttons do not
+// fit, the whole group drops below the chip instead of splitting.
+.toolbar-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hw-space-1);
+  margin-left: auto;
+}
+
+.day-title {
+  margin: 0;
+  font-size: var(--hw-font-size-lg);
+}
+
 .day-editor {
   display: flex;
   flex-direction: column;

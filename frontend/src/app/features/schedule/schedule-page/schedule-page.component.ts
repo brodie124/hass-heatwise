@@ -104,6 +104,8 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   private readonly _conflict = signal<Schedule | null | undefined>(undefined);
   private readonly _selectedBlock = signal<number | null>(null);
   private _loadedFor: string | null = null;
+  // True while the day view sits on a history entry pushed by openDay (reset whenever the week view shows).
+  private _dayPushed = false;
 
   protected readonly s = inject(STRINGS).schedule;
   protected readonly common = inject(STRINGS).common;
@@ -126,7 +128,7 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   protected readonly roomName = computed(() => this.room()?.name ?? null);
   protected readonly heading = computed(() => {
     const name = this.roomName();
-    return name === null ? this.s.title : this.s.roomTitle(name);
+    return name ?? this.s.title;
   });
   protected readonly min = computed(() => this.room()?.min_target ?? DEFAULT_MIN);
   protected readonly max = computed(() => this.room()?.max_target ?? DEFAULT_MAX);
@@ -205,6 +207,12 @@ export class SchedulePageComponent implements HasUnsavedChanges {
       });
     });
 
+    // Back (or any other way to the week view) consumes the pushed entry.
+    effect(() => {
+      if (this.activeDay() === null)
+        this._dayPushed = false;
+    });
+
     // Keep the unsaved-changes registry in sync (NAV-09, SW-09 deferral).
     effect(() => {
       const dirty = this.isDirty();
@@ -229,13 +237,28 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     void this.loadAsync(this.id());
   }
 
-  // --- Navigation within the screen (NAV-10: replaceState, no history entries) ----------------------------------
+  // --- Navigation within the screen (NAV-10) ---------------------------------------------------------------------
+  // Opening a day from the week overview pushes ONE history entry, so Back from the day returns to the week.
+  // Switching days inside the day view replaces it, and "All days" pops the pushed entry (history.back) instead of
+  // adding another. A day view opened by URL has no pushed entry and falls back to replacing.
 
   protected openDay(day: Weekday): void {
-    void this._navigation.replaceQueryParamsAsync({ day });
+    if (this.activeDay() !== null) {
+      void this._navigation.replaceQueryParamsAsync({ day });
+      return;
+    }
+
+    this._dayPushed = true;
+    void this._navigation.pushQueryParamsAsync({ day });
   }
 
   protected showWeek(): void {
+    if (this._dayPushed && this.activeDay() !== null) {
+      this._dayPushed = false;
+      this._navigation.historyBack();
+      return;
+    }
+
     void this._navigation.replaceQueryParamsAsync({ day: null });
   }
 

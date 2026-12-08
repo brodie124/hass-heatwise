@@ -16,8 +16,7 @@ function violationText(rule: string): string {
 
 export const SCHEDULE_STRINGS = {
   title: 'Schedule',
-  roomTitle: (roomName: string) => `${roomName} · Schedule`,
-  weekView: 'Week overview',
+  subtitle: 'Schedule',
   dayView: (dayName: string) => `${dayName} schedule`,
   // Week overview
   weekOverviewLabel: 'Weekly schedule: one strip per day. Choose a day to edit it.',

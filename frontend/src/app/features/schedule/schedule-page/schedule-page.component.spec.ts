@@ -58,7 +58,12 @@ describe('S-03 schedule editor page', () => {
       typeof vi.fn<(roomId: string, days: ScheduleDaysInput, revision?: number) => Promise<ApiResult<ScheduleResult>>>
     >;
   };
-  let nav: { replaceQueryParamsAsync: ReturnType<typeof vi.fn>; goBackAsync: ReturnType<typeof vi.fn> };
+  let nav: {
+    replaceQueryParamsAsync: ReturnType<typeof vi.fn>;
+    pushQueryParamsAsync: ReturnType<typeof vi.fn>;
+    historyBack: ReturnType<typeof vi.fn>;
+    goBackAsync: ReturnType<typeof vi.fn>;
+  };
   let sheets: { open: ReturnType<typeof vi.fn>; closedAsync: ReturnType<typeof vi.fn> };
   let dialogs: {
     open: ReturnType<typeof vi.fn>;
@@ -130,6 +135,8 @@ describe('S-03 schedule editor page', () => {
     };
     nav = {
       replaceQueryParamsAsync: vi.fn(() => Promise.resolve(true)),
+      pushQueryParamsAsync: vi.fn(() => Promise.resolve(true)),
+      historyBack: vi.fn(),
       goBackAsync: vi.fn(() => Promise.resolve()),
     };
     sheets = { open: vi.fn(() => ({})), closedAsync: vi.fn(() => Promise.resolve(undefined)) };
@@ -154,7 +161,7 @@ describe('S-03 schedule editor page', () => {
       await create();
 
       expect(api.getScheduleAsync).toHaveBeenCalledWith('r1');
-      expect(root.querySelector('h1')?.textContent).toContain('Living room · Schedule');
+      expect(root.querySelector('h1')?.textContent).toContain('Living room');
       expect(root.querySelectorAll('hw-week-overview hw-day-strip')).toHaveLength(7);
     });
 
@@ -200,32 +207,113 @@ describe('S-03 schedule editor page', () => {
     });
   });
 
-  describe('NAV-10 day switching uses replaceState with ?day=', () => {
-    it('opens a day from the week overview, switches days and returns to the week without history entries', async () => {
-      await create();
-
+  describe('NAV-10 day navigation: week -> day pushes, day -> day replaces', () => {
+    const openThursday = async () => {
       (root.querySelectorAll('hw-day-strip button.strip')[3] as HTMLElement).click();
-      expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: 'thu' });
-
       fixture.componentRef.setInput('day', 'thu');
       await settle();
+    };
+
+    it('pushes one history entry when a day is opened from the week overview', async () => {
+      await create();
+      await openThursday();
+
+      expect(nav.pushQueryParamsAsync).toHaveBeenCalledWith({ day: 'thu' });
+      expect(nav.replaceQueryParamsAsync).not.toHaveBeenCalled();
       expect(root.querySelector('hw-boundary-strip')).not.toBeNull();
-      expect(root.querySelector('h1 + p, .subtitle')?.textContent).toContain('Thursday');
+      expect(root.querySelector('.day-title')?.textContent).toContain('Thursday');
+    });
+
+    it('replaces when switching days inside the day view', async () => {
+      await create();
+      await openThursday();
 
       const wednesday = Array.from(root.querySelectorAll<HTMLElement>('.day-picker button')).find(el =>
         el.textContent?.includes('Wed'),
       ) as HTMLElement;
       wednesday.click();
+
       expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: 'wed' });
+      expect(nav.pushQueryParamsAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('"All days" pops the pushed entry with history.back instead of pushing another', async () => {
+      await create();
+      await openThursday();
 
       clickByText('All days');
+
+      expect(nav.historyBack).toHaveBeenCalledTimes(1);
+      expect(nav.replaceQueryParamsAsync).not.toHaveBeenCalled();
+      expect(nav.pushQueryParamsAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('"All days" replaces when the day view was opened directly by URL', async () => {
+      await create({ day: 'mon' });
+
+      clickByText('All days');
+
+      expect(nav.historyBack).not.toHaveBeenCalled();
       expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: null });
+    });
+
+    it('shows the week view when Back removes ?day= and a later "All days" does not pop again', async () => {
+      await create();
+      await openThursday();
+
+      fixture.componentRef.setInput('day', undefined);
+      await settle();
+      expect(root.querySelector('hw-week-overview')).not.toBeNull();
+
+      // Forward again, now without a push of ours: "All days" falls back to replace.
+      fixture.componentRef.setInput('day', 'thu');
+      await settle();
+      clickByText('All days');
+      expect(nav.historyBack).not.toHaveBeenCalled();
+      expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: null });
+    });
+
+    it('keeps unsaved edits when returning to the week view', async () => {
+      await create();
+      await openThursday();
+      await editFirstBoundary();
+      expect(dirtySlot().classList.contains('clean')).toBe(false);
+
+      fixture.componentRef.setInput('day', undefined);
+      await settle();
+      expect(dirtySlot().classList.contains('clean')).toBe(false);
     });
 
     it('shows the week overview for an unknown ?day= value', async () => {
       await create({ day: 'someday' });
       expect(root.querySelector('hw-week-overview')).not.toBeNull();
       expect(root.querySelector('hw-boundary-strip')).toBeNull();
+    });
+  });
+
+  describe('page heading and toolbar', () => {
+    it('shows the room name as the heading and "Schedule" as the subtitle, in the week and day view', async () => {
+      await create();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe('Living room');
+      expect(root.querySelector('.subtitle')?.textContent?.trim()).toBe('Schedule');
+      expect(root.textContent).not.toContain('·');
+      expect(root.textContent).not.toContain('Week overview');
+
+      fixture.componentRef.setInput('day', 'mon');
+      await settle();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe('Living room');
+      expect(root.querySelector('.subtitle')?.textContent?.trim()).toBe('Schedule');
+      expect(root.querySelector('.day-title')?.textContent).toContain('Monday');
+    });
+
+    it('groups Undo and Cancel in one toolbar-actions wrapper', async () => {
+      await create({ day: 'mon' });
+      const group = root.querySelector('.toolbar .toolbar-actions') as HTMLElement;
+      const labels = Array.from(group.querySelectorAll('hw-button')).map(el => el.textContent?.trim());
+      expect(labels).toEqual([
+        'Undo',
+        'Cancel',
+      ]);
     });
   });
 
@@ -601,7 +689,7 @@ describe('S-03 schedule editor page', () => {
     it('can still browse the days (navigation is not a command)', async () => {
       await create({ admin: false });
       (root.querySelectorAll('hw-day-strip button.strip')[1] as HTMLElement).click();
-      expect(nav.replaceQueryParamsAsync).toHaveBeenCalledWith({ day: 'tue' });
+      expect(nav.pushQueryParamsAsync).toHaveBeenCalledWith({ day: 'tue' });
     });
 
     it('never sends a command, even if a save is requested directly', async () => {

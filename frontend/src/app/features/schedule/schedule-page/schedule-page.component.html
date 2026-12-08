@@ -1,6 +1,6 @@
 <hw-page-header
   [heading]="heading()"
-  [subtitle]="activeDay() === null ? s.weekView : activeDayName()"
+  [subtitle]="s.subtitle"
   [backUrl]="backUrl()"
 >
   @if (isAdmin() && loadState() === 'ready') {
@@ -90,21 +90,23 @@
               <hw-chip icon="edit">{{ s.unsavedBadge }}</hw-chip>
             </span>
             <span class="spacer"></span>
-            <hw-button
-              variant="text"
-              [disabled]="!canUndo()"
-              [ariaLabel]="s.undoLabel"
-              (click)="undo()"
-            >
-              {{ s.undo }}
-            </hw-button>
-            <hw-button
-              variant="text"
-              [disabled]="!isDirty() || saving()"
-              (click)="cancelAsync()"
-            >
-              {{ s.cancel }}
-            </hw-button>
+            <div class="toolbar-actions">
+              <hw-button
+                variant="text"
+                [disabled]="!canUndo()"
+                [ariaLabel]="s.undoLabel"
+                (click)="undo()"
+              >
+                {{ s.undo }}
+              </hw-button>
+              <hw-button
+                variant="text"
+                [disabled]="!isDirty() || saving()"
+                (click)="cancelAsync()"
+              >
+                {{ s.cancel }}
+              </hw-button>
+            </div>
           </div>
         }
 
@@ -130,6 +132,8 @@
                 </hw-button>
               }
             </div>
+
+            <h2 class="day-title">{{ activeDayName() }}</h2>
 
             <div
               class="day-picker"

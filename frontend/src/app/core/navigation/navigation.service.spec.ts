@@ -64,6 +64,21 @@ describe('FR-534 / NAV-07 / NAV-10 navigation', () => {
     expect(replaced).toHaveBeenCalled();
   });
 
+  it('NAV-10: pushQueryParams adds one history entry and historyBack pops it', async () => {
+    await router.navigateByUrl('/room/abc/schedule');
+    const replaced = vi.spyOn(location, 'replaceState');
+
+    await navigation.pushQueryParamsAsync({ day: 'tue' });
+
+    expect(router.url).toBe('/room/abc/schedule?day=tue');
+    expect(replaced).not.toHaveBeenCalled();
+    expect(navigation.hasInAppHistory).toBe(true);
+
+    const back = vi.spyOn(location, 'back').mockImplementation(() => undefined);
+    navigation.historyBack();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it('NAV-07: the settings read cache is kept inside the settings section and cleared when leaving it', async () => {
     const cache = TestBed.inject(SettingsCacheService);
     await router.navigateByUrl('/settings');
