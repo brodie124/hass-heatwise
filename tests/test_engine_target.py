@@ -48,8 +48,13 @@ class Env:
         self.overrides = OverrideManager.from_data(
             self.data, self.clock, self.schedules
         )
+        self.lift = False
         self.engine = EffectiveTargetEngine.from_data(
-            self.data, self.clock, self.schedules, self.overrides
+            self.data,
+            self.clock,
+            self.schedules,
+            self.overrides,
+            lambda: self.lift,
         )
 
     def override(self, source=OverrideSource.APP, target=22.0, **kw):
@@ -210,22 +215,96 @@ def test_home_mode_does_not_change_the_schedule_target():
     assert env.e() == EffectiveTarget(20.0, Reason.SCHEDULE)
 
 
-# --- rows 1, 4, 5: P2/P3 stubs never apply in the MVP -------------------------------------------
+# --- rows 1, 5: P3 stubs never apply; row 4 Away (P2) -----------------------------------------
 
 
-def test_p2_p3_rows_never_apply():
-    """Window (P3), Away (P2) and preheat (P3) are never-applicable stubs."""
-    env = Env(
-        window_enabled=True, presence_enabled=True, preheat_enabled=True, away_temp=15.0
-    )
-    env.set_mode(
-        GlobalMode.AWAY
-    )  # Away is rejected by the MVP command layer; stub: schedule
+def test_p3_rows_never_apply():
+    """Window and preheat (P3) are never-applicable stubs."""
+    env = Env(window_enabled=True, preheat_enabled=True)
     assert env.e() == EffectiveTarget(20.0, Reason.SCHEDULE)
-    # Excluding the stub rows is harmless, including the E0 variant of reconciliation.
-    assert env.e(
-        exclude_rules={TargetRule.WINDOW, TargetRule.AWAY, TargetRule.PREHEAT}
-    ) == (EffectiveTarget(20.0, Reason.SCHEDULE))
+    assert env.e(exclude_rules={TargetRule.WINDOW, TargetRule.PREHEAT}) == (
+        EffectiveTarget(20.0, Reason.SCHEDULE)
+    )
+
+
+def test_fr209_row4_away_is_min_of_schedule_and_room_away_temp():
+    env = Env(away_temp=15.0)
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e() == EffectiveTarget(15.0, Reason.AWAY)
+
+
+def test_fr209_row4_away_never_raises_a_lower_schedule_d3():
+    env = Env(away_temp=19.0)
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e(NIGHT) == EffectiveTarget(17.0, Reason.AWAY)
+
+
+def test_fr209_row4_away_default_temp_when_room_has_none():
+    env = Env(away_temp=None)
+    env.set_mode(GlobalMode.AWAY)
+    env.data["settings"]["general"]["away_temp_default"] = 14.0
+    assert env.e() == EffectiveTarget(14.0, Reason.AWAY)
+
+
+def test_fr209_row4_away_fallback_16_when_setting_absent():
+    env = Env(away_temp=None)
+    env.set_mode(GlobalMode.AWAY)
+    env.data["settings"]["general"].pop("away_temp_default", None)
+    assert env.e() == EffectiveTarget(16.0, Reason.AWAY)
+
+
+def test_fr209_row4_scheduled_off_stays_off_under_away():
+    env = Env(away_temp=15.0)
+    env.set_mode(GlobalMode.AWAY)
+    env.schedules.scheduled_target = lambda *a, **k: OFF
+    assert env.e() == EffectiveTarget(OFF, Reason.AWAY)
+
+
+def test_fr241_row4_away_temp_below_frost_floor_is_raised():
+    env = Env(away_temp=6.0)
+    env.set_mode(GlobalMode.AWAY)
+    frost = env.data["settings"]["general"]["frost_protection_temp"]
+    assert env.e() == EffectiveTarget(frost, Reason.FROST_FLOOR)
+
+
+def test_fr209_row4_presence_disabled_room_ignores_away():
+    env = Env(away_temp=15.0, presence_enabled=False)
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e() == EffectiveTarget(20.0, Reason.SCHEDULE)
+
+
+def test_fr210_override_beats_away():
+    env = Env(away_temp=15.0)
+    env.set_mode(GlobalMode.AWAY)
+    env.override(target=22.0)
+    assert env.e() == EffectiveTarget(22.0, Reason.OVERRIDE)
+
+
+def test_fr210_global_off_row3_wins_over_row4():
+    env = Env(away_temp=15.0)
+    env.set_mode(GlobalMode.OFF)
+    assert env.e() == EffectiveTarget(OFF, Reason.GLOBAL_OFF)
+
+
+def test_fr312_arrival_lift_returns_to_schedule_with_arriving_reason_d4():
+    env = Env(away_temp=15.0)
+    env.set_mode(GlobalMode.AWAY)
+    env.lift = True
+    assert env.e() == EffectiveTarget(20.0, Reason.ARRIVING)
+
+
+def test_fr312_arrival_lift_ignored_outside_away():
+    env = Env(away_temp=15.0)
+    env.lift = True
+    assert env.e() == EffectiveTarget(20.0, Reason.SCHEDULE)
+
+
+def test_row4_can_be_excluded():
+    env = Env(away_temp=15.0)
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e(exclude_rules={TargetRule.AWAY}) == (
+        EffectiveTarget(20.0, Reason.SCHEDULE)
+    )
 
 
 def test_e0_excluding_window_equals_e_when_no_window_rule_exists():

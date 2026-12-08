@@ -25,10 +25,16 @@ Rows (09 § Precedence)
 1   window open                  P3 stub, never applicable
 2   override active              override target; reason by source
 3   global mode Off              ``(off, global_off)``
-4   Away                         P2 stub, never applicable
+4   Away                         min(schedule, away temp); Off stays Off (FR-212)
 5   preheat                      P3 stub, never applicable
 6   schedule                     scheduled target; cannot be excluded
 ==  ===========================  ==================================================
+
+Away (FR-209, D3, D4): applies only while ``global.mode`` is away, the room has
+``presence_enabled`` and the arrival lift is not active. The lift is injected as a
+zero-argument ``arrival_lift`` callable (default: never active), which p3 backs with
+``presence.arrival_lift_active``; with it active the schedule applies with reason
+``arriving``. ``general.away_temp_default`` is read defensively (16.0 if absent).
 
 Frost floor (09, FR-241): a numeric *E* below ``general.frost_protection_temp`` is
 raised to it with reason ``frost_floor``; Off stays Off.
@@ -36,9 +42,9 @@ raised to it with reason ``frost_floor``; Off stays Off.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from ..const import OFF, GlobalMode, Reason, ScheduleKind
 from ..models import StoreData, Target
@@ -55,7 +61,10 @@ from .types import (
 if TYPE_CHECKING:
     from ..runtime import HeatwiseRuntime
 
-__all__ = ["EffectiveTargetEngine", "apply_frost_floor"]
+__all__ = ["DEFAULT_AWAY_TEMP", "EffectiveTargetEngine", "apply_frost_floor"]
+
+#: Fallback when ``general.away_temp_default`` is absent (09 Global mode automation).
+DEFAULT_AWAY_TEMP = 16.0
 
 
 def apply_frost_floor(
@@ -78,8 +87,10 @@ class EffectiveTargetEngine:
         clock: Clock,
         schedules: ScheduleLookup,
         overrides: OverrideApi,
+        arrival_lift: Callable[[], bool] | None = None,
     ) -> None:
         """Create the engine (see the module docstring for the arguments)."""
+        self._arrival_lift = arrival_lift or (lambda: False)
         self._get_data = get_data
         self._clock = clock
         self._schedules = schedules
@@ -92,9 +103,10 @@ class EffectiveTargetEngine:
         clock: Clock,
         schedules: ScheduleLookup,
         overrides: OverrideApi,
+        arrival_lift: Callable[[], bool] | None = None,
     ) -> EffectiveTargetEngine:
         """Create an engine over a fixed Store data object."""
-        return cls(lambda: data, clock, schedules, overrides)
+        return cls(lambda: data, clock, schedules, overrides, arrival_lift)
 
     @classmethod
     def from_runtime(
@@ -103,9 +115,10 @@ class EffectiveTargetEngine:
         clock: Clock,
         schedules: ScheduleLookup,
         overrides: OverrideApi,
+        arrival_lift: Callable[[], bool] | None = None,
     ) -> EffectiveTargetEngine:
         """Create an engine that follows ``runtime.data``."""
-        return cls(lambda: runtime.data, clock, schedules, overrides)
+        return cls(lambda: runtime.data, clock, schedules, overrides, arrival_lift)
 
     def effective_target(
         self,
@@ -151,8 +164,28 @@ class EffectiveTargetEngine:
         ):
             return EffectiveTarget(OFF, Reason.GLOBAL_OFF)
 
-        # Row 4: global Away with presence enabled. P2 (presence/away): never applicable
-        # in the MVP (``heatwise/mode/set`` answers ``phase_disabled`` for Away).
+        # Row 4: global Away with presence enabled and no arrival lift (D3, D4).
+        away = data["global"]["mode"] == GlobalMode.AWAY.value
+        lifted = away and bool(self._arrival_lift())
+        if (
+            TargetRule.AWAY not in excluded
+            and away
+            and room["presence_enabled"]
+            and not lifted
+        ):
+            scheduled = self._schedules.scheduled_target(room_id, at, ScheduleKind.ROOM)
+            if scheduled is None:
+                return EffectiveTarget(frost, Reason.FROST_FLOOR)
+            if scheduled == OFF:
+                return EffectiveTarget(OFF, Reason.AWAY)
+            general = cast("dict[str, Any]", data["settings"]["general"])
+            away_t = room["away_temp"]
+            if away_t is None:
+                away_t = general.get("away_temp_default", DEFAULT_AWAY_TEMP)
+            return apply_frost_floor(
+                min(float(scheduled), float(away_t)), Reason.AWAY, frost
+            )
+
         # Row 5: preheat active. P3 (preheat): never applicable in the MVP.
 
         # Row 6: the scheduled target (cannot be excluded).
@@ -160,4 +193,5 @@ class EffectiveTargetEngine:
         if scheduled is None:
             # A valid Store always has a room schedule; stay safe rather than crash.
             return EffectiveTarget(frost, Reason.FROST_FLOOR)
-        return apply_frost_floor(scheduled, Reason.SCHEDULE, frost)
+        reason = Reason.ARRIVING if lifted else Reason.SCHEDULE
+        return apply_frost_floor(scheduled, reason, frost)
