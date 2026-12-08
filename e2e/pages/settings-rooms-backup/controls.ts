@@ -13,8 +13,7 @@ import { type Locator, type Page } from '@playwright/test';
  */
 export async function chooseOption(page: Page, combobox: Locator, option: string | RegExp): Promise<void> {
   await combobox.click();
-  // A string matches the start of the name: "Use household default (currently: Until next schedule change)" contains
-  // the plain option's name, and some options carry a hint after their label.
+  // A string matches the start of the name, because some options carry a hint after their label.
   const name = typeof option === 'string' ? new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) : option;
   const target = page.getByRole('option', { name });
   await target.waitFor();

@@ -6,6 +6,13 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
 add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
 
+## [Unreleased]
+
+### Fixed
+
+- Duration picker: the ∞ ("until the next schedule change") mark now sits centred on its line on the slider instead of to the left of it.
+- Room settings: the "When a room is changed by hand" option that follows the household setting now reads just "Use household default", without the "(currently: …)" note.
+
 ## [1.0.0-beta.10] - 2026-12-08
 
 ### Changed
