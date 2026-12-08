@@ -42,11 +42,13 @@
 .person {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--hw-space-3);
+  gap: var(--hw-space-1) var(--hw-space-3);
 }
 
 .state {
   color: var(--hw-text-muted);
-  overflow-wrap: anywhere;
+  // break-word keeps the word whole: the row wraps the state below the name instead of splitting it.
+  overflow-wrap: break-word;
 }

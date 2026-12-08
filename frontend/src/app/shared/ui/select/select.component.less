@@ -29,7 +29,8 @@
 }
 
 .value {
-  overflow-wrap: anywhere;
+  // break-word (not anywhere): the value keeps its longest word as its minimum width, so it wraps at spaces, never mid-word.
+  overflow-wrap: break-word;
 }
 
 .placeholder {
