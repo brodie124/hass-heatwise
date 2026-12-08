@@ -78,16 +78,14 @@ describe('S-05c household defaults (FR-011, FR-012, FR-215, FR-218, FR-241)', ()
     expect(isDisabled(saveButton())).toBe(true);
   });
 
-  it('design decision: P2 fields (away temperature, phone allow-list) are absent', async () => {
+  it('design decision: the phone allow-list is absent', async () => {
     await create();
 
     const text = (root.textContent ?? '').toLowerCase();
     for (const hidden of [
-      'away',
       'phone',
       'allow-list',
       'allow list',
-      'presence',
     ])
       expect(text).not.toContain(hidden);
   });
@@ -160,6 +158,28 @@ describe('S-05c household defaults (FR-011, FR-012, FR-215, FR-218, FR-241)', ()
     expect(api.setSettingsAsync).toHaveBeenCalledWith({ general: { frost_protection_temp: 8 } });
     expect(toast.show).toHaveBeenCalledWith(expect.objectContaining({ message: 'Household defaults saved.' }));
     expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it('FR-303: loads the default away temperature, validates 5..21 °C in steps of 0.5 and saves it', async () => {
+    await create();
+    expect(fieldValue(root, 'Default away temperature')).toBe('16');
+
+    for (const bad of [
+      '4.5',
+      '21.5',
+      '16.3',
+    ]) {
+      await edit('Default away temperature', bad);
+      expect(fieldError(root, 'Default away temperature')).not.toBeNull();
+      expect(isDisabled(saveButton())).toBe(true);
+    }
+
+    await edit('Default away temperature', '17.5');
+    expect(fieldError(root, 'Default away temperature')).toBeNull();
+    saveButton()?.click();
+    await settle(fixture);
+
+    expect(api.setSettingsAsync).toHaveBeenCalledWith({ general: { away_temp_default: 17.5 } });
   });
 
   it('FR-218: saves the default override policy with its duration', async () => {

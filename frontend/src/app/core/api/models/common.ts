@@ -28,9 +28,9 @@ export interface OverrideEnd {
 // Room override policy (04 § rooms map).
 export type OverridePolicy = OverrideEnd;
 
-// MVP global modes. `away` is P2 and returns phase_disabled, so it is not selectable.
+// Global modes; `away` is set manually here or by presence (ADR-021).
 export type GlobalMode = 'home' | 'away' | 'off';
-export type SettableGlobalMode = 'home' | 'off';
+export type SettableGlobalMode = 'home' | 'away' | 'off';
 
 // `invalid_schedule`: `{ day, index, rule }` with a 0-based block `index` (null for a day-level problem, day "*" for a
 // malformed week). `invalid_setting`: `{ key, rule, detail? }`.

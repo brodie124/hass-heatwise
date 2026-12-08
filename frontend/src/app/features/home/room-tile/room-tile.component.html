@@ -32,5 +32,7 @@
   </div>
   @if (disabled()) {
     <p class="note">{{ s.home.disabled }}</p>
+  } @else if (presenceNote(); as note) {
+    <p class="note presence">{{ note }}</p>
   }
 </hw-tile>

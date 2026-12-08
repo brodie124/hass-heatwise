@@ -1,0 +1,151 @@
+<hw-page-header
+  [heading]="s.presenceTitle"
+  [backUrl]="backUrl"
+>
+  @if (isAdmin() && loadState() === 'ready') {
+    <hw-button
+      variant="primary"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (click)="saveAsync()"
+    >
+      {{ s.presenceSave }}
+    </hw-button>
+  }
+</hw-page-header>
+
+@switch (loadState()) {
+  @case ('loading') {
+    <div
+      class="content"
+      role="status"
+      [attr.aria-label]="s.roomsLoading"
+    >
+      <hw-skeleton shape="tile" />
+      <hw-skeleton shape="tile" />
+    </div>
+  }
+  @case ('failed') {
+    <hw-empty-state
+      icon="warning"
+      [heading]="s.presenceLoadFailed"
+    >
+      <hw-button
+        variant="primary"
+        (click)="retry()"
+      >
+        {{ common.retry }}
+      </hw-button>
+    </hw-empty-state>
+  }
+  @case ('ready') {
+    <form
+      class="content"
+      [formGroup]="form"
+      (ngSubmit)="saveAsync()"
+    >
+      <p class="intro">{{ s.presenceIntro }}</p>
+      @if (generalViolations().length > 0) {
+        <hw-banner
+          severity="error"
+          live="assertive"
+          [heading]="s.serverRejectedTitle"
+        >
+          <ul class="violations">
+            @for (line of generalViolations(); track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </hw-banner>
+      }
+
+      <section aria-labelledby="presence-status">
+        <h2
+          id="presence-status"
+          class="section"
+        >
+          {{ s.presenceStatusHeading }}
+        </h2>
+        <p class="hint">{{ s.presenceHouse(houseText()) }}</p>
+        @if (status().length === 0) {
+          <p class="hint">{{ s.presenceStatusEmpty }}</p>
+        } @else {
+          <ul class="status">
+            @for (entry of status(); track entry.id) {
+              <li class="person">
+                <span>{{ entry.name }}</span>
+                <span class="state">
+                  {{ entry.state }}
+                  @if (entry.stale) {
+                    · {{ s.presenceStale }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <hw-toggle
+        formControlName="auto"
+        [ariaLabel]="s.presenceAutoLabel"
+      >
+        {{ s.presenceAutoLabel }}
+      </hw-toggle>
+      <p class="hint">{{ s.presenceAutoHint }}</p>
+
+      <section aria-labelledby="presence-participants">
+        <h2
+          id="presence-participants"
+          class="section"
+        >
+          {{ s.presenceParticipantsHeading }}
+        </h2>
+        @if (persons().length === 0) {
+          <hw-empty-state
+            icon="home"
+            [heading]="s.presenceNoPersons"
+            [message]="s.presenceNoPersonsHint"
+          />
+        } @else {
+          <p class="hint">{{ s.presenceParticipantsHint }}</p>
+          <ul class="people">
+            @for (person of persons(); track person.entity_id) {
+              <li class="person">
+                <hw-checkbox
+                  [checked]="isSelected(person.entity_id)"
+                  [disabled]="locked()"
+                  (checkedChange)="toggleParticipant(person.entity_id, $event)"
+                >
+                  {{ person.name }}
+                </hw-checkbox>
+                <span class="state">{{ stateText(person.state) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <hw-select
+        formControlName="zone"
+        [label]="s.presenceZoneLabel"
+        [hint]="s.presenceZoneHint"
+        [options]="zoneOptions()"
+        [serverError]="fieldErrors()['zone'] ?? null"
+      />
+
+      <hw-text-field
+        formControlName="timeout"
+        kind="number"
+        inputMode="numeric"
+        [label]="s.presenceTimeoutLabel"
+        [hint]="s.presenceTimeoutHint"
+        [suffix]="s.minutesSuffix"
+        [step]="1"
+        [required]="true"
+        [errors]="timeoutErrors"
+        [serverError]="fieldErrors()['timeout'] ?? null"
+      />
+    </form>
+  }
+}

@@ -82,6 +82,27 @@
         [allowInherit]="true"
         [durationServerError]="durationError()"
       />
+
+      <hw-text-field
+        [formControl]="awayTemp"
+        kind="number"
+        [label]="s.roomAwayTempLabel"
+        [hint]="awayHint()"
+        [suffix]="unitLabel()"
+        [step]="0.5"
+        [errors]="awayErrors()"
+        [serverError]="awayError()"
+      />
+
+      <hw-toggle
+        [checked]="presence()"
+        [disabled]="!isAdmin() || saving()"
+        [ariaLabel]="s.roomPresenceLabel"
+        (checkedChange)="setPresence($event)"
+      >
+        {{ s.roomPresenceLabel }}
+      </hw-toggle>
+      <p class="hint">{{ s.roomPresenceHint }}</p>
     </div>
   }
 }

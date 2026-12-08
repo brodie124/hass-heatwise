@@ -32,6 +32,7 @@ import {
 } from '../../../shared/ui';
 import { PolicyForm, samePolicy } from '../model/policy-form';
 import {
+  AWAY_RANGE_C,
   BOOST_DURATION_RANGE,
   FROST_RANGE_C,
   MappedViolations,
@@ -54,6 +55,7 @@ interface Rejection {
 const KEY_TO_CONTROL: Record<string, string> = {
   'general.frost_protection_temp': 'frost',
   'general.boost_temp': 'boostTemp',
+  'general.away_temp_default': 'awayDefault',
   'general.boost_duration_min': 'boostDuration',
   'general.default_override_policy.duration_min': 'duration',
   'general.default_override_policy': 'duration',
@@ -63,8 +65,8 @@ const KEY_TO_CONTROL: Record<string, string> = {
 const FALLBACK_TEMP_C = { min: 5, max: 25 } as const;
 
 // S-05c Household defaults (05 § S-05, FR-011, FR-012, FR-215, FR-218, FR-241): frost protection temperature,
-// boost target and duration, default override policy for new rooms. The P2 away temperature and phone allow-list
-// are not part of this build. Values are in HA's display unit; ranges are 04's °C limits converted (IR-15).
+// default away temperature (S-05c), boost target and duration, default override policy for new rooms.
+// The phone allow-list is not part of this build. Values are in HA's display unit; ranges are 04's °C limits converted (IR-15).
 @Component({
   selector: 'hw-household-defaults-page',
   imports: [
@@ -109,6 +111,9 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
     () => this._saved()?.temp_max ?? limitInUnit(FALLBACK_TEMP_C.max, this.unitLabel()),
   );
 
+  protected readonly awayMin = computed(() => limitInUnit(AWAY_RANGE_C.min, this.unitLabel()));
+  protected readonly awayMax = computed(() => limitInUnit(AWAY_RANGE_C.max, this.unitLabel()));
+
   protected readonly policy = new PolicyForm();
   protected readonly form = new FormGroup({
     frost: new FormControl<number | null>(null, {
@@ -125,6 +130,15 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
         temperatureInRange(
           () => this.boostMin(),
           () => this.boostMax(),
+          () => this.unitLabel(),
+        ),
+      ],
+    }),
+    awayDefault: new FormControl<number | null>(null, {
+      validators: [
+        temperatureInRange(
+          () => this.awayMin(),
+          () => this.awayMax(),
           () => this.unitLabel(),
         ),
       ],
@@ -168,6 +182,9 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
     if (values.boostTemp !== null && values.boostTemp !== saved.boost_temp)
       changes.boost_temp = values.boostTemp;
 
+    if (values.awayDefault !== null && values.awayDefault !== saved.away_temp_default)
+      changes.away_temp_default = values.awayDefault;
+
     if (values.boostDuration !== null && values.boostDuration !== saved.boost_duration_min)
       changes.boost_duration_min = values.boostDuration;
 
@@ -195,9 +212,17 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
   protected readonly boostTempHint = computed(() =>
     this.s.boostTempHint(formatNumber(this.boostMin()), formatNumber(this.boostMax()), this.unitLabel()),
   );
+  protected readonly awayHint = computed(() =>
+    this.s.awayDefaultHint(formatNumber(this.awayMin()), formatNumber(this.awayMax()), this.unitLabel()),
+  );
   protected readonly rangeErrors = computed(() => {
     const unit = this.unitLabel();
     return {
+      away: {
+        required: this.s.errRange(formatNumber(this.awayMin()), formatNumber(this.awayMax()), unit),
+        range: this.s.errRange(formatNumber(this.awayMin()), formatNumber(this.awayMax()), unit),
+        step: this.s.errStep,
+      },
       frost: {
         required: this.s.errRange(formatNumber(this.frostMin()), formatNumber(this.frostMax()), unit),
         range: this.s.errRange(formatNumber(this.frostMin()), formatNumber(this.frostMax()), unit),
@@ -325,6 +350,7 @@ export class HouseholdDefaultsPageComponent implements HasUnsavedChanges {
     this.form.setValue({
       frost: general.frost_protection_temp,
       boostTemp: general.boost_temp,
+      awayDefault: general.away_temp_default,
       boostDuration: general.boost_duration_min,
     });
     this.policy.load(general.default_override_policy);

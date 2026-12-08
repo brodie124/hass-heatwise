@@ -29,15 +29,16 @@ describe('FR-534 / NFR-515 route table (05 § URL routes)', () => {
       'settings/rooms/:id',
       'settings/rooms/:id/split',
       'settings/backup',
+      'settings/presence',
     ]) {
       expect(byPath(path), path).toBeDefined();
     }
   });
 
-  it('has no P2 / Backlog routes: history, fallback editor, presence, devices', () => {
+  it('has no P2 / Backlog routes: history, fallback editor, devices', () => {
     const paths = all.map(route => route.path ?? '');
     for (const path of paths) {
-      expect(path).not.toMatch(/history|fallback|presence|devices/);
+      expect(path).not.toMatch(/history|fallback|devices/);
     }
   });
 

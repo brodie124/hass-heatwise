@@ -1,6 +1,7 @@
 import { OverrideEnd, OverridePolicy, Target, TemperatureUnit, Uuid } from './common';
 import {
   EntityCandidates,
+  PresenceCandidates,
   ImportMode,
   ImportRemap,
   ImportSummary,
@@ -143,5 +144,6 @@ export interface ImportRunResult {
 
 export type SnapshotResult = Snapshot;
 export type CandidatesResult = EntityCandidates;
+export type PresenceCandidatesResult = PresenceCandidates;
 export type OverrideTarget = Target;
 export type OverrideEndParam = OverrideEnd;

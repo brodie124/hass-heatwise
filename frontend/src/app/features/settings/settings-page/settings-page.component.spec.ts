@@ -194,10 +194,11 @@ describe('S-05 settings index (FR-521, FR-529, IR-13)', () => {
     expect(normalise(manage as Element)).not.toContain('Add, rename');
   });
 
-  it('hides P2 items: no Presence or Paired phones rows', async () => {
+  it('shows the Presence row (S-05d) and no Paired phones row (P2)', async () => {
     await create(true);
 
-    expect(root.textContent).not.toContain('Presence');
+    expect(root.textContent).toContain('Presence');
+    expect(root.querySelector('a[href="/settings/presence"]')).not.toBeNull();
     expect(root.textContent).not.toContain('Paired phones');
   });
 });

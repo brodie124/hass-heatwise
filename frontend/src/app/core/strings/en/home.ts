@@ -3,6 +3,7 @@ export const HOME_STRINGS = {
   title: 'Heatwise',
   modeLabel: 'Heating mode',
   modeHome: 'Home',
+  modeAway: 'Away',
   modeOff: 'Off',
   // IR-10: "Heating off · Undo" for 8 s.
   heatingOff: 'Heating off',
@@ -14,6 +15,14 @@ export const HOME_STRINGS = {
   resumeAllFailed: 'Could not resume the schedules. Try again.',
   settings: 'Settings',
   settingsNeedsAttention: 'Settings, needs attention',
+  // One-line caption under the mode control (05 § S-01, IR-01: wording keyed off the server's reason_text_key).
+  captionEveryoneAway: "Everyone's away",
+  captionSomeoneArriving: 'Someone is on the way home · following schedule',
+  captionSetManually: 'Set manually',
+  captionArriving: 'Someone is on the way home',
+  // Tile note (05 § Per-room states): "Away · 16°" and the arriving text.
+  tileAway: (target: string) => `Away · ${target}`,
+  tileArriving: 'Someone is on the way home · following schedule',
   roomList: 'Rooms',
   roomsLoading: 'Loading rooms',
   disabled: 'Disabled',

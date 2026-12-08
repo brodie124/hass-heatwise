@@ -7,6 +7,7 @@ import { SettingsGeneralPageComponent } from './settings-general-page/settings-g
 import { RoomSettingsPageComponent } from './room-settings-page/room-settings-page.component';
 import { HouseholdDefaultsPageComponent } from './household-defaults-page/household-defaults-page.component';
 import { LeaseSettingsPageComponent } from './lease-settings-page/lease-settings-page.component';
+import { PresenceSettingsPageComponent } from './presence-settings-page/presence-settings-page.component';
 
 // Eager routes only (ADR-020, SW-03): components are imported directly, nothing is lazy-loaded.
 export const settingsRoutes: Routes = [
@@ -46,6 +47,17 @@ export const settingsRoutes: Routes = [
     path: 'settings/lease',
     title: EN_STRINGS.settings.leaseTitle,
     component: LeaseSettingsPageComponent,
+    canActivate: [
+      adminGuard,
+    ],
+    canDeactivate: [
+      unsavedChangesGuard,
+    ],
+  },
+  {
+    path: 'settings/presence',
+    title: EN_STRINGS.settings.presenceTitle,
+    component: PresenceSettingsPageComponent,
     canActivate: [
       adminGuard,
     ],

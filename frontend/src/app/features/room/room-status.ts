@@ -185,6 +185,24 @@ export function roomStatus(room: RoomState, strings: Strings, context: StatusCon
     };
   }
 
+  if (room.reason === 'away') {
+    return {
+      headline: strings.room.awayHeadline(formatTarget(room.effective_target, context.unit, strings)),
+      detail: null,
+      notes,
+      tone: 'cool',
+    };
+  }
+
+  if (room.reason === 'arriving') {
+    return {
+      headline: strings.room.arrivingHeadline,
+      detail: strings.room.arrivingDetail,
+      notes,
+      tone: 'neutral',
+    };
+  }
+
   if (room.reason === 'global_off')
     return { headline: strings.room.heatingOffForHome, detail: null, notes, tone: 'off' };
 

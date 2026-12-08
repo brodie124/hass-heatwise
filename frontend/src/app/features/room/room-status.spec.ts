@@ -221,3 +221,19 @@ describe('IR-23 one tone per room state, shared by tile and dial', () => {
     expect(pendingToneForTarget(21)).toBe('manual');
   });
 });
+
+describe('FR-303 / FR-313 away and arriving status (05 § Per-room states)', () => {
+  it('Away names the away target', () => {
+    const room = makeRoomState('r1', 'Study', { reason: 'away', effective_target: 16 });
+    const status = roomStatus(room, EN_STRINGS, CONTEXT);
+    expect(status.headline).toBe('Away · 16°');
+    expect(status.detail).toBeNull();
+  });
+
+  it('Arriving says someone is on the way home and that the room follows the schedule', () => {
+    const room = makeRoomState('r1', 'Study', { reason: 'arriving' });
+    const status = roomStatus(room, EN_STRINGS, CONTEXT);
+    expect(status.headline).toBe('Someone is on the way home');
+    expect(status.detail).toBe('following schedule');
+  });
+});

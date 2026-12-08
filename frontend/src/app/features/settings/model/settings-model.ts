@@ -7,6 +7,8 @@ import { Strings } from '../../../core/strings/strings';
 // 04 § settings object: limits of every setting this package edits. Temperatures are °C in 04; the server sends and
 // accepts values in HA's display unit, so the limits are converted for display (IR-15, 04 § Conventions).
 export const FROST_RANGE_C = { min: 5, max: 12 } as const;
+export const AWAY_RANGE_C = { min: 5, max: 21 } as const;
+export const APPROACH_TIMEOUT_RANGE = { min: 10, max: 240 } as const;
 export const BOOST_DURATION_RANGE = { min: 5, max: 180 } as const;
 export const POLICY_DURATION_RANGE = { min: 5, max: 720 } as const;
 export const POLICY_DURATION_DEFAULT = 120;

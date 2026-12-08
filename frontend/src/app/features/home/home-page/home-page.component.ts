@@ -27,7 +27,7 @@ import { RoomTileComponent } from '../room-tile/room-tile.component';
 // IR-10: "Heating off · Undo" stays for 8 s.
 export const UNDO_MS = 8000;
 
-// S-01 Home (05 § S-01): the global mode (Home | Off in MVP), "Resume all" while an override exists, one tile per room
+// S-01 Home (05 § S-01): the global mode (Home | Away | Off) with a one-line caption saying why (presence), "Resume all" while an override exists, one tile per room
 // in the admin-defined order, and the settings icon. The single banner slot belongs to the shell. The server decides
 // everything shown (IR-01); a mode change is shown at once and rolled back with a toast when it fails (IR-06).
 @Component({
@@ -74,8 +74,24 @@ export class HomePageComponent {
   );
   protected readonly modeOptions: SegmentOption[] = [
     { value: 'home', label: this.s.home.modeHome },
+    { value: 'away', label: this.s.home.modeAway },
     { value: 'off', label: this.s.home.modeOff },
   ];
+
+  // One line under the control, worded from the server's `reason_text_key` (IR-01: nothing is derived here).
+  protected readonly caption = computed<string | null>(() => {
+    const global = this._store.global();
+    switch (global?.reason_text_key) {
+      case 'everyone_away':
+        return this.s.home.captionEveryoneAway;
+      case 'someone_arriving':
+        return this.s.home.captionSomeoneArriving;
+      case 'set_manually':
+        return this.s.home.captionSetManually;
+      default:
+        return global?.house_presence === 'arriving' ? this.s.home.captionArriving : null;
+    }
+  });
 
   protected readonly overrideCount = computed(() => this._store.roomsWithOverride().length);
   protected readonly showResumeAll = computed(() => this._store.hasOverride());
@@ -94,7 +110,7 @@ export class HomePageComponent {
   );
 
   protected onModeChange(value: OptionValue): void {
-    if (value === 'home' || value === 'off')
+    if (value === 'home' || value === 'away' || value === 'off')
       void this.changeModeAsync(value, true);
   }
 
@@ -133,8 +149,8 @@ export class HomePageComponent {
   }
 
   private offerUndo(previous: GlobalMode | null): void {
-    // Away is P2: it cannot be set again from here, so there is nothing to undo to.
-    if (previous !== 'home')
+    // Undo restores the mode before Off (IR-10).
+    if (previous === null || previous === 'off')
       return;
 
     this._toast.show({
@@ -142,7 +158,7 @@ export class HomePageComponent {
       durationMs: UNDO_MS,
       action: {
         label: this.s.home.undo,
-        handler: () => void this.changeModeAsync('home', false),
+        handler: () => void this.changeModeAsync(previous, false),
       },
     });
   }
@@ -159,6 +175,13 @@ export class HomePageComponent {
   }
 
   private modeLabel(mode: GlobalMode | null): string {
-    return mode === 'off' ? this.s.home.modeOff : this.s.home.modeHome;
+    switch (mode) {
+      case 'off':
+        return this.s.home.modeOff;
+      case 'away':
+        return this.s.home.modeAway;
+      default:
+        return this.s.home.modeHome;
+    }
   }
 }

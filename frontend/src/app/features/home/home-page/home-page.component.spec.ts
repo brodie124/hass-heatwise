@@ -320,11 +320,12 @@ describe('FR-510 / FR-521 home states', () => {
     expect(el.querySelector('hw-banner')).toBeNull();
   });
 
-  it('shows only Home and Off in the global mode control (Away is P2)', async () => {
+  it('FR-302: shows Home, Away and Off in the global mode control', async () => {
     const { el } = await setup(rooms(makeRoomState('a', 'Room')));
     const labels = Array.from(el.querySelectorAll('[role="radio"]')).map(button => button.textContent?.trim());
     expect(labels).toEqual([
       'Home',
+      'Away',
       'Off',
     ]);
     expect(radio(el, 'Home').getAttribute('aria-checked')).toBe('true');
@@ -753,5 +754,110 @@ describe('FR-515 / IR-06 / IR-23 pending state on tiles and the mode control (is
     release();
     await flush();
     expect(row.classList.contains('hw-pending')).toBe(false);
+  });
+});
+
+describe('FR-302 / FR-311 / FR-510 Away segment, caption and presence tiles (05 § S-01)', () => {
+  const caption = (el: HTMLElement) => el.querySelector('.caption')?.textContent?.trim() ?? null;
+
+  it('FR-302: choosing Away sends mode/set away with no confirmation and no Undo', async () => {
+    const { el, api, toast, flush } = await setup(rooms(makeRoomState('a', 'Room')));
+    const shown: unknown[] = [];
+    vi.spyOn(toast, 'show').mockImplementation(options => void shown.push(options) as never);
+
+    radio(el, 'Away').click();
+    await flush();
+
+    expect(api.setModeAsync).toHaveBeenCalledWith('away');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(shown).toEqual([]);
+  });
+
+  it('FR-302: the control shows the server\'s Away mode', async () => {
+    const { el } = await setup({ global: makeGlobalState({ mode: 'away', mode_source: 'manual' }), ...rooms(makeRoomState('a', 'Room')) });
+
+    expect(radio(el, 'Away').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('IR-10: Off from Away offers an Undo that restores Away', async () => {
+    const { el, api, toast, flush } = await setup({
+      global: makeGlobalState({ mode: 'away' }),
+      ...rooms(makeRoomState('a', 'Room')),
+    });
+    const shown: { action?: { handler: () => void } }[] = [];
+    vi.spyOn(toast, 'show').mockImplementation(options => void shown.push(options) as never);
+
+    radio(el, 'Off').click();
+    await flush();
+    shown[0].action?.handler();
+    await flush();
+
+    expect(api.setModeAsync.mock.calls.map(call => call[0])).toEqual([
+      'off',
+      'away',
+    ]);
+  });
+
+  it.each([
+    [
+      'everyone_away',
+      "Everyone's away",
+    ],
+    [
+      'someone_arriving',
+      'Someone is on the way home · following schedule',
+    ],
+    [
+      'set_manually',
+      'Set manually',
+    ],
+  ])('FR-311: reason_text_key %s is shown as a one-line caption under the control (not a banner)', async (key, text) => {
+    const { el } = await setup({
+      global: makeGlobalState({ mode: 'away', mode_source: 'presence', reason_text_key: key }),
+      ...rooms(makeRoomState('a', 'Room')),
+    });
+
+    expect(caption(el)).toBe(text);
+    expect(el.querySelector('hw-banner')).toBeNull();
+  });
+
+  it('shows no caption without a reason, and the arriving house presence when there is no key', async () => {
+    const first = await setup(rooms(makeRoomState('a', 'Room')));
+    expect(caption(first.el)).toBeNull();
+    TestBed.resetTestingModule();
+
+    const second = await setup({
+      global: makeGlobalState({ house_presence: 'arriving', reason_text_key: null }),
+      ...rooms(makeRoomState('a', 'Room')),
+    });
+    expect(caption(second.el)).toBe('Someone is on the way home');
+  });
+
+  it('FR-303: a room tile in Away reads "Away · 16°" (server reason and target)', async () => {
+    const { el } = await setup(
+      rooms(makeRoomState('a', 'Study', { reason: 'away', effective_target: 16, scheduled_target: 21 })),
+    );
+
+    expect(tileOf(el, 'Study').querySelector('.presence')?.textContent?.trim()).toBe('Away · 16°');
+    expect(tileOf(el, 'Study').querySelector('a')?.getAttribute('aria-label')).toContain('Away · 16°');
+  });
+
+  it('FR-313: an arriving room tile reads "Someone is on the way home · following schedule"', async () => {
+    const { el } = await setup(rooms(makeRoomState('a', 'Study', { reason: 'arriving' })));
+
+    expect(tileOf(el, 'Study').querySelector('.presence')?.textContent?.trim()).toBe(
+      'Someone is on the way home · following schedule',
+    );
+  });
+
+  it('shows no presence note on an ordinary or disabled tile', async () => {
+    const { el } = await setup(
+      rooms(
+        makeRoomState('a', 'Normal'),
+        makeRoomState('b', 'Off room', { sort_order: 1, enabled: false, reason: 'disabled' }),
+      ),
+    );
+
+    expect(el.querySelector('.presence')).toBeNull();
   });
 });

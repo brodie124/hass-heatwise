@@ -79,6 +79,12 @@
         [secondary]="leaseValue()"
         [routerLink]="paths.lease"
       />
+      <hw-list-row
+        class="hw-bleed"
+        [text]="s.presenceRow"
+        [secondary]="s.presenceRowHint"
+        [routerLink]="paths.presence"
+      />
       @if (hasTadoRoom()) {
         <hw-list-row
           class="hw-bleed"

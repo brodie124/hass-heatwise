@@ -5,6 +5,7 @@ export const APP_PATHS = {
   settingsGeneral: '/settings/general',
   defaults: '/settings/defaults',
   lease: '/settings/lease',
+  presence: '/settings/presence',
   manageRooms: '/settings/rooms',
   newRoom: '/settings/rooms/new',
   backup: '/settings/backup',

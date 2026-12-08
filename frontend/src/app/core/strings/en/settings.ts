@@ -5,6 +5,7 @@ export const SETTINGS_STRINGS = {
   roomTitle: 'Room settings',
   defaultsTitle: 'Household defaults',
   leaseTitle: 'Tado manual-control timer',
+  presenceTitle: 'Presence',
 
   // --- S-05 index (05 wireframe) ---
   sectionGeneral: 'General',
@@ -20,6 +21,8 @@ export const SETTINGS_STRINGS = {
   newThermostatsCount: (count: number) => (count === 1 ? '1 new thermostat' : `${count} new thermostats`),
   defaultsRow: 'Defaults (frost, boost, override)',
   leaseRow: 'Tado manual-control timer',
+  presenceRow: 'Presence',
+  presenceRowHint: 'Automatic Home and Away',
   tadoChecklistRow: 'tado° app checklist',
   tadoChecklistHint: 'Settings to check in the tado° app',
   tadoChecklistRemind: 'Remind me again',
@@ -145,6 +148,63 @@ export const SETTINGS_STRINGS = {
   errLeaseNudgeHold: 'Enter a whole number of seconds from 2 to 30.',
   errLeaseAlignedDelay: 'Enter a whole number of seconds from 0 to 600.',
   errLeaseFailure: 'Enter a whole number from 1 to 10.',
+
+  // --- S-05b away temperature / presence, S-05c default away temperature ---
+  roomAwayTempLabel: 'Away temperature',
+  roomAwayTempHint: (current: string) => `Leave empty to use the household default (${current}).`,
+  roomAwayTempHintNoDefault: 'Leave empty to use the household default.',
+  roomPresenceLabel: 'Follow presence',
+  roomPresenceHint: 'Switch to the away temperature when the house is empty.',
+  errAwayRange: (min: string, max: string, unit: string) => `Enter a value from ${min} to ${max} ${unit}, or leave it empty.`,
+  awayDefaultLabel: 'Default away temperature',
+  awayDefaultHint: (min: string, max: string, unit: string) =>
+    `Used by rooms without their own away temperature. ${min} to ${max} ${unit}.`,
+
+  // --- S-05d Presence (ADR-021) ---
+  presenceIntro: 'Heatwise can switch the house to Away when everyone is out, using the people you choose below.',
+  presenceLoadFailed: 'Could not load the presence settings.',
+  presenceSave: 'Save',
+  presenceSaved: 'Presence settings saved.',
+  presenceViewOnly: 'Only Home Assistant administrators can change presence settings.',
+  presenceCurrent: 'Right now',
+  presenceHouse: (state: string) => `House: ${state}`,
+  presenceHouseHome: 'Home',
+  presenceHouseArriving: 'Someone is on the way home',
+  presenceHouseAway: 'Away',
+  presenceHouseUnknown: 'Unknown',
+  presenceAutoLabel: 'Switch Home and Away automatically',
+  presenceAutoHint: 'When off, you set Home and Away yourself.',
+  presenceParticipantsHeading: 'Who counts',
+  presenceParticipantsHint: 'The house is Away when none of these people is home.',
+  presenceState: (state: string) => {
+    switch (state) {
+      case 'home':
+        return 'Home';
+      case 'approaching':
+        return 'On the way home';
+      case 'away':
+      case 'not_home':
+        return 'Away';
+      case 'unknown':
+      case 'unavailable':
+        return 'Unknown';
+      default:
+        return state;
+    }
+  },
+  presenceStale: 'not heard from recently',
+  presenceNoPersons: 'No people found in Home Assistant',
+  presenceNoPersonsHint: 'Add a person in Home Assistant (Settings, People) and come back.',
+  presenceNoParticipants: 'No one selected yet.',
+  presenceZoneLabel: 'Approach zone',
+  presenceZoneHint: 'Entering this zone counts as "on the way home". Optional.',
+  presenceZoneNone: 'None',
+  presenceZoneRadius: (radius: number) => `${radius} m`,
+  presenceTimeoutLabel: 'Approach timeout',
+  presenceTimeoutHint: 'How long someone can stay in the approach zone before it stops counting. 10 to 240 minutes.',
+  errPresenceTimeout: 'Enter a whole number of minutes from 10 to 240.',
+  presenceStatusHeading: 'Current status',
+  presenceStatusEmpty: 'No participants selected.',
 
   // --- shared form text ---
   errWholeNumber: 'Enter a whole number.',

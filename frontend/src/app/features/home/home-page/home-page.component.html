@@ -23,6 +23,9 @@
     [disabled]="!canAct() || modeBusy()"
     (valueChange)="onModeChange($event)"
   />
+  @if (caption(); as caption) {
+    <p class="caption">{{ caption }}</p>
+  }
 
   @if (showResumeAll()) {
     <hw-list-row

@@ -42,6 +42,34 @@ describe('FR-514 / FR-526 / NFR-514 typed WebSocket API service', () => {
     ]);
   });
 
+  it('reads presence candidates and refuses a malformed answer', async () => {
+    const good = {
+      persons: [
+        { entity_id: 'person.anna', name: 'Anna', state: 'home' },
+      ],
+      zones: [
+        { entity_id: 'zone.school', name: 'School', radius_m: 100 },
+      ],
+    };
+    const first = setup(true, vi.fn().mockResolvedValue(good));
+    const ok = await first.api.getPresenceCandidatesAsync();
+    expect(first.send).toHaveBeenCalledWith({ type: 'heatwise/presence/candidates' });
+    expect(ok).toEqual({ ok: true, value: good });
+    TestBed.resetTestingModule();
+    const second = setup(true, vi.fn().mockResolvedValue({ persons: [
+      { entity_id: 1 },
+    ], zones: [] }));
+    const bad = await second.api.getPresenceCandidatesAsync();
+    expect(bad.ok).toBe(false);
+    expect(!bad.ok && bad.error.code).toBe('invalid_response');
+  });
+
+  it('FR-5xx: sends away through mode/set', async () => {
+    const { api, send } = setup(true, vi.fn().mockResolvedValue({ global_state: {} }));
+    await api.setModeAsync('away');
+    expect(send).toHaveBeenCalledWith({ type: 'heatwise/mode/set', mode: 'away' });
+  });
+
   it('IR-26: omits `end` when the picker is at the room default', async () => {
     const { api, send } = setup(true, vi.fn().mockResolvedValue({ room_state: {} }));
     await api.setOverrideAsync('r1', 20);

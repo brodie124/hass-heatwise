@@ -24,6 +24,9 @@ export const ROOM_STRINGS = {
   settings: 'Room settings',
   // Status line (server state, presented per 05 § Per-room states).
   following: 'Following schedule',
+  awayHeadline: (target: string) => `Away · ${target}`,
+  arrivingHeadline: 'Someone is on the way home',
+  arrivingDetail: 'following schedule',
   followingDetail: (target: string, until: string | null, next: string | null) => {
     if (until === null)
       return target;

@@ -12,7 +12,7 @@ import {
   readoutCurrentText,
   readoutTargetText,
 } from '../../../shared/ui';
-import { formatDuration, minutesSince, spokenTarget } from '../../room/room-format';
+import { formatDuration, formatTarget, minutesSince, spokenTarget } from '../../room/room-format';
 import {
   GlyphKind,
   allZonesUnavailable,
@@ -49,6 +49,20 @@ export class RoomTileComponent {
   protected readonly link = computed(() => APP_PATHS.room(this.room().room_id));
   protected readonly disabled = computed(() => isRoomDisabled(this.room()));
   protected readonly unavailable = computed(() => allZonesUnavailable(this.room()));
+  // 05 § Per-room states: "Away · 16°" / "Someone is on the way home · following schedule" (server reason, IR-01).
+  protected readonly presenceNote = computed<string | null>(() => {
+    const room = this.room();
+    if (this.disabled() || this.unavailable())
+      return null;
+
+    if (room.reason === 'arriving')
+      return this.s.home.tileArriving;
+
+    if (room.reason === 'away' && room.effective_target !== null)
+      return this.s.home.tileAway(formatTarget(room.effective_target, this.unit(), this.s));
+
+    return null;
+  });
   protected readonly glyph = computed(() => roomGlyph(this.room()));
   protected readonly glyphLabel = computed(() => {
     const glyph = this.glyph();
@@ -91,6 +105,10 @@ export class RoomTileComponent {
     const label = this.glyphLabel();
     if (label !== null)
       parts.push(label);
+
+    const presence = this.presenceNote();
+    if (presence !== null)
+      parts.push(presence);
 
     if (room.heating)
       parts.push(this.s.home.heating);

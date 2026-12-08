@@ -10,6 +10,7 @@ import { HeatwiseStore } from './heatwise-store';
 // Home = the comfortable "heating as scheduled" colour, Off = the off colour.
 export const MODE_PENDING_TONES: Readonly<Record<SettableGlobalMode, Tone>> = {
   home: 'comfort',
+  away: 'cool',
   off: 'off',
 };
 

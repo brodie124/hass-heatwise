@@ -9,6 +9,7 @@ import { makeRoomState } from '../../../core/testing/fixtures';
 import { ToastService } from '../../../shared/ui';
 import {
   buttonByText,
+  fieldByLabel,
   fieldError,
   fieldValue,
   goLive,
@@ -83,21 +84,71 @@ describe('S-05b room settings (FR-218, IR-13, NAV-09)', () => {
     expect(isDisabled(saveButton())).toBe(true);
   });
 
-  it('design decision: the P2/P3 fields and the Tado fallback schedule editor are absent', async () => {
+  it('design decision: the P3 fields and the Tado fallback schedule editor are absent', async () => {
     await create();
 
     const text = (root.textContent ?? '').toLowerCase();
     for (const hidden of [
-      'away',
       'window',
       'preheat',
       'fallback',
       'always revert',
-      'presence',
     ])
       expect(text).not.toContain(hidden);
 
-    expect(root.querySelectorAll('hw-form-field')).toHaveLength(1);
+    expect(root.querySelectorAll('hw-form-field')).toHaveLength(2);
+  });
+
+  it('FR-303: shows the away temperature empty with the household default, and the presence toggle on', async () => {
+    await create({ api: makeApi(makeRoom({ presence_enabled: true })) });
+
+    expect(fieldValue(root, 'Away temperature')).toBe('');
+    expect(normalise(root)).toContain('Leave empty to use the household default (16°C).');
+    expect(root.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it('FR-303: saves the away temperature and the presence flag with the room revision', async () => {
+    await create({ api: makeApi(makeRoom({ presence_enabled: true })) });
+
+    setField(root, 'Away temperature', '15.5');
+    (root.querySelector('[role="switch"]') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(isDisabled(saveButton())).toBe(false);
+    saveButton()?.click();
+    await settle(fixture);
+
+    expect(api.updateRoomAsync).toHaveBeenCalledWith(
+      'r1',
+      { override_policy: { type: 'until_next_block' }, away_temp: 15.5, presence_enabled: false },
+      3,
+    );
+    expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it('FR-303: emptying the away temperature saves null (back to the household default)', async () => {
+    await create({ api: makeApi(makeRoom({ away_temp: 14 })) });
+    expect(fieldValue(root, 'Away temperature')).toBe('14');
+
+    setField(root, 'Away temperature', '');
+    await settle(fixture);
+    saveButton()?.click();
+    await settle(fixture);
+
+    expect(api.updateRoomAsync).toHaveBeenCalledWith(
+      'r1',
+      expect.objectContaining({ away_temp: null }),
+      3,
+    );
+  });
+
+  it('FR-303: rejects an away temperature outside 5..21 °C', async () => {
+    await create();
+
+    setField(root, 'Away temperature', '22');
+    await settle(fixture);
+    expect(fieldError(root, 'Away temperature')).toContain('Enter a value from 5 to 21 °C');
+    expect(isDisabled(saveButton())).toBe(true);
   });
 
   it('FR-218: offers "Use household default" first, then the three MVP policies and no always-revert', async () => {
@@ -146,7 +197,7 @@ describe('S-05b room settings (FR-218, IR-13, NAV-09)', () => {
     await settle(fixture);
 
     expect(api.updateRoomAsync).toHaveBeenCalledWith('r1', { override_policy: { type: 'until_resumed' } }, 3);
-    expect(root.querySelector('hw-text-field')).toBeNull();
+    expect(fieldByLabel(root, 'Duration')).toBeNull();
   });
 
   it('FR-012: rejects a duration outside 5..720 on the client and keeps Save disabled', async () => {
@@ -311,7 +362,7 @@ describe('S-05b room settings: use household default (FR-218)', () => {
     await create(makeRoom());
 
     await pickOption(fixture, root, 'When a room is changed by hand', 'Use household default');
-    expect(root.querySelector('hw-text-field')).toBeNull();
+    expect(fieldByLabel(root, 'Duration')).toBeNull();
     buttonByText(root, 'Save')?.click();
     await settle(fixture);
 

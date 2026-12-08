@@ -27,7 +27,7 @@ import {
   SuggestionsListResult,
   SuggestionsPendingResult,
 } from './models/commands';
-import { ScheduleDaysInput, SettingsPatch } from './models/config';
+import { PresenceCandidates, ScheduleDaysInput, SettingsPatch, isPresenceCandidates } from './models/config';
 import { Snapshot } from './models/state';
 
 type CommandKind = 'read' | 'write';
@@ -112,6 +112,18 @@ export class HeatwiseApiService {
     );
   }
 
+  // Admin read for the Presence screen (S-05d): HA persons and zones (zone.home excluded). A malformed answer is
+  // refused so the screen never renders half-typed data.
+  public async getPresenceCandidatesAsync(): Promise<ApiResult<PresenceCandidates>> {
+    const result = await this.send<unknown>('heatwise/presence/candidates', {}, 'read');
+    if (!result.ok)
+      return result;
+
+    return isPresenceCandidates(result.value)
+      ? success(result.value)
+      : failure('invalid_response', 'Unexpected presence candidates');
+  }
+
   // --- Schedules ------------------------------------------------------------------------------------------
 
   // Room schedules only; the fallback schedule (kind=fallback) is not used by the MVP UI.
@@ -168,7 +180,6 @@ export class HeatwiseApiService {
     return this.send<RoomStateResult>('heatwise/rooms/boost/start', { room_id: roomId }, 'write');
   }
 
-  // MVP modes only; `away` is P2 (the server answers phase_disabled).
   public setModeAsync(mode: SettableGlobalMode): Promise<ApiResult<GlobalStateResult>> {
     return this.send<GlobalStateResult>('heatwise/mode/set', { mode }, 'write');
   }

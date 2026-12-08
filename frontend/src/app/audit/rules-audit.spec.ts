@@ -297,19 +297,19 @@ describe('FR-521 / FR-539 / FR-540 / FR-537 / FR-538 / FR-511: no P2, P3 or Back
     });
   }
 
-  it('has no route for history, presence, devices, pairing, the fallback editor or preheat', () => {
+  it('has no route for history, devices, pairing, the fallback editor or preheat (presence is S-05d, ADR-021)', () => {
     const paths = [
       ...flatten(routes),
       ...Object.values(APP_PATHS).filter((value): value is string => typeof value === 'string'),
     ];
-    expect(paths.filter(path => /history|presence|device|pair|fallback|preheat|window/i.test(path))).toEqual([]);
+    expect(paths.filter(path => /history|device|pair|fallback|preheat|window/i.test(path))).toEqual([]);
   });
 
-  it('shows no Away segment, away temperature, presence, window, preheat, pairing, history or Boost-all text in a template', () => {
+  it('shows no window, preheat, pairing, history or Boost-all text in a template (Away and presence are built)', () => {
     const html = FEATURE_AND_SHELL.filter(path => path.endsWith('.html'));
-    const stringRefs = /\bs\.[A-Za-z0-9_.]*(away|presence|pair|preheat|windowOpen|boostAll|fallback|history)/i;
+    const stringRefs = /\bs\.[A-Za-z0-9_.]*(pair|preheat|windowOpen|boostAll|fallback|history)/i;
     expect(find(html, stringRefs)).toEqual([]);
-    expect(find(html, /\b(away|preheat|presence)\b/i).filter(hit => !hit.includes('aria-'))).toEqual([]);
+    expect(find(html, /\b(preheat)\b/i).filter(hit => !hit.includes('aria-'))).toEqual([]);
   });
 
   it('wraps no P2, P3 or Backlog command and never sends the fallback schedule kind', () => {
@@ -321,10 +321,10 @@ describe('FR-521 / FR-539 / FR-540 / FR-537 / FR-538 / FR-511: no P2, P3 or Back
     ).toEqual([]);
   });
 
-  it('offers only Home and Off as global modes and no always-revert policy', () => {
+  it('offers Home, Away and Off as global modes and no always-revert policy', () => {
     const settable = find([
       'src/app/core/api/models/common.ts',
-    ], /SettableGlobalMode\s*=\s*'home'\s*\|\s*'off'/);
+    ], /SettableGlobalMode\s*=\s*'home'\s*\|\s*'away'\s*\|\s*'off'/);
     expect(settable).toHaveLength(1);
     expect(
       find(PRODUCTION, /always_revert/).filter(

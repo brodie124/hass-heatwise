@@ -335,6 +335,7 @@ function installHandlers(ha: FakeHomeAssistant): void {
         new_device_repairs_issue: true,
         statistics_sensors: true,
         default_schedule: makeDays(),
+        away_temp_default: 16,
       },
       detection: {},
       lease: {
@@ -399,11 +400,12 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     expect(textOf(tiles[0])).toContain('Living room');
     expect(textOf(tiles[0])).toContain('20.8');
     expect(textOf(tiles[1])).toContain('Bedroom');
-    // Resume all appears only while an override exists (IR-09); the mode control offers Home and Off only (MVP).
+    // Resume all appears only while an override exists (IR-09); the mode control offers Home, Away and Off.
     expect(textOf(h.root)).toContain('Resume all');
     const modes = Array.from(h.root.querySelectorAll('[role="radio"]')).map(radio => radio.textContent?.trim());
     expect(modes).toEqual([
       'Home',
+      'Away',
       'Off',
     ]);
 

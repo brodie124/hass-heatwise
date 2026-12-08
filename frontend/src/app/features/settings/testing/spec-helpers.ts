@@ -58,7 +58,11 @@ export function makeRoom(overrides: Partial<Room> = {}): Room {
 }
 
 export function makeSettings(
-  overrides: { general?: Partial<Settings['general']>; lease?: Partial<Settings['lease']> } = {},
+  overrides: {
+    general?: Partial<Settings['general']>;
+    lease?: Partial<Settings['lease']>;
+    presence?: Partial<Settings['presence']>;
+  } = {},
 ): Settings {
   return {
     general: {
@@ -73,6 +77,7 @@ export function makeSettings(
       new_device_repairs_issue: false,
       statistics_sensors: true,
       default_schedule: {} as Settings['general']['default_schedule'],
+      away_temp_default: 16,
       ...overrides.general,
     },
     detection: {},
@@ -86,6 +91,14 @@ export function makeSettings(
       aligned_write_delay_s: 120,
       failure_issue_after: 3,
       ...overrides.lease,
+    },
+    presence: {
+      source: 'ha_person',
+      auto_mode: false,
+      participants: [],
+      approach_zone: null,
+      approach_timeout_min: 60,
+      ...overrides.presence,
     },
     writes: {},
   };

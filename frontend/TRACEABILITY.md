@@ -60,8 +60,10 @@ DF, AUTH) and the MVP screens of `05 § Phasing`. The backend traceability is th
 | FR-542 | Split room, area-less prompts, area-import hint | covered | `features/rooms/split-room-page/*`, `suggestion-card/*`, `import-areas/*` | `split-room-page.component.spec.ts`, `room-management-page.component.spec.ts`, `import-areas-sheet.component.spec.ts` | `settings-rooms-backup/rooms`; `settings-rooms-backup/setup` |
 
 Not in the table because their phase is not MVP: FR-511 (P2), FR-537 and FR-538 (P2), FR-539 (P2), FR-540 (P3). None of
-their UI exists (checked by `audit/rules-audit.spec.ts`: no Away, presence, devices, pairing, window or preheat route,
-string or segment).
+their UI exists, with one exception: the geofencing presence UI (FR-302, FR-303, FR-310 to FR-313, FR-330 to FR-333;
+S-01 Away, S-05b/c/d), built on the HA `person` source of ADR-021 and listed in "Presence UI (P2, ADR-021)" below.
+`audit/rules-audit.spec.ts` still checks that no history, devices, pairing, window or preheat route, string or segment
+exists.
 
 ## NFR-5xx (Phase MVP)
 
@@ -207,7 +209,27 @@ The worker itself (`frontend/static/sw.js`) belongs to p9 and is not tested in t
 | S-09 Export / import | covered | `features/backup/*` | `backup-page.component.spec.ts`, `backup-model.spec.ts` |
 | Auth (standalone), PWA manifest, service worker, offline snapshot, all UI states | covered (UI side; worker and manifest files are p9) | `core/*`, `shell/*` | see FR-503..FR-508, FR-524..FR-527, `app.smoke.spec.ts` |
 | Sidebar panel (link-only) | not applicable in MVP (not part of the Angular build) | `frontend/static/panel.js` (p9) | n/a |
-| S-01 Away, S-04 History, S-05d Presence, S-07 Devices, window / preheat, Boost all, humidity on tiles | not applicable in MVP (P2, P3, Backlog) | none | `audit/rules-audit.spec.ts` |
+| S-04 History, S-07 Devices (phone pairing, ring settings), window / preheat, Boost all, humidity on tiles | not applicable in MVP (P2, P3, Backlog) | none | `audit/rules-audit.spec.ts` |
+| S-01 Away segment and caption, S-05b away temperature and presence flag, S-05c default away temperature, S-05d Presence | covered (P2 geofencing, ADR-021); see the next section | see the next section | see the next section |
+
+## Presence UI (P2, ADR-021)
+
+The UI shows what the server reports and sends intents; it never decides house presence (IR-01). Ring centre, radii,
+hysteresis, exit dwell and device settings are deferred with the phone-webhook source and are not built.
+
+| ID | Short title | Status | Implementing files | Specs | E2E specs |
+|---|---|---|---|---|---|
+| FR-302 | Home / Away / Off control; Away sent without confirmation | covered | `features/home/home-page/*`, `core/api/models/common.ts`, `core/state/mode-command.service.ts` | `home-page.component.spec.ts`, `heatwise-api.service.spec.ts`, `app.smoke.spec.ts` | - |
+| FR-303 | Room away temperature (empty = household default) and presence flag; default away temperature; tile "Away · 16°" | covered | `features/settings/room-settings-page/*`, `household-defaults-page/*`, `features/home/room-tile/*`, `features/room/room-status.ts` | `room-settings-page.component.spec.ts`, `household-defaults-page.component.spec.ts`, `home-page.component.spec.ts`, `room-status.spec.ts` | - |
+| FR-311 | Caption under the mode control from `reason_text_key` (`everyone_away`, `someone_arriving`, `set_manually`) | covered | `features/home/home-page/*`, `core/strings/en/home.ts` | `home-page.component.spec.ts` | - |
+| FR-313 | Arriving room shows "Someone is on the way home · following schedule" | covered | `features/home/room-tile/*`, `features/room/room-status.ts` | `home-page.component.spec.ts`, `room-status.spec.ts` | - |
+| FR-330 | `presence.source` is `ha_person` and read-only | covered (not editable; no control) | `core/api/models/config.ts` | `presence-settings-page.component.spec.ts` | - |
+| FR-331 | Participants checklist from `heatwise/presence/candidates` with each person's state | covered | `features/settings/presence-settings-page/*`, `core/api/heatwise-api.service.ts`, `core/api/models/config.ts` | `presence-settings-page.component.spec.ts`, `heatwise-api.service.spec.ts` | - |
+| FR-332 | Approach zone select (None, zone radius shown) | covered | `features/settings/presence-settings-page/*` | `presence-settings-page.component.spec.ts` | - |
+| FR-333 | Auto mode toggle and approach timeout 10 to 240 min; live participant status | covered | `features/settings/presence-settings-page/*` | `presence-settings-page.component.spec.ts` | - |
+
+The `audit/rules-audit.spec.ts` rules that forbade an Away segment, presence strings and a presence route were relaxed
+to the deferred items only (history, devices, pairing, fallback, window, preheat, Boost all).
 
 ## Gaps closed in p17
 

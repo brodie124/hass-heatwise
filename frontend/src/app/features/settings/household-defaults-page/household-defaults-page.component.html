@@ -71,6 +71,18 @@
       />
 
       <hw-text-field
+        formControlName="awayDefault"
+        kind="number"
+        [label]="s.awayDefaultLabel"
+        [hint]="awayHint()"
+        [suffix]="unitLabel()"
+        [step]="0.5"
+        [required]="true"
+        [errors]="rangeErrors().away"
+        [serverError]="fieldErrors()['awayDefault'] ?? null"
+      />
+
+      <hw-text-field
         formControlName="boostTemp"
         kind="number"
         [label]="s.boostTempLabel"

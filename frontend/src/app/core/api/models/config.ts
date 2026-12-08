@@ -64,6 +64,58 @@ export interface ScheduleViolation extends Violation {
   index: number;
 }
 
+// A type alias (not an interface) so `SettingsPatch` treats the section as a partial-able record.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+export type PresenceSettings = {
+  source: 'ha_person';
+  auto_mode: boolean;
+  participants: string[];
+  approach_zone: string | null;
+  approach_timeout_min: number;
+};
+
+export interface PresenceCandidatePerson {
+  entity_id: string;
+  name: string;
+  state: string;
+}
+
+export interface PresenceCandidateZone {
+  entity_id: string;
+  name: string;
+  radius_m: number;
+}
+
+// `heatwise/presence/candidates` (admin): zone.home is excluded by the server.
+export interface PresenceCandidates {
+  persons: PresenceCandidatePerson[];
+  zones: PresenceCandidateZone[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isPresenceCandidates(value: unknown): value is PresenceCandidates {
+  if (!isRecord(value) || !Array.isArray(value['persons']) || !Array.isArray(value['zones']))
+    return false;
+
+  return value['persons'].every(
+    person =>
+      isRecord(person)
+      && typeof person['entity_id'] === 'string'
+      && typeof person['name'] === 'string'
+      && typeof person['state'] === 'string',
+  )
+  && value['zones'].every(
+    zone =>
+      isRecord(zone)
+      && typeof zone['entity_id'] === 'string'
+      && typeof zone['name'] === 'string'
+      && typeof zone['radius_m'] === 'number',
+  );
+}
+
 // MVP slice of the settings object (04 § settings object). P2/P3 sections are carried through untyped.
 export interface Settings {
   general: {
@@ -78,8 +130,12 @@ export interface Settings {
     new_device_repairs_issue: boolean;
     statistics_sensors: boolean;
     default_schedule: ScheduleDaysInput;
+    // 5.0-21.0 in steps of 0.5, default 16 (05 § S-05c).
+    away_temp_default: number;
     [key: string]: unknown;
   };
+  // ADR-021: presence comes from HA `person` entities; `source` is read-only.
+  presence: PresenceSettings;
   detection: Record<string, unknown>;
   lease: {
     mode: 'renew_same' | 'renew_nudge' | 'aligned' | 'disabled';
