@@ -38,8 +38,10 @@ moves the persons home; the `world` fixture then restores settings and room fiel
 
 ## Not covered here
 
-The approach **timeout** (10 to 240 minutes of real time), unknown/unavailable persons, `presence.auto_mode` off, the HA Away switch / select /
-house presence sensor entities (backend tests cover them) and visual baselines.
+The approach **timeout** (10 to 240 minutes of real time), unknown/unavailable persons and `presence.auto_mode` off. The HA entities (Away switch,
+mode select with `away`, house presence sensor disabled by default) are checked in `tests/ha/entities.spec.ts` (catalogue, registry); driving the
+Away switch from HA is covered by the backend tests. The Presence page is in the shared `SCREENS` list, so it gets axe, keyboard, target-size,
+text-scale and visual coverage with the other settings pages.
 
 ## Bugs found
 

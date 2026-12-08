@@ -219,14 +219,14 @@ hysteresis, exit dwell and device settings are deferred with the phone-webhook s
 
 | ID | Short title | Status | Implementing files | Specs | E2E specs |
 |---|---|---|---|---|---|
-| FR-302 | Home / Away / Off control; Away sent without confirmation | covered | `features/home/home-page/*`, `core/api/models/common.ts`, `core/state/mode-command.service.ts` | `home-page.component.spec.ts`, `heatwise-api.service.spec.ts`, `app.smoke.spec.ts` | - |
-| FR-303 | Room away temperature (empty = household default) and presence flag; default away temperature; tile "Away · 16°" | covered | `features/settings/room-settings-page/*`, `household-defaults-page/*`, `features/home/room-tile/*`, `features/room/room-status.ts` | `room-settings-page.component.spec.ts`, `household-defaults-page.component.spec.ts`, `home-page.component.spec.ts`, `room-status.spec.ts` | - |
-| FR-311 | Caption under the mode control from `reason_text_key` (`everyone_away`, `someone_arriving`, `set_manually`) | covered | `features/home/home-page/*`, `core/strings/en/home.ts` | `home-page.component.spec.ts` | - |
-| FR-313 | Arriving room shows "Someone is on the way home · following schedule" | covered | `features/home/room-tile/*`, `features/room/room-status.ts` | `home-page.component.spec.ts`, `room-status.spec.ts` | - |
-| FR-330 | `presence.source` is `ha_person` and read-only | covered (not editable; no control) | `core/api/models/config.ts` | `presence-settings-page.component.spec.ts` | - |
-| FR-331 | Participants checklist from `heatwise/presence/candidates` with each person's state | covered | `features/settings/presence-settings-page/*`, `core/api/heatwise-api.service.ts`, `core/api/models/config.ts` | `presence-settings-page.component.spec.ts`, `heatwise-api.service.spec.ts` | - |
-| FR-332 | Approach zone select (None, zone radius shown) | covered | `features/settings/presence-settings-page/*` | `presence-settings-page.component.spec.ts` | - |
-| FR-333 | Auto mode toggle and approach timeout 10 to 240 min; live participant status | covered | `features/settings/presence-settings-page/*` | `presence-settings-page.component.spec.ts` | - |
+| FR-302 | Home / Away / Off control; Away sent without confirmation | covered | `features/home/home-page/*`, `core/api/models/common.ts`, `core/state/mode-command.service.ts` | `home-page.component.spec.ts`, `heatwise-api.service.spec.ts`, `app.smoke.spec.ts` | `presence/presence` |
+| FR-303 | Room away temperature (empty = household default) and presence flag; default away temperature; tile "Away · 16°" | covered | `features/settings/room-settings-page/*`, `household-defaults-page/*`, `features/home/room-tile/*`, `features/room/room-status.ts` | `room-settings-page.component.spec.ts`, `household-defaults-page.component.spec.ts`, `home-page.component.spec.ts`, `room-status.spec.ts` | `presence/presence` |
+| FR-311 | Caption under the mode control from `reason_text_key` (`everyone_away`, `someone_arriving`, `set_manually`) | covered | `features/home/home-page/*`, `core/strings/en/home.ts` | `home-page.component.spec.ts` | `presence/presence` |
+| FR-313 | Arriving room shows "Someone is on the way home · following schedule" | covered | `features/home/room-tile/*`, `features/room/room-status.ts` | `home-page.component.spec.ts`, `room-status.spec.ts` | `presence/presence` |
+| FR-330 | `presence.source` is `ha_person` and read-only | covered (not editable; no control) | `core/api/models/config.ts` | `presence-settings-page.component.spec.ts` | `presence/presence` |
+| FR-331 | Participants checklist from `heatwise/presence/candidates` with each person's state | covered | `features/settings/presence-settings-page/*`, `core/api/heatwise-api.service.ts`, `core/api/models/config.ts` | `presence-settings-page.component.spec.ts`, `heatwise-api.service.spec.ts` | `presence/presence` |
+| FR-332 | Approach zone select (None, zone radius shown) | covered | `features/settings/presence-settings-page/*` | `presence-settings-page.component.spec.ts` | `presence/presence` |
+| FR-333 | Auto mode toggle and approach timeout 10 to 240 min; live participant status | covered | `features/settings/presence-settings-page/*` | `presence-settings-page.component.spec.ts` | `presence/presence` |
 
 The `audit/rules-audit.spec.ts` rules that forbade an Away segment, presence strings and a presence route were relaxed
 to the deferred items only (history, devices, pairing, fallback, window, preheat, Boost all).

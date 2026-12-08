@@ -17,6 +17,7 @@ test.describe('Screens', { tag: ['@e2e', '@visual', '@critical'] }, () => {
     'Settings (non-admin)': 'S-05, FR-521, FR-529',
     General: 'S-05a, FR-532, FR-533',
     'Household defaults': 'S-05c, FR-521',
+    Presence: 'S-05d, FR-330, FR-333',
     'Tado manual-control timer': 'S-05e, FR-521',
     'Room settings': 'S-05b, FR-521',
     'Manage rooms': 'S-06, FR-522',
@@ -43,7 +44,11 @@ test.describe('Screens', { tag: ['@e2e', '@visual', '@critical'] }, () => {
         .replace(/-$/, '');
       await look.snap(page, slug, {
         full: !['Home', 'Room detail'].includes(screen.name),
-        mask: [...(screen.name === 'Room detail' ? [page.locator('.status')] : [])],
+        // Presence lists the persons' live state (Home / Unknown depends on what ran before): masked, the rest is static.
+        mask: [
+          ...(screen.name === 'Room detail' ? [page.locator('.status')] : []),
+          ...(screen.name === 'Presence' ? [page.locator('.person .state')] : []),
+        ],
       });
     });
   }

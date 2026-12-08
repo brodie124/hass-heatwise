@@ -6,6 +6,7 @@ import { expect, type Page } from '@playwright/test';
 import type { Role } from '../../lib/instance';
 import { HomeScreen } from '../home-room/home.page';
 import { RoomScreen } from '../home-room/room.page';
+import { PresenceSettingsPage } from '../presence/presence-settings.page';
 import { SchedulePage } from '../schedule/schedule.page';
 import { BackupPage } from '../settings-rooms-backup/backup.page';
 import { RoomEditorPage, RoomManagementPage, SplitRoomPage } from '../settings-rooms-backup/rooms.page';
@@ -88,6 +89,13 @@ export const SCREENS: readonly ScreenCase[] = [
     role: 'admin',
     open: async (page) => {
       await new HouseholdDefaultsPage(page).goto();
+    },
+  },
+  {
+    name: 'Presence',
+    role: 'admin',
+    open: async (page) => {
+      await new PresenceSettingsPage(page).goto();
     },
   },
   {
