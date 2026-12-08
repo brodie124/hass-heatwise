@@ -8,6 +8,13 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 
 ## [Unreleased]
 
+### Added
+
+- Presence (geofencing) using Home Assistant people. A new Presence settings page lets you choose who counts, an optional approach zone and an approach timeout (10–240 minutes, default 60) after which someone who has not arrived counts as away again. With "Switch Home and Away automatically" on, the house goes Away when everyone has left and Home when someone returns; when someone enters the approach zone, rooms that follow presence go back to their schedule before arrival.
+- Away mode: Home has an Away option next to Home and Off, and Home Assistant gets an "Away" switch, an Away option on the Mode select and a "House presence" sensor (disabled by default). Away set by hand holds until you change it; approaching home does not lift it.
+- Away temperature: a "Default away temperature" in Household defaults (5–21 °C, default 16 °C), and in each room's settings an optional "Away temperature" and a "Follow presence" switch.
+- Home shows a one-line caption explaining the current mode, for example that someone is on the way home, or that the mode was set by hand and presence could change it.
+
 ### Changed
 
 - Drawers slide up when opened and slide back down when closed, including when closed with the phone's Back button; dialogs fade in and out, and the dimmed background fades with them. Buttons in a closing drawer or dialog no longer respond to taps.
@@ -21,6 +28,12 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 
 - At 200 % text, words such as "Unknown" and "recommended" on the Presence settings page and in drop-down values no longer break in the middle; the person's state wraps onto its own line instead.
 - On a tablet or wider screen, Manage rooms and the other settings, rooms, schedule and backup pages now have the same width as the main Settings page, so the content no longer shifts sideways when moving between them.
+
+### Compatibility
+
+- This release migrates your data (Store 1.1 → 1.2, adding the away temperature default and the presence settings); create a backup first.
+- New admin WebSocket command `heatwise/presence/candidates`; `heatwise/mode/set` now accepts `away`. `api_version` is unchanged.
+- New entities: the "Away" switch and the "House presence" sensor (disabled by default).
 
 ## [1.0.0-beta.17] - 2026-12-08
 
