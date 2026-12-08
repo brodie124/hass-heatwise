@@ -43,7 +43,7 @@ export class RoomPage extends BasePage {
 
   /** Shown inside the dial while a command is in flight (IR-06). */
   get sendingIndicator(): Locator {
-    return this.page.getByText('Sending…');
+    return this.page.getByText('Applying...');
   }
 
   get resumeButton(): Locator {

@@ -132,7 +132,14 @@ each(@tones, {
 }
 
 // The numeral scales with the dial, so it stays inside the arc on a 360 px phone and at 200 % text (IR-25).
+// The positioning context for "Applying...", which hangs below the numeral.
+.readout {
+  position: relative;
+  max-width: 100%;
+}
+
 .number {
+  display: block;
   max-width: 100%;
   font-size: min(var(--hw-font-size-dial), 21cqw);
   font-weight: var(--hw-font-weight-bold);
@@ -140,10 +147,52 @@ each(@tones, {
   overflow-wrap: anywhere;
 }
 
-// A command in flight (`hwPending`, IR-06): the arc takes the dulled colour of the state it is heading to; the kit adds
-// the pulsing disc, or under reduced motion a static dashed outline and a visible "Sending…" label (IR-24).
-.dial.hw-pending {
-  --dial-color: var(--hw-pending-color);
+// A command in flight (IR-06): a small spinner and "Applying..." under the numeral, the spinner in the dulled colour of the
+// state it is heading to. Nothing else about the dial changes, so a quick reply does not flash the whole control. Under
+// reduced motion the spinner is a static arc and the label still says what is happening (IR-24).
+@pending-tones: neutral, heat, cool, comfort, off, manual, alert, stale;
+
+.applying {
+  --applying-color: var(--hw-pending-neutral);
+
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-2);
+  // A little air between the numeral and the indicator.
+  margin-block-start: var(--hw-space-2);
+  transform: translateX(-50%);
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-xs);
+  font-weight: var(--hw-font-weight-medium);
+  line-height: 1.25;
+  white-space: nowrap;
+
+  hw-spinner {
+    --hw-icon-size: 1em;
+
+    color: var(--applying-color);
+  }
+}
+
+each(@pending-tones, {
+  .dial[data-pending-tone='@{value}'] .applying {
+    --applying-color: ~'var(--hw-pending-@{value})';
+  }
+});
+
+@media (prefers-reduced-motion: no-preference) {
+  .applying > * {
+    animation: applying-in var(--hw-motion-fast) ease-out;
+  }
+}
+
+@keyframes applying-in {
+  from {
+    opacity: 0;
+  }
 }
 
 // Names the lowest detent next to the start of the arc.

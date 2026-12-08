@@ -10,7 +10,7 @@ import { installWsTap, type WsTap } from '../home-room/ws-tap';
 
 export interface PendingView {
   tap: WsTap;
-  /** The element that carries `.hw-pending`. */
+  /** The element that shows the pending state (`.hw-pending`, or the dial with `aria-busy`). */
   host: Locator;
 }
 
@@ -29,14 +29,15 @@ export class PendingScenes {
     return { tap, host };
   }
 
-  /** Room detail: the dial while a new target is being sent. */
+  /** Room detail: the dial while a new target is being sent ("Applying..." under the numeral, `aria-busy`). */
   @step('Hold the override command and raise the target')
   async dial(roomName: string, roomId: string): Promise<PendingView & { room: RoomScreen }> {
     const tap = await installWsTap(this.page, { hold: ['heatwise/rooms/override/set'] });
     const room = await new RoomScreen(this.page, roomName, roomId).goto();
     await room.raiseButton.click();
-    const host = this.page.locator('.hw-pending').first();
-    await expect(host).toBeVisible({ timeout: 10_000 });
+    const host = room.dial;
+    await expect(host).toHaveAttribute('aria-busy', 'true', { timeout: 10_000 });
+    await expect(room.applyingIndicator).toBeVisible();
     return { tap, host, room };
   }
 }

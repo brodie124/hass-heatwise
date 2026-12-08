@@ -11,13 +11,12 @@ const RESUME_ALL = 'heatwise/overrides/resume_all';
 
 const style = (locator: Locator, property: 'animationName' | 'outlineStyle') =>
   locator.evaluate((el, prop) => getComputedStyle(el)[prop], property);
-const labelHidden = (locator: Locator) =>
-  locator.locator('.hw-pending-label').evaluate((el) => getComputedStyle(el).clipPath !== 'none');
 
 /**
  * @feature Pending state of every control on Home and Room detail (UX issue 6)
  * While a command is in flight the tile, the dial and the mode control show the pending style: a pulsing, dulled version of
- * the colour of the state the command is heading to, with aria-busy and a "Sending…" label, settling to the confirmed state
+ * the colour of the state the command is heading to, with aria-busy and a "Sending…" label (the dial instead says
+ * "Applying..." with a spinner in that colour, so a quick reply does not flash the whole control), settling to the confirmed state
  * (or rolling back) when the result arrives. The server reply is delayed with a passthrough tap on the WebSocket
  * (the command still reaches Home Assistant); nothing is mocked.
  */
@@ -26,14 +25,14 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
    * @scenario A new target is in flight
    * @given the result of the command is delayed
    * @when the user changes the target
-   * @then the dial pulses in the manual tone, is busy and says "Sending…" while the screen already shows the new value
+   * @then the dial is busy and says "Applying..." (spinner in the manual tone) while the screen already shows the new value
    * @when the user goes back to Home meanwhile
    * @then the room's tile pulses too (and only that tile)
    * @when the result arrives
    * @then both settle on the confirmed state: no pending style, the manual tint, the new target
    */
   test(
-    'Setpoint: dial and tile pulse in the manual tone while in flight, then settle (IR-06, IR-23, FR-515, issue 6)',
+    'Setpoint: dial says Applying... and the tile pulses in the manual tone while in flight, then settle (IR-06, IR-23, FR-515, issue 6)',
     { tag: '@critical' },
     async ({ adminPage, openRoom, world }) => {
       const tap = await installWsTap(adminPage, { hold: [SET] });
@@ -43,10 +42,10 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       await room.press('ArrowUp');
       await expect.poll(() => tap.heldCount).toBeGreaterThan(0);
       await room.expectTarget(base + 0.5); // optimistic
-      await expect(room.pendingDial).toHaveClass(/hw-pending/);
       await expect(room.pendingDial).toHaveAttribute('data-pending-tone', 'manual');
       await expect(room.pendingDial).toHaveAttribute('aria-busy', 'true');
-      await expect(room.pendingDial.locator('.hw-pending-label')).toHaveText('Sending…');
+      await expect(room.applyingIndicator).toHaveText('Applying...');
+      await expect(room.pendingDial, 'no pulsing disc behind the dial').not.toHaveClass(/hw-pending/);
 
       await room.shell.backButton.click();
       const home = new HomeScreen(adminPage);
@@ -110,7 +109,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       await expect(room.boostButton).toBeDisabled();
 
       tap.release();
-      await expect(room.pendingDial).not.toHaveClass(/hw-pending/);
+      await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true');
       await expect(room.boostButton).toHaveText(/Boost · (30|29) min left/);
       await world.expectZonesHeat('Study', 25);
     },
@@ -159,7 +158,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       await expect.poll(() => tap.heldCount).toBeGreaterThan(0);
       await expect(room.pendingDial).toHaveAttribute('data-pending-tone', 'manual');
       tap.release();
-      await expect(room.pendingDial).not.toHaveClass(/hw-pending/);
+      await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true');
       await expect(room.status).toContainText('until you resume');
     },
   );
@@ -228,27 +227,25 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
    * @and with motion allowed the same elements pulse and the label is only for assistive technology
    */
   test(
-    'Reduced motion: no animation, a dashed outline and a visible Sending… label on dial, tile and mode control (IR-24, IR-23, issue 6)',
+    'Reduced motion: no animation, a dashed outline and a visible Sending… label on tile and mode control, a static Applying... on the dial (IR-24, IR-23, issue 6)',
     { tag: '@critical' },
     async ({ adminPage, openRoom, home }) => {
       const tap = await installWsTap(adminPage, { hold: [SET, MODE] });
 
-      // motion allowed: pulsing, label for assistive technology only
+      // motion allowed: the dial's spinner turns; "Applying..." is always visible
       await adminPage.emulateMedia({ reducedMotion: 'no-preference' });
       const room = await openRoom('Study');
       await room.press('ArrowUp');
       await expect.poll(() => tap.heldCount).toBeGreaterThan(0);
-      expect(await style(room.pendingDial, 'animationName')).toBe('hw-pending-pulse');
-      expect(await labelHidden(room.pendingDial)).toBe(true);
+      const spinner = room.applyingIndicator.locator('hw-spinner svg');
+      // Angular scopes the keyframes name to the component, so match the end of it.
+      expect(await style(spinner, 'animationName')).toMatch(/hw-spin$/);
+      await expect(room.applyingIndicator).toBeVisible();
 
-      // reduced motion: static dashed variant with a visible label (the emulation applies live). The focus ring of a
-      // focused dial takes the outline (focus must stay visible), so look at the dial unfocused.
-      await room.dial.blur();
+      // reduced motion: a static spinner arc and the same visible label (the emulation applies live)
       await adminPage.emulateMedia({ reducedMotion: 'reduce' });
-      expect(await style(room.pendingDial, 'animationName')).toBe('none');
-      expect(await style(room.pendingDial, 'outlineStyle')).toBe('dashed');
-      await expect(room.pendingDial.locator('.hw-pending-label')).toBeVisible();
-      expect(await labelHidden(room.pendingDial)).toBe(false);
+      expect(await style(spinner, 'animationName')).toBe('none');
+      await expect(room.applyingIndicator).toHaveText('Applying...');
 
       await room.shell.backButton.click();
       await home.waitUntilReady();
@@ -292,23 +289,23 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
 
       // a new target
       await room.press('ArrowUp');
-      await expect(room.pendingDial).toHaveClass(/hw-pending/);
+      await expect(room.pendingDial).toHaveAttribute('aria-busy', 'true');
       await room.expectTarget(23.5);
-      await expect(room.pendingDial).not.toHaveClass(/hw-pending/, { timeout: 15_000 });
+      await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
       await room.expectTarget(23);
       await expect(room.shell.toast('Not sent – Study is still 23°')).toBeVisible();
 
       // Boost
       await room.boost();
-      await expect(room.pendingDial).toHaveClass(/hw-pending/);
-      await expect(room.pendingDial).not.toHaveClass(/hw-pending/, { timeout: 15_000 });
+      await expect(room.pendingDial).toHaveAttribute('aria-busy', 'true');
+      await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
       await expect(room.shell.toast('Not sent – Study was not boosted')).toBeVisible();
       await expect(room.boostButton).toBeEnabled();
 
       // Resume
       await room.resume();
       await expect(room.pendingDial).toHaveAttribute('data-pending-tone', 'neutral');
-      await expect(room.pendingDial).not.toHaveClass(/hw-pending/, { timeout: 15_000 });
+      await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
       await expect(room.shell.toast('Not sent – Study is still on manual')).toBeVisible();
       await expect(room.resumeButton).toBeVisible();
 

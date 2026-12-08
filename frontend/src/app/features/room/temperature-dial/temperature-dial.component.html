@@ -5,7 +5,8 @@
   <div
     class="dial"
     role="slider"
-    [hwPending]="pendingTone()"
+    [attr.aria-busy]="applying() ? 'true' : null"
+    [attr.data-pending-tone]="applyingTone()"
     [attr.tabindex]="disabled() ? -1 : 0"
     [attr.aria-label]="label()"
     [attr.aria-valuemin]="0"
@@ -63,7 +64,16 @@
       class="value"
       aria-hidden="true"
     >
-      <span class="number">{{ display() }}</span>
+      <span class="readout">
+        <span class="number">{{ display() }}</span>
+        <!-- Placed under the numeral out of flow, so the numeral never moves when "Applying..." comes and goes. -->
+        @if (applying()) {
+          <span class="applying">
+            <hw-spinner [decorative]="true" />
+            <span>{{ s.room.applying }}</span>
+          </span>
+        }
+      </span>
     </div>
     <span
       class="off-label"

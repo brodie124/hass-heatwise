@@ -103,7 +103,7 @@ test.describe('Room detail', { tag: ['@e2e', '@visual', '@critical'] }, () => {
    * @scenario The target command is pending
    * @given a held override command
    * @when the user raises the target
-   * @then the dial shows the pending style (first frame of the pulse), and with reduced motion the static variant
+   * @then the dial shows "Applying..." with a spinner under the numeral, and with reduced motion a static spinner arc
    */
   test('Pending: the dial while the command is out, with and without motion (IR-06, IR-24, NFR-504)', async ({
     shotPage,

@@ -11,7 +11,7 @@ import { makeRoomState, makeSnapshot } from '../../../core/testing/fixtures';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import { ToastService } from '../../../shared/ui';
 import { DurationPickerComponent } from '../duration-picker/duration-picker.component';
-import { DIAL_DEBOUNCE_MS } from '../temperature-dial/temperature-dial.component';
+import { DIAL_DEBOUNCE_MS, PENDING_MIN_VISIBLE_MS } from '../temperature-dial/temperature-dial.component';
 import { RoomDetailPageComponent } from './room-detail-page.component';
 
 interface Deferred {
@@ -193,7 +193,7 @@ describe('FR-513 / FR-515 / IR-06 dial commands: optimistic update, rollback, on
     expect(api.setOverrideAsync).toHaveBeenCalledTimes(1);
     expect(api.setOverrideAsync).toHaveBeenCalledWith('r1', 22, undefined);
     expect(dial(el).getAttribute('aria-valuetext')).toContain('22 degrees');
-    expect(el.textContent).toContain('Sending…');
+    expect(el.textContent).toContain('Applying...');
 
     call.resolve(
       success({
@@ -204,8 +204,9 @@ describe('FR-513 / FR-515 / IR-06 dial commands: optimistic update, rollback, on
         }),
       }),
     );
+    await vi.advanceTimersByTimeAsync(PENDING_MIN_VISIBLE_MS);
     await flush();
-    expect(el.textContent).not.toContain('Sending…');
+    expect(el.textContent).not.toContain('Applying...');
     expect(dial(el).getAttribute('aria-valuetext')).toContain('22 degrees, Manual');
   });
 
@@ -694,17 +695,18 @@ describe('FR-512 / IR-09 / issue 2 Boost while a boost runs', () => {
 
 describe('FR-513 / FR-515 / IR-06 / IR-23 pending state of the dial (issue 6)', () => {
   const dialEl = (el: HTMLElement) => dial(el);
+  const busy = (el: HTMLElement) => dialEl(el).getAttribute('aria-busy') === 'true';
 
-  it('a target change pulses the dial in the manual tone and settles on the confirmed state', async () => {
+  it('a target change shows "Applying..." in the manual tone and settles on the confirmed state', async () => {
     const { api, el, flush } = await setup();
     const call = deferred();
     api.setOverrideAsync.mockReturnValue(call.promise);
-    expect(dialEl(el).classList.contains('hw-pending')).toBe(false);
+    expect(busy(el)).toBe(false);
 
     press(el, 'ArrowUp');
     await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
     await flush();
-    expect(dialEl(el).classList.contains('hw-pending')).toBe(true);
+    expect(busy(el)).toBe(true);
     expect(dialEl(el).getAttribute('data-pending-tone')).toBe('manual');
     expect(dialEl(el).getAttribute('aria-busy')).toBe('true');
 
@@ -717,8 +719,9 @@ describe('FR-513 / FR-515 / IR-06 / IR-23 pending state of the dial (issue 6)', 
         }),
       }),
     );
+    await vi.advanceTimersByTimeAsync(PENDING_MIN_VISIBLE_MS);
     await flush();
-    expect(dialEl(el).classList.contains('hw-pending')).toBe(false);
+    expect(busy(el)).toBe(false);
   });
 
   it('Off heads for the off tone', async () => {
@@ -743,8 +746,9 @@ describe('FR-513 / FR-515 / IR-06 / IR-23 pending state of the dial (issue 6)', 
     await flush();
     expect(dialEl(el).getAttribute('data-pending-tone')).toBe('neutral');
     call.resolve(success({ room_state: makeRoomState('r1', 'Living room') }));
+    await vi.advanceTimersByTimeAsync(PENDING_MIN_VISIBLE_MS);
     await flush();
-    expect(dialEl(el).classList.contains('hw-pending')).toBe(false);
+    expect(busy(el)).toBe(false);
   });
 
   it('Boost heads for the manual tone', async () => {
@@ -755,7 +759,7 @@ describe('FR-513 / FR-515 / IR-06 / IR-23 pending state of the dial (issue 6)', 
     expect(dialEl(el).getAttribute('data-pending-tone')).toBe('manual');
   });
 
-  it('a new end from the duration sheet re-sends the target and pulses in the manual tone', async () => {
+  it('a new end from the duration sheet re-sends the target and shows it applying in the manual tone', async () => {
     const { api, el, fixture, flush } = await setup({ reason: 'override', override: override() });
     const call = deferred();
     api.setOverrideAsync.mockReturnValue(call.promise);
@@ -771,8 +775,9 @@ describe('FR-513 / FR-515 / IR-06 / IR-23 pending state of the dial (issue 6)', 
     api.setOverrideAsync.mockResolvedValue(failure<RoomStateResult>('unknown_error'));
     press(el, 'ArrowUp');
     await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
+    await vi.advanceTimersByTimeAsync(PENDING_MIN_VISIBLE_MS);
     await flush();
-    expect(dialEl(el).classList.contains('hw-pending')).toBe(false);
+    expect(busy(el)).toBe(false);
     expect(toasts(toast)).toContain('Not sent – Living room is still 21°');
   });
 });

@@ -93,9 +93,14 @@ export class RoomScreen extends BasePage {
 
   // ---- pending ----
 
-  /** The pending marker of the dial (hwPending directive on the slider). */
+  /** The slider while a command is in flight: it carries `aria-busy` and `data-pending-tone` (IR-06). */
   get pendingDial(): Locator {
     return this.dial;
+  }
+
+  /** "Applying..." with a spinner under the numeral while a command is in flight (IR-06). */
+  get applyingIndicator(): Locator {
+    return this.dial.locator('.applying');
   }
 
   // ---- readings and status ----

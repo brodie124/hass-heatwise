@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Target } from '../../../core/api/models/common';
-import { DIAL_DEBOUNCE_MS, TemperatureDialComponent } from './temperature-dial.component';
+import { DIAL_DEBOUNCE_MS, PENDING_MIN_VISIBLE_MS, TemperatureDialComponent } from './temperature-dial.component';
 
 interface Setup {
   fixture: ComponentFixture<TemperatureDialComponent>;
@@ -413,30 +413,79 @@ describe('IR-08 the dial does nothing while disabled', () => {
 });
 
 describe('FR-515 / IR-06 / IR-23 pending state (issue 6)', () => {
+  const text = (fixture: ComponentFixture<TemperatureDialComponent>) =>
+    (fixture.nativeElement as HTMLElement).textContent;
+
+  afterEach(() => vi.useRealTimers());
+
   it('shows nothing while idle', () => {
     const { fixture, dial } = setup(21);
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Sending');
-    expect(dial.classList.contains('hw-pending')).toBe(false);
+    expect(text(fixture)).not.toContain('Applying');
     expect(dial.getAttribute('aria-busy')).toBeNull();
+    expect(dial.getAttribute('data-pending-tone')).toBeNull();
   });
 
-  it('pulses in the tone of the command in flight, is busy and says "Sending…" for assistive technology', () => {
+  it('says "Applying..." in the tone of the command in flight and is busy, without the old pulsing disc', () => {
     const { fixture, dial, set } = setup(21);
     set({ pendingTone: 'manual' });
-    expect(dial.classList.contains('hw-pending')).toBe(true);
     expect(dial.getAttribute('data-pending-tone')).toBe('manual');
     expect(dial.getAttribute('aria-busy')).toBe('true');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sending…');
+    expect(dial.classList.contains('hw-pending')).toBe(false);
+    expect(text(fixture)).toContain('Applying...');
+    expect(dial.querySelector('hw-spinner')).not.toBeNull();
   });
 
-  it('follows a queued command to its tone and settles when the command does', () => {
-    const { dial, set } = setup(21);
+  it('stays usable while a value is applying: a newer value is still committed (latest wins)', () => {
+    vi.useFakeTimers();
+    const { dial, committed, set } = setup(21);
     set({ pendingTone: 'manual' });
+    press(dial, 'ArrowUp');
+    vi.advanceTimersByTime(DIAL_DEBOUNCE_MS);
+    expect(committed).toEqual([
+      21.5,
+    ]);
+  });
+
+  it('follows a queued command to its tone and settles once the hold has passed', () => {
+    vi.useFakeTimers();
+    const { fixture, dial, set } = setup(21);
+    set({ pendingTone: 'manual' });
+    vi.advanceTimersByTime(PENDING_MIN_VISIBLE_MS);
     set({ pendingTone: 'off' });
     expect(dial.getAttribute('data-pending-tone')).toBe('off');
     set({ pendingTone: null });
-    expect(dial.classList.contains('hw-pending')).toBe(false);
     expect(dial.getAttribute('aria-busy')).toBeNull();
+    expect(text(fixture)).not.toContain('Applying');
+  });
+
+  it('holds "Applying..." for a minimum time after a quick reply so it does not flicker', () => {
+    vi.useFakeTimers();
+    const { fixture, dial, set } = setup(21);
+    set({ pendingTone: 'manual' });
+    vi.advanceTimersByTime(100);
+    set({ pendingTone: null });
+    expect(dial.getAttribute('aria-busy')).toBe('true');
+    expect(text(fixture)).toContain('Applying...');
+
+    vi.advanceTimersByTime(PENDING_MIN_VISIBLE_MS - 101);
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('Applying...');
+    vi.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(text(fixture)).not.toContain('Applying');
+    expect(dial.getAttribute('aria-busy')).toBeNull();
+  });
+
+  it('keeps showing without a gap when a new command starts during the hold', () => {
+    vi.useFakeTimers();
+    const { fixture, dial, set } = setup(21);
+    set({ pendingTone: 'manual' });
+    set({ pendingTone: null });
+    set({ pendingTone: 'heat' });
+    vi.advanceTimersByTime(PENDING_MIN_VISIBLE_MS * 2);
+    fixture.detectChanges();
+    expect(dial.getAttribute('data-pending-tone')).toBe('heat');
+    expect(text(fixture)).toContain('Applying...');
   });
 });
 

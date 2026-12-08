@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { TemperatureUnit, Target } from '../../../core/api/models/common';
 import { STRINGS } from '../../../core/strings/strings';
-import { IconButtonComponent, PendingDirective, Tone } from '../../../shared/ui';
+import { IconButtonComponent, SpinnerComponent, Tone } from '../../../shared/ui';
 import { formatTarget, spokenTarget } from '../room-format';
 import {
   ARC_START_DEG,
@@ -29,6 +29,9 @@ import {
 // IR-03: taps on − / +, arrow keys and wheel steps are sent 1.0 s after the last step.
 export const DIAL_DEBOUNCE_MS = 1000;
 
+// IR-06: once shown, "Applying..." stays at least this long, so a quick reply does not blink it on and off.
+export const PENDING_MIN_VISIBLE_MS = 600;
+
 const CENTER = 120;
 const RADIUS = 100;
 // Touch target around the thumb; matches .thumb-hit in the stylesheet.
@@ -42,7 +45,7 @@ const THUMB_HIT_PX = 48;
   selector: 'hw-temperature-dial',
   imports: [
     IconButtonComponent,
-    PendingDirective,
+    SpinnerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './temperature-dial.component.html',
@@ -51,6 +54,8 @@ const THUMB_HIT_PX = 48;
 export class TemperatureDialComponent {
   private readonly _destroyRef = inject(DestroyRef);
   private _timer: ReturnType<typeof setTimeout> | null = null;
+  private _hideTimer: ReturnType<typeof setTimeout> | null = null;
+  private _shownAt = 0;
   private _dragging = false;
 
   protected readonly s = inject(STRINGS);
@@ -65,8 +70,8 @@ export class TemperatureDialComponent {
   // Status for the slider's value text, for example "Manual · until 22:00" (IR-21).
   public readonly statusText = input<string | null>(null);
   public readonly disabled = input<boolean>(false);
-  // The tone of the command in flight (RoomCommandService.pendingTone), or null: the dial pulses in a dulled version of
-  // it and shows "Sending…" under reduced motion (IR-06, IR-23, IR-24).
+  // The tone of the command in flight (RoomCommandService.pendingTone), or null: the dial shows "Applying..." with a
+  // spinner in a dulled version of that tone, and stays usable — a newer value replaces the one being sent (IR-06, IR-07).
   public readonly pendingTone = input<Tone | null>(null);
   public readonly tone = input<Tone>('neutral');
   public readonly debounceMs = input<number>(DIAL_DEBOUNCE_MS);
@@ -75,6 +80,11 @@ export class TemperatureDialComponent {
   public readonly committed = output<Target>();
 
   private readonly _candidate = signal<number | null>(null);
+  // The pending tone as shown: it follows pendingTone at once but is held for PENDING_MIN_VISIBLE_MS once shown.
+  private readonly _shownPendingTone = signal<Tone | null>(null);
+
+  protected readonly applyingTone = this._shownPendingTone.asReadonly();
+  protected readonly applying = computed(() => this._shownPendingTone() !== null);
 
   protected readonly scale = computed(() => buildScale(this.min(), this.max(), this.unit()));
   protected readonly currentIndex = computed(() => indexOfTarget(this.scale(), this.value()));
@@ -111,7 +121,14 @@ export class TemperatureDialComponent {
       if (this.disabled())
         untracked(() => this.discard());
     });
-    this._destroyRef.onDestroy(() => this.clearTimer());
+    effect(() => {
+      const tone = this.pendingTone();
+      untracked(() => this.followPending(tone));
+    });
+    this._destroyRef.onDestroy(() => {
+      this.clearTimer();
+      this.clearHideTimer();
+    });
   }
 
   // − / + buttons (IR-03).
@@ -206,6 +223,38 @@ export class TemperatureDialComponent {
 
     this._dragging = false;
     this.discard();
+  }
+
+  private followPending(tone: Tone | null): void {
+    if (tone !== null) {
+      this.clearHideTimer();
+      if (this._shownPendingTone() === null)
+        this._shownAt = Date.now();
+
+      this._shownPendingTone.set(tone);
+      return;
+    }
+
+    if (this._shownPendingTone() === null || this._hideTimer !== null)
+      return;
+
+    const remaining = PENDING_MIN_VISIBLE_MS - (Date.now() - this._shownAt);
+    if (remaining <= 0) {
+      this._shownPendingTone.set(null);
+      return;
+    }
+
+    this._hideTimer = setTimeout(() => {
+      this._hideTimer = null;
+      this._shownPendingTone.set(null);
+    }, remaining);
+  }
+
+  private clearHideTimer(): void {
+    if (this._hideTimer !== null) {
+      clearTimeout(this._hideTimer);
+      this._hideTimer = null;
+    }
   }
 
   private hasFocus(event: Event): boolean {

@@ -11,6 +11,7 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 ### Changed
 
 - Version numbers are computed from git history (`version.json` plus the number of commits) instead of being typed in when preparing a release. Release builds get the plain version; other builds add the commit, e.g. `1.0.0-beta.9+g1a2b3c4`. The Prepare release workflow no longer asks for a version.
+- Room detail: while a new target is being sent, the dial shows a small spinner and "Applying..." under the number instead of a pulsing disc behind the whole dial, which flickered on quick replies. The indicator stays at least 0.6 s once shown. The dial stays usable meanwhile, and the latest value you set is the one saved.
 
 ## [1.0.0-beta.8] - 2026-12-08
 

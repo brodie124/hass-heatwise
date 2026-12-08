@@ -18,7 +18,9 @@ export const ROOM_STRINGS = {
   increase: 'Raise the target temperature',
   currentTemperature: 'Current temperature',
   humidity: (percent: string) => `Humidity ${percent}%`,
-  sending: 'Sending…',
+  // IR-06: under the dial while a change is being sent to Home Assistant. Three full stops, not '…': the UI font draws
+  // the ellipsis glyph at mid-height, and the dots should sit on the baseline.
+  applying: 'Applying...',
   settings: 'Room settings',
   // Status line (server state, presented per 05 § Per-room states).
   following: 'Following schedule',
