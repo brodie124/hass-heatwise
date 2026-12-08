@@ -72,6 +72,12 @@ describe('FR-814 version guard decisions', () => {
     expect(compareVersions('2.0.0', '2.0.0')).toBe('equal');
   });
 
+  it('ignores pre-release and build metadata when ordering (docs/11 § Computed version)', () => {
+    expect(compareVersions('1.1.0+g1a2b3c4', '1.0.0')).toBe('ui-newer');
+    expect(compareVersions('1.0.0-beta.9+g1a2b3c4', '1.1.0-beta.1')).toBe('ui-older');
+    expect(compareVersions('1.0.0-beta.9+g1a2b3c4', '1.0.0-beta.9+g1a2b3c4')).toBe('equal');
+  });
+
   it('treats an unparseable version as UI older so an update is attempted', () => {
     expect(compareVersions('1.0.0', 'dev')).toBe('ui-older');
   });

@@ -8,9 +8,12 @@ import { CREATE_CONNECTION } from '../platform/ha-websocket';
 import { HeatwiseStore } from '../state/heatwise-store';
 import { makeSnapshot } from '../testing/fixtures';
 import { UiStateService } from '../ui-state/ui-state.service';
-import { UI_VERSION } from '../version';
+import { UI_BUILD_VERSION } from '../version';
 import { PING_INTERVAL_MS, ConnectionService } from './connection.service';
 import { VersionEndpointService, VersionFetchResult } from './version-endpoint.service';
+
+// Committed sources hold the 0.0.0-dev placeholder; pin a release-like UI version for the version guard.
+const UI_VERSION = '1.0.0';
 
 type Listener = (connection: unknown, data?: unknown) => void;
 
@@ -106,6 +109,7 @@ function setup(
       { provide: ServiceWorkerService, useValue: sw },
       { provide: SnapshotCacheService, useValue: cache },
       { provide: CREATE_CONNECTION, useValue: createConnection },
+      { provide: UI_BUILD_VERSION, useValue: UI_VERSION },
     ],
   });
   return {

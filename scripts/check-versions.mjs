@@ -1,24 +1,26 @@
 #!/usr/bin/env node
 /**
- * Checks that every Heatwise version source agrees (docs/11-updates-and-versioning.md
- * § Integration release steps step 2, § CI validation, § UI cache updates rule 1).
+ * Checks the Heatwise version sources (docs/11-updates-and-versioning.md § Integration release steps
+ * step 2, § CI validation, § UI cache updates rule 1).
  *
  *   node scripts/check-versions.mjs [--root <dir>] [--tag 1.2.3]
  *
- * Sources (all must be the same MAJOR.MINOR.PATCH string):
- *   custom_components/heatwise/manifest.json   "version"
- *   frontend/package.json                      "version"
- *   frontend/src/app/core/version.ts           export const UI_VERSION = '...';
- *   CHANGELOG.md                               newest "## [X.Y.Z]" heading
- * With --tag the release tag must equal that version exactly: 11 § Repositories defines the
- * integration tag as `X.Y.Z` (the `vX.Y.Z` form belongs to the Android repository).
+ * Versions are computed from git by scripts/version.mjs and stamped into manifest.json at build
+ * time; scripts/build-ui.mjs copies the manifest's version into the UI bundle. So:
+ *   frontend/package.json                      "version" must be the placeholder 0.0.0-dev
+ *   frontend/src/app/core/version.ts           UI_VERSION must be the placeholder 0.0.0-dev
+ *   custom_components/heatwise/manifest.json   "version": the placeholder, or a stamped X.Y.Z[-pre][+build]
+ *   CHANGELOG.md                               newest "## [X.Y.Z]" heading (reported only)
+ * With --tag the stamped manifest version must equal the tag exactly, and CHANGELOG.md must have an
+ * "## [<tag>]" entry. 11 § Repositories defines the integration tag as `X.Y.Z` (no "v" prefix).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+export const PLACEHOLDER_VERSION = '0.0.0-dev';
 
 export const SOURCES = Object.freeze({
   manifest: 'custom_components/heatwise/manifest.json',
@@ -66,6 +68,11 @@ export function parseChangelogVersion(text) {
   return null;
 }
 
+export function hasChangelogEntry(text, version) {
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^##\\s+\\[${escaped}\\]`, 'm').test(text);
+}
+
 /**
  * @param {string} root repository root
  * @param {{tag?: string}} [options]
@@ -95,9 +102,6 @@ export function checkVersions(root = REPO_ROOT, { tag } = {}) {
   const changelogText = readText(base, SOURCES.changelog, errors);
   if (changelogText !== null) {
     versions[SOURCES.changelog] = parseChangelogVersion(changelogText);
-    if (versions[SOURCES.changelog] === null) {
-      errors.push(`${SOURCES.changelog}: no "## [X.Y.Z]" entry found`);
-    }
   } else {
     versions[SOURCES.changelog] = null;
   }
@@ -108,21 +112,25 @@ export function checkVersions(root = REPO_ROOT, { tag } = {}) {
     }
   }
 
-  const reference = versions[SOURCES.manifest];
-  if (reference !== null) {
-    for (const [source, version] of Object.entries(versions)) {
-      if (version !== null && version !== reference) {
-        errors.push(`${source}: version "${version}" does not match ${SOURCES.manifest} "${reference}"`);
-      }
+  // The UI takes its version from manifest.json at build time (build-ui.mjs), so these two only
+  // ever hold the placeholder that build-ui replaces.
+  for (const source of [SOURCES.package, SOURCES.uiVersion]) {
+    const version = versions[source];
+    if (version !== null && version !== PLACEHOLDER_VERSION) {
+      errors.push(`${source}: version "${version}" must be the placeholder "${PLACEHOLDER_VERSION}" (versions come from version.json)`);
     }
   }
 
+  const reference = versions[SOURCES.manifest];
   if (tag !== undefined) {
     if (reference === null) {
       errors.push(`tag "${tag}" cannot be checked: ${SOURCES.manifest} has no usable version`);
     } else if (tag !== reference) {
       const hint = tag === `v${reference}` ? ' (integration tags have no "v" prefix, see 11 § Repositories)' : '';
       errors.push(`tag "${tag}" does not equal ${SOURCES.manifest} version "${reference}"${hint}`);
+    }
+    if (changelogText !== null && !hasChangelogEntry(changelogText, tag)) {
+      errors.push(`${SOURCES.changelog}: no "## [${tag}]" entry for the release`);
     }
   }
 
@@ -153,7 +161,7 @@ function main() {
   }
   if (options.tag !== undefined) console.log(`  ${'tag'.padEnd(46)} ${options.tag}`);
   if (result.ok) {
-    console.log('check-versions: OK, all version sources agree');
+    console.log('check-versions: OK');
     return;
   }
   for (const error of result.errors) console.error(`check-versions: ${error}`);

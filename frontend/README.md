@@ -16,8 +16,8 @@ Angular 22 workspace for the Heatwise web UI served by the integration at `/heat
 | `npm run build` | Production build into `dist/heatwise/browser/` (`<base href="/heatwise/">`; `scripts/build-ui.mjs` moves the hashed files under `assets/`) |
 | `npm start` | Dev server (no HA behind it: the first launch redirects to `/auth/authorize`) |
 
-`package.json` `version` and `src/app/core/version.ts` (`UI_VERSION`) must equal the manifest version
-(`node scripts/check-versions.mjs`). Critical-CSS inlining is off, so the built `index.html` has no inline handlers
+`package.json` `version` and `src/app/core/version.ts` (`UI_VERSION`) stay at the placeholder `0.0.0-dev`;
+`scripts/build-ui.mjs` replaces it in the bundle with the (stamped) manifest version (`node scripts/check-versions.mjs`). Critical-CSS inlining is off, so the built `index.html` has no inline handlers
 (the shell's CSP forbids inline scripts, 04 § Static UI serving). Nothing is put in `public/`: icons and the manifest
 live in `frontend/static/`.
 

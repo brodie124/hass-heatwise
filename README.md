@@ -17,7 +17,7 @@ Heatwise is a Home Assistant custom integration for heating control, with its ow
 
 The full design is in [`docs/`](docs/README.md).
 
-> **Status:** `1.0.0-beta.8` is a pre-release for testing (see [CHANGELOG.md](CHANGELOG.md)). It has not been verified on real heating hardware.
+> **Status:** pre-release (beta) for testing (see [CHANGELOG.md](CHANGELOG.md)). It has not been verified on real heating hardware.
 
 ## Requirements
 
@@ -94,7 +94,7 @@ node --test scripts/test/
 
 ### Versions
 
-The integration version in `custom_components/heatwise/manifest.json`, `frontend/package.json`, `UI_VERSION` in `frontend/src/app/core/version.ts` and the newest `CHANGELOG.md` entry must be identical; `node scripts/check-versions.mjs` (and CI) fail otherwise. Release tags are exactly the version, for example `1.0.0` ([docs/11](docs/11-updates-and-versioning.md)).
+Versions are computed from git, not typed in: `version.json` holds a template such as `1.0.0-beta.{height}`, and `{height}` is the number of commits since `version.json` last changed ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version)). `node scripts/version.mjs get` prints the version of the current commit, and `node scripts/version.mjs stamp` writes it into `manifest.json` before `scripts/build-ui.mjs` copies it into the UI. The committed `manifest.json`, `frontend/package.json` and `UI_VERSION` hold the placeholder `0.0.0-dev`; `node scripts/check-versions.mjs` (and CI) fail otherwise. Release tags are exactly the version, for example `1.0.0`. To release, add notes under `## [Unreleased]` in `CHANGELOG.md` and run the Prepare release workflow.
 
 ### Releases
 

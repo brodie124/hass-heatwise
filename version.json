@@ -1,0 +1,6 @@
+{
+  "$comment": "Heatwise version template (scripts/version.mjs, docs/11 § Version numbering). {height} = commits since this file last changed (ignoring heightIgnorePaths-only commits) + heightOffset. Change \"version\" (and reset heightOffset) to start a new series, e.g. 1.0.0-rc.{height}.",
+  "version": "1.0.0-beta.{height}",
+  "heightOffset": 8,
+  "heightIgnorePaths": ["CHANGELOG.md"]
+}

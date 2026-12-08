@@ -1,8 +1,11 @@
-# Prepare a release from the Actions tab (docs/11 § Integration release steps).
-# 1. Bumps every version source and turns CHANGELOG.md "## [Unreleased]" into the release entry
-#    (scripts/bump-version.mjs), commits "Release X.Y.Z" on a new branch release/X.Y.Z and pushes it.
-# 2. Runs release.yml against that commit: version checks, UI build, all tests, heatwise.zip, and a
-#    DRAFT GitHub release (pre-release for X.Y.Z-<suffix>) with the changelog entry as its notes.
+# Prepare a release from the Actions tab (docs/11 § Integration release steps, § Version numbering).
+# 1. Computes the version from git (scripts/version.mjs: version.json template + git height), turns
+#    CHANGELOG.md "## [Unreleased]" into the release entry, commits "Release X.Y.Z" on a new branch
+#    release/X.Y.Z and pushes it. The release commit only touches CHANGELOG.md, which version.json
+#    excludes from the height, so it has the same version as the commit it was prepared from.
+# 2. Runs release.yml against that commit: stamps the version, version checks, UI build, all tests,
+#    heatwise.zip, and a DRAFT GitHub release (pre-release for X.Y.Z-<suffix>) with the changelog
+#    entry as its notes.
 # 3. Optionally fast-forwards main to the release commit.
 # Nothing is published: review the draft, then press "Publish release". Publishing creates the tag
 # X.Y.Z on the release commit. Before running, add the release notes under "## [Unreleased]".
@@ -11,10 +14,6 @@ name: Prepare release
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: Version to release, e.g. 1.0.0 or 1.0.0-beta.8 (no "v" prefix)
-        required: true
-        type: string
       update_main:
         description: Fast-forward main to the release commit once the draft is created
         required: false
@@ -30,27 +29,34 @@ concurrency:
 
 jobs:
   prepare:
-    name: Release commit on release/${{ inputs.version }}
+    name: Release commit
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the release branch
     outputs:
+      version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.commit.outputs.sha }}
-    env:
-      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # the version is the git height
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Compute the version
+        id: version
+        run: |
+          VERSION="$(node scripts/version.mjs get --public)"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "### Preparing ${VERSION}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the version is new
         run: |
-          if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
-            echo "::error::\"$VERSION\" is not X.Y.Z or X.Y.Z-<suffix> (integration tags have no \"v\" prefix)."
-            exit 1
-          fi
           if git ls-remote --exit-code --tags origin "refs/tags/${VERSION}" >/dev/null; then
-            echo "::error::Tag ${VERSION} already exists."
+            echo "::error::Tag ${VERSION} already exists: commit something to main first (the version is the git height)."
             exit 1
           fi
           if git ls-remote --exit-code --heads origin "refs/heads/release/${VERSION}" >/dev/null; then
@@ -64,22 +70,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
+      - name: Promote the changelog
+        run: node scripts/version.mjs changelog
 
-      - name: Bump the version and promote the changelog
-        run: |
-          node scripts/bump-version.mjs "$VERSION"
-          node scripts/check-versions.mjs --tag "$VERSION"
-
-      - name: Commit and push release/${{ inputs.version }}
+      - name: Commit and push release/${{ steps.version.outputs.version }}
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "release/${VERSION}"
           git commit -a -m "Release ${VERSION}" -m "See CHANGELOG.md."
+          AFTER="$(node scripts/version.mjs get --public)"
+          if [ "$AFTER" != "$VERSION" ]; then
+            echo "::error::The release commit changed the version (${VERSION} -> ${AFTER}); it must only touch CHANGELOG.md."
+            exit 1
+          fi
           git push origin "release/${VERSION}"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -90,7 +95,7 @@ jobs:
       contents: write # create the draft release and attach heatwise.zip
     uses: ./.github/workflows/release.yml
     with:
-      tag: ${{ inputs.version }}
+      tag: ${{ needs.prepare.outputs.version }}
       ref: ${{ needs.prepare.outputs.sha }}
       publish: false
 
@@ -109,6 +114,6 @@ jobs:
       # A plain push: it fails rather than overwrite main if main moved since the run started.
       - name: Push the release commit to main
         run: |
-          git fetch origin "release/${{ inputs.version }}"
+          git fetch origin "release/${{ needs.prepare.outputs.version }}"
           git merge --ff-only "${{ needs.prepare.outputs.sha }}"
           git push origin HEAD:main

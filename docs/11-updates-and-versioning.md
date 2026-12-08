@@ -36,14 +36,14 @@ Rationale:
 ### Integration release steps
 
 1. All changes reach `main` through pull requests with green CI (see [CI validation](#ci-validation)).
-2. The release commit sets the new version in `manifest.json` (`version`), in the web UI build configuration (the UI build version), and adds a `CHANGELOG.md` entry. CI **must** fail if these three disagree, or if they disagree with the tag.
+2. The release version is computed from git ([Computed version](#computed-version)) and stamped into `manifest.json` (`version`) and the UI bundle at build time; the release commit adds the `CHANGELOG.md` entry. CI **must** fail if these three disagree, or if they disagree with the tag.
 3. A release workflow builds the web UI in production mode and places the output in `custom_components/heatwise/` in the CI workspace (the exact sub-folder is defined in [04 – Static UI serving and panel](04-ha-integration.md#static-ui-serving-and-panel)). It embeds the release version into the UI bundle and the service-worker cache name ([UI cache updates](#ui-cache-updates)).
 4. The workflow runs the full test suite against the built tree, including migration fixtures ([Migration policy](#migration-policy)).
 5. The workflow packs `custom_components/heatwise/`, built UI included, into the ZIP named by `hacs.json` `filename` ([04 – `hacs.json`](04-ha-integration.md#hacsjson)), tags the release commit `X.Y.Z`, and publishes a **GitHub release** with that ZIP attached and the changelog entry as its body. The release body becomes the release notes shown on the HA update entity. Verified ([Marketplace: releases and updates](https://contributors.home-assistant.io/marketplace/guides/releases/), accessed 2026-11-21).
 6. Built assets are **never committed**, neither in pull requests nor in release commits; the tagged tree contains only source. (Exception: the fallback below.)
 7. Beta builds are published as GitHub **pre-releases**, with the same ZIP attached. The Marketplace offers pre-releases only to users who enable them for the repository. Verified (same source).
 
-**How to cut a release.** Add the release notes to `CHANGELOG.md` under `## [Unreleased]` on `main`, then run the **Prepare release** workflow (`.github/workflows/prepare-release.yml`, Actions → Prepare release → Run workflow) with the version, e.g. `1.0.0-beta.8`. It runs `scripts/bump-version.mjs` (all version sources, README status line, `## [Unreleased]` → `## [X.Y.Z] - <date>`), commits `Release X.Y.Z` on a new `release/X.Y.Z` branch, runs `release.yml` against that commit (steps 2–5) and leaves a **draft** GitHub release with `heatwise.zip` attached; by default it then fast-forwards `main` to the release commit. Review the draft and press *Publish release*: publishing creates the `X.Y.Z` tag on the release commit. Pushing an `X.Y.Z` tag by hand still runs `release.yml` and publishes straight away.
+**How to cut a release.** Add the release notes to `CHANGELOG.md` under `## [Unreleased]` on `main`, then run the **Prepare release** workflow (`.github/workflows/prepare-release.yml`, Actions → Prepare release → Run workflow). There is no version to type: it computes the version of `main` ([Computed version](#computed-version)), fails if that tag, branch or release already exists, turns `## [Unreleased]` into `## [X.Y.Z] - <date>` (`scripts/version.mjs changelog`), commits `Release X.Y.Z` on a new `release/X.Y.Z` branch, runs `release.yml` against that commit (steps 2–5) and leaves a **draft** GitHub release with `heatwise.zip` attached; by default it then fast-forwards `main` to the release commit. Review the draft and press *Publish release*: publishing creates the `X.Y.Z` tag on the release commit. Pushing an `X.Y.Z` tag by hand still runs `release.yml` and publishes straight away, but only if the tag equals the version computed for the tagged commit.
 
 **Before the first public release (release-checklist item):** verify on a **test repository** that the Marketplace honours `zip_release` for integrations, installs the attached asset rather than the tagged tree, and reads `hacs.json` where this design puts it (repository root, possibly also inside the ZIP). This Marketplace behaviour is **Unverified**: the documentation only requires `hacs.json` at the repository root, while a secondary forum report says the ZIP must contain it ([research](research/ha-internals.md#item-11--hacs--ha-marketplace-requirements)). **Fallback** if the verification fails: drop `zip_release` and have CI commit the built UI in **release commits only** (marked as generated); pull requests still never contain built assets.
 
@@ -78,7 +78,7 @@ The integration repository's CI **must** run on every pull request and on the re
 | Manifest, translations and config-schema validation | hassfest (`home-assistant/actions/hassfest`) | Required for catalog inclusion. Verified (same source) |
 | Unit and integration tests, including migration fixtures for every released Store and config entry version | Project test suite | Project rule |
 | Web UI build, lint and unit tests | Angular CLI (`ng build`, `ng test`) and the project linter ([ADR-020](adr/ADR-020-angular-web-ui.md)) | Project rule |
-| Version consistency: tag = `manifest.json` `version` = UI build version = service-worker cache version | Release workflow | Project rule |
+| Version consistency: tag = computed version = stamped `manifest.json` `version` = UI build version = service-worker cache version, and `CHANGELOG.md` has an entry for the tag | Release workflow (`scripts/check-versions.mjs`) | Project rule |
 | `api_version` / `min_client_api_version` changes accompanied by a changelog entry under "Compatibility" | Release workflow | Project rule |
 | Release ZIP: attached to every release and pre-release under the `hacs.json` `filename`; no built UI files in any commit (except under the fallback in [Integration release steps](#integration-release-steps)) | Release workflow | Project rule ([OQ-024](open-questions.md#oq-024)) |
 | Size budget: installed folder (unpacked ZIP) far below the Marketplace limit of 100 MiB or 50,000 files | Release workflow | Limit Verified ([Marketplace: validation](https://contributors.home-assistant.io/marketplace/reference/validation/), accessed 2026-11-21) |
@@ -116,6 +116,18 @@ Owned by [06 – Distribution](06-android-app.md#distribution). Summary of the r
 - **MAJOR** **must** be incremented when a release raises `min_client_api_version`, makes a Store major-version change that older releases cannot read (see [Downgrades](#downgrades)), removes a user-visible feature or entity, or requires the user to do anything beyond restarting HA.
 - **MINOR** **must** be incremented for new features, additive contract changes (an `api_version` increase without raising the minimum), Store minor-version changes, new entities, or a raised minimum HA version.
 - **PATCH** releases **must** contain fixes only. They **must not** change `api_version`, `min_client_api_version`, the Store version or the config entry version.
+
+### Computed version
+
+The integration version is not typed by hand. `version.json` at the repository root holds a template, and `scripts/version.mjs` computes the version of a commit from it, in the style of Nerdbank.GitVersioning:
+
+- `"version": "1.0.0-beta.{height}"`: `{height}` is the **git height**, the number of first-parent commits since (and including) the commit that last changed `version.json`, plus `heightOffset`. A pull request merged with a merge commit counts once.
+- `heightIgnorePaths` (`CHANGELOG.md`): commits that only touch these paths do not count, so the `Release X.Y.Z` commit, which only promotes the changelog, has the version it releases.
+- Release builds (`--public`) get the plain version, e.g. `1.0.0-beta.9`. Every other build (CI, e2e) gets `+g<short sha>` build metadata, e.g. `1.0.0-beta.9+g1a2b3c4`, so a non-release build never claims a release's version.
+- Committed sources carry the placeholder `0.0.0-dev` (`manifest.json`, `frontend/package.json`, `UI_VERSION`). `node scripts/version.mjs stamp [--public]` writes the computed version into `manifest.json`, and `scripts/build-ui.mjs` replaces `0.0.0-dev` in the built UI bundle with the manifest's version, so the UI build version always equals the integration version. A local build that skips `stamp` reports `0.0.0-dev` on both sides.
+- The computation needs the full history: a shallow clone is an error (`actions/checkout` with `fetch-depth: 0`).
+
+To bump MAJOR or MINOR ([Integration SemVer](#integration-semver)), or to move from beta to a release candidate or stable, change `version` (and reset `heightOffset`, usually to 0) in `version.json`; the commit that changes it is height 1. Patch versions follow the same pattern, e.g. `1.0.{height}`.
 
 ### api_version scope
 

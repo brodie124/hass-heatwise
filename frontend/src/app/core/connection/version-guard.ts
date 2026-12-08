@@ -2,7 +2,8 @@
 export type VersionRelation = 'equal' | 'ui-older' | 'ui-newer';
 
 function parts(version: string): number[] | null {
-  const numeric = version.trim().split('-')[0]?.split('.') ?? [];
+  // MAJOR.MINOR.PATCH only: drop a pre-release (-beta.9) and build metadata (+g1a2b3c4).
+  const numeric = version.trim().split(/[-+]/)[0]?.split('.') ?? [];
   const result = numeric.map(piece => (/^\d+$/.test(piece) ? Number(piece) : Number.NaN));
   return result.length > 0 && result.every(n => !Number.isNaN(n)) ? result : null;
 }

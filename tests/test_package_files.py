@@ -30,8 +30,10 @@ def test_manifest_matches_04():
     manifest = _json(INTEGRATION / "manifest.json")
     assert manifest["domain"] == const.DOMAIN == "heatwise"
     assert manifest["name"] == "Heatwise"
-    # X.Y.Z or X.Y.Z-<suffix>; equality with the UI and CHANGELOG is check-versions.mjs.
-    assert re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", manifest["version"])
+    # The 0.0.0-dev placeholder, or X.Y.Z[-pre][+build] once scripts/version.mjs stamped it.
+    assert re.fullmatch(
+        r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?", manifest["version"]
+    )
     assert manifest["config_flow"] is True
     assert manifest["single_config_entry"] is True
     assert manifest["integration_type"] == "service"

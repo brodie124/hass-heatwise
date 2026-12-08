@@ -57,7 +57,7 @@ test.describe('Service worker', { tag: '@e2e' }, () => {
       const probe = sw(adminPage);
       await probe.reloadUntilControlled();
       const name = await probe.heatwiseCacheName();
-      expect(name).toMatch(/^heatwise-ui-1\.0\.0-[0-9a-f]{8}$/);
+      expect(name).toMatch(/^heatwise-ui-\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?-[0-9a-f]{8}$/);
       expect(runtime.read('sw.js'), 'the served worker embeds the same name').toContain(`"${name}"`);
     },
   );

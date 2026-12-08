@@ -12,7 +12,7 @@ import { ServiceWorkerService } from '../pwa/service-worker.service';
 import { HeatwiseStore } from '../state/heatwise-store';
 import { parseSubscriptionEvent } from '../state/subscription-events';
 import { UiStateService } from '../ui-state/ui-state.service';
-import { UI_VERSION } from '../version';
+import { UI_BUILD_VERSION } from '../version';
 import { VersionEndpointService } from './version-endpoint.service';
 import { decideVersionAction } from './version-guard';
 
@@ -35,6 +35,7 @@ export class ConnectionService {
   private readonly _sw = inject(ServiceWorkerService);
   private readonly _cache = inject(SnapshotCacheService);
   private readonly _unsaved = inject(UnsavedChangesService);
+  private readonly _uiVersion = inject(UI_BUILD_VERSION);
 
   private readonly _connection = signal<Connection | null>(null);
   private _unsubscribe: (() => Promise<void>) | null = null;
@@ -153,7 +154,7 @@ export class ConnectionService {
   // Returns true when the versions match (continue to subscribe).
   private async applyVersionDecisionAsync(integrationVersion: string): Promise<boolean> {
     const decision = decideVersionAction({
-      uiVersion: UI_VERSION,
+      uiVersion: this._uiVersion,
       integrationVersion,
       updateAttempted: this._updateAttempted.has(integrationVersion),
       hasUnsavedChanges: this._unsaved.hasUnsavedChanges(),
@@ -182,7 +183,7 @@ export class ConnectionService {
       // resubscribe:false — after a reconnect the version check runs first, then this method subscribes again.
       this._unsubscribe = await connection.subscribeMessage<unknown>(
         raw => this.onEvent(raw),
-        { type: 'heatwise/subscribe', ui_version: UI_VERSION },
+        { type: 'heatwise/subscribe', ui_version: this._uiVersion },
         { resubscribe: false },
       );
     } catch (rejection) {

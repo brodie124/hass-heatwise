@@ -40,6 +40,8 @@ jobs:
       CI: "true"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scripts/version.mjs needs the full history for the git height
 
       - uses: actions/setup-node@v4
         with:
@@ -54,6 +56,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          node ../scripts/version.mjs stamp
           node ../scripts/build-ui.mjs
         working-directory: frontend
 

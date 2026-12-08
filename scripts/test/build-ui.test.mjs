@@ -15,6 +15,7 @@ import {
   findDanglingCssUrls,
   listFiles,
   rewriteIndexHtml,
+  stampUiVersion,
 } from '../build-ui.mjs';
 import { REPO_ROOT, createFixture, loadWorker, writeFile } from './helpers.mjs';
 
@@ -84,6 +85,34 @@ describe('build-ui layout (04 § Repository layout)', () => {
     buildUi({ root: f.root });
     const second = listFiles(f.www).map((file) => [file, read(f, file)]);
     assert.deepEqual(second, first);
+  });
+});
+
+describe('UI version stamping', () => {
+  it('copies the manifest version into the bundle in place of the 0.0.0-dev placeholder', () => {
+    const f = fixture({ version: '1.0.0-beta.12+gabc1234' });
+    buildUi({ root: f.root });
+    const main = readFileSync(join(f.www, 'assets', 'main-JKL012.js'), 'utf8');
+    assert.match(main, /UI_VERSION="1\.0\.0-beta\.12\+gabc1234"/);
+    assert.doesNotMatch(main, /0\.0\.0-dev/);
+  });
+
+  it('replaces single- and double-quoted literals and reports the count', () => {
+    const f = fixture();
+    const dir = join(f.root, 'stamp');
+    writeFile(dir, 'a.js', "x='0.0.0-dev';y=\"0.0.0-dev\"");
+    writeFile(dir, 'b.css', "'0.0.0-dev'");
+    assert.equal(stampUiVersion(dir, ['a.js', 'b.css'], '2.0.0'), 2);
+    assert.equal(readFileSync(join(dir, 'a.js'), 'utf8'), 'x="2.0.0";y="2.0.0"');
+    assert.equal(readFileSync(join(dir, 'b.css'), 'utf8'), "'0.0.0-dev'");
+  });
+
+  it('fails when a stamped version has no placeholder to replace', () => {
+    const f = fixture();
+    const dir = join(f.root, 'stamp');
+    writeFile(dir, 'a.js', 'console.log(1)');
+    assert.throws(() => stampUiVersion(dir, ['a.js'], '2.0.0'), BuildError);
+    assert.equal(stampUiVersion(dir, ['a.js'], '0.0.0-dev'), 0);
   });
 });
 
@@ -185,7 +214,7 @@ describe('service worker generation (SW-02, SW-03)', () => {
     const b = fixture({ version: '1.0.0' });
     const idA = buildUi({ root: a.root }).buildId;
     assert.equal(buildUi({ root: b.root }).buildId, idA);
-    writeFile(b.root, 'frontend/dist/heatwise/browser/main-JKL012.js', 'console.log("changed");');
+    writeFile(b.root, 'frontend/dist/heatwise/browser/main-JKL012.js', 'const UI_VERSION="0.0.0-dev";console.log("changed");');
     assert.notEqual(buildUi({ root: b.root }).buildId, idA);
   });
 
@@ -204,7 +233,8 @@ describe('service worker generation (SW-02, SW-03)', () => {
     const nameA = buildUi({ root: a.root }).cacheName;
     const nameB = buildUi({ root: b.root }).cacheName;
     assert.notEqual(nameA, nameB);
-    assert.equal(nameA.split('-').pop(), nameB.split('-').pop());
+    assert.equal(nameA.startsWith('heatwise-ui-1.0.0-'), true);
+    assert.equal(nameB.startsWith('heatwise-ui-1.0.1-'), true);
   });
 
   it('computeBuildId ignores sw.js and panel.js so it is not circular', () => {

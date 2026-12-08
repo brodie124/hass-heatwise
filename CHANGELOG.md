@@ -3,8 +3,14 @@
 All notable changes to Heatwise are recorded here, one entry per release, newest first.
 Each entry uses the sections *Added*, *Changed*, *Fixed*, *Removed* and *Compatibility*
 where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#changelog)).
-The newest entry must match the version in `custom_components/heatwise/manifest.json`
-(`node scripts/check-versions.mjs`).
+Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
+add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
+
+## [Unreleased]
+
+### Changed
+
+- Version numbers are computed from git history (`version.json` plus the number of commits) instead of being typed in when preparing a release. Release builds get the plain version; other builds add the commit, e.g. `1.0.0-beta.9+g1a2b3c4`. The Prepare release workflow no longer asks for a version.
 
 ## [1.0.0-beta.8] - 2026-12-08
 

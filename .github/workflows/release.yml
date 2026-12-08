@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
-          fetch-depth: 0 # the api_version check compares with the previous tag
+          fetch-depth: 0 # the version is the git height; the api_version check compares with the previous tag
 
       # A workflow_call release has no tag yet: create it locally (never pushed) so the
       # previous-tag lookups below work the same way for both entry points.
@@ -91,7 +91,12 @@ jobs:
           cache: pip
           cache-dependency-path: requirements_test.txt
 
-      # 11 step 2: tag = manifest.json = UI build version = CHANGELOG entry.
+      # 11 § Version numbering: the version is computed from git (version.json + git height) and
+      # written into manifest.json; build-ui copies it into the UI bundle.
+      - name: Stamp the version
+        run: node scripts/version.mjs stamp --public
+
+      # 11 step 2: tag = stamped manifest.json = UI build version = CHANGELOG entry.
       - name: Check versions against the tag
         run: node scripts/check-versions.mjs --tag "${TAG}"
 

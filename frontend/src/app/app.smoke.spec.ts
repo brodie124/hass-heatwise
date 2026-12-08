@@ -12,10 +12,13 @@ import { ConnectionService } from './core/connection/connection.service';
 import { CREATE_CONNECTION, GET_AUTH } from './core/platform/ha-websocket';
 import { makeGlobalState, makeRoomState, makeSnapshot } from './core/testing/fixtures';
 import { UiStateService } from './core/ui-state/ui-state.service';
-import { UI_VERSION } from './core/version';
+import { UI_BUILD_VERSION } from './core/version';
 import { DIAL_DEBOUNCE_MS } from './features/room/temperature-dial/temperature-dial.component';
 import { SCHEDULE_LOCALE } from './features/schedule/model/schedule-format.service';
 import { OverlayHistoryService } from './shared/ui/overlay/overlay-history.service';
+
+// Committed sources hold the 0.0.0-dev placeholder; pin a release-like UI version for the version guard.
+const UI_VERSION = '1.0.0';
 
 // App-level smoke test (p17): the real `App` with the real router and the real services, against a fake
 // `home-assistant-js-websocket` connection that answers with 04-shaped responses and events. Nothing here is a
@@ -222,6 +225,7 @@ function boot(options: BootOptions = {}): Harness {
       { provide: GET_AUTH, useValue: getAuth },
       { provide: CREATE_CONNECTION, useValue: createConnection },
       { provide: SCHEDULE_LOCALE, useValue: 'en-GB' },
+      { provide: UI_BUILD_VERSION, useValue: UI_VERSION },
     ],
   });
 

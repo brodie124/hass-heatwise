@@ -41,6 +41,8 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASE_URL = '/heatwise/';
 export const CACHE_NAME_PLACEHOLDER = '__HEATWISE_CACHE_NAME__';
 export const PRECACHE_PLACEHOLDER = '__HEATWISE_PRECACHE__';
+/** UI_VERSION in frontend/src/app/core/version.ts; replaced by the manifest version in the bundle. */
+export const UI_VERSION_PLACEHOLDER = '0.0.0-dev';
 export const BUDGET = Object.freeze({
   maxBytes: 5 * 1024 * 1024,
   maxFiles: 500,
@@ -101,6 +103,33 @@ export function readIntegrationVersion(manifestPath) {
     throw new BuildError(`${manifestPath} has no valid "version" (found: ${JSON.stringify(version)})`);
   }
   return version;
+}
+
+/**
+ * Replaces the UI_VERSION placeholder in the bundled JavaScript with the integration version, so
+ * the UI and the integration always report the same string (the handshake compares them exactly).
+ * Returns the number of replacements. A stamped version with no placeholder in the bundle is an error.
+ */
+export function stampUiVersion(wwwDir, files, version) {
+  let count = 0;
+  const literals = [`'${UI_VERSION_PLACEHOLDER}'`, `"${UI_VERSION_PLACEHOLDER}"`];
+  for (const file of files.filter((f) => f.endsWith('.js'))) {
+    const path = join(wwwDir, ...file.split('/'));
+    const source = readFileSync(path, 'utf8');
+    let out = source;
+    for (const literal of literals) {
+      const parts = out.split(literal);
+      count += parts.length - 1;
+      out = parts.join(JSON.stringify(version));
+    }
+    if (out !== source) writeFileSync(path, out);
+  }
+  if (count === 0 && version !== UI_VERSION_PLACEHOLDER) {
+    throw new BuildError(
+      `The UI bundle has no "${UI_VERSION_PLACEHOLDER}" UI_VERSION placeholder to replace with ${version}`,
+    );
+  }
+  return count;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -328,6 +357,8 @@ export function buildUi({ root = REPO_ROOT, killSwitch = false, enforceBudget = 
     mkdirSync(dirname(target), { recursive: true });
     cpSync(join(paths.angularOut, ...file.split('/')), target);
   }
+
+  stampUiVersion(join(paths.www, 'assets'), [...assetFiles], version);
 
   const rewrite = rewriteIndexHtml(readFileSync(indexSource, 'utf8'), assetFiles);
   writeFileSync(join(paths.www, 'index.html'), rewrite.html);

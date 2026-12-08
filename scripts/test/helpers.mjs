@@ -49,7 +49,7 @@ export function createFixture({ version = '1.0.0', angular = true, extraAngular 
   if (angular) {
     const out = 'frontend/dist/heatwise/browser';
     writeFile(root, `${out}/index.html`, INDEX_HTML);
-    writeFile(root, `${out}/main-JKL012.js`, 'console.log("main");');
+    writeFile(root, `${out}/main-JKL012.js`, 'const UI_VERSION="0.0.0-dev";console.log("main");');
     writeFile(root, `${out}/polyfills-GHI789.js`, 'console.log("polyfills");');
     writeFile(root, `${out}/chunk-DEF456.js`, 'export const x = 1;');
     writeFile(root, `${out}/styles-ABC123.css`, '@font-face{font-family:H;src:url(media/font-XYZ.woff2) format("woff2")}');
