@@ -223,7 +223,7 @@ test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, ()
       const room = await openRoom('Study');
       await room.boost();
       await expect(room.boostButton).toBeDisabled();
-      await expect(room.target()).resolves.toBe(25);
+      await room.expectTarget(25); // the dial follows the server's boost target; it is not instant, so wait for it
 
       await room.press('ArrowDown');
       await room.expectTarget(24.5);
