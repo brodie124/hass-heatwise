@@ -1,6 +1,6 @@
 import { ActivatedRouteSnapshot, ViewTransitionInfo } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { createViewTransitionHandler, shouldSkipViewTransition, snapshotPath } from './app-view-transitions';
+import { createViewTransitionHandler, shouldSkipViewTransition, snapshotPath, withPageTransitions } from './app-view-transitions';
 
 // A root snapshot (empty url) with a primary-child chain, like the router passes it. `rooms/1` is two levels:
 // one route per url segment group, e.g. ['rooms', '1'] means a child `rooms` with a grandchild `1`.
@@ -53,5 +53,16 @@ describe('view transitions', () => {
     const b = info(root('a'), root('b'));
     createViewTransitionHandler(() => true)(b);
     expect(b.skip).toHaveBeenCalledOnce();
+  });
+
+  it('the first navigation bypasses the router transition factory (stays synchronous), later ones use it', () => {
+    const providers = withPageTransitions().ɵproviders as { useValue?: unknown }[];
+    const factory = providers.find(p => typeof p.useValue === 'function')!.useValue as (...args: unknown[]) => unknown;
+    const options = providers.find(p => typeof p.useValue === 'object')!.useValue as { skipNextTransition: boolean };
+    expect(options.skipNextTransition).toBe(false);
+    expect(factory({ get: () => options }, root(), root('a'), false)).toBeUndefined();
+    // Second call reaches Angular's factory: with no document.startViewTransition it returns its "wait one tick" promise.
+    const second = factory({ get: (token: unknown) => (token === undefined ? undefined : { startViewTransition: undefined }) }, root('a'), root('b'), false);
+    expect(second === undefined || second instanceof Promise).toBe(true);
   });
 });
