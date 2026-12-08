@@ -6,6 +6,16 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
 add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
 
+## [Unreleased]
+
+### Changed
+
+- Drawers slide up when opened and slide back down when closed, including when closed with the phone's Back button; dialogs fade in and out, and the dimmed background fades with them. Buttons in a closing drawer or dialog no longer respond to taps.
+- Moving between pages briefly cross-fades the page content; the header and navigation stay still. Changes within the same page don't fade, and the first page load doesn't either.
+- Room tiles fade to their new colour when a room starts or stops heating, instead of switching instantly. Chips, temperature readouts, the segmented control and selected schedule blocks fade their colours the same way.
+- Notifications (toasts) slide in and fade out, and the banner at the top fades in and out.
+- All of these are brief (0.15–0.25 s) and are switched off when the device is set to reduce motion.
+
 ## [1.0.0-beta.17] - 2026-12-08
 
 ### Fixed
