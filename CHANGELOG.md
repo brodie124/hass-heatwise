@@ -6,6 +6,26 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 The newest entry must match the version in `custom_components/heatwise/manifest.json`
 (`node scripts/check-versions.mjs`).
 
+## [1.0.0-beta.7] - 2026-12-08
+
+### Changed
+
+- Room page: the "Until …" sheet is now a single slider instead of a list of options. It runs from 5 minutes to 12 hours, then "Until next schedule change", then "Until I resume", and shows when the change will end (with the day only when it crosses midnight). The sheet keeps the same height whatever you pick.
+- Manual changes can now last as little as 5 minutes (was 15), in the room page slider and in each room's "For a set time" setting.
+- Segmented controls (Home/Off, the block sheet) use a rounded-rectangle highlight, so longer labels no longer get clipped.
+- Tado reminder: the banner now says the settings live in the tado° app and opens an in-app checklist instead of the manual-control timer page. "I've checked these" dismisses it, and Settings has "tado° app checklist" and "Remind me again" rows when a room uses a Tado HomeKit thermostat.
+- Settings pages open from a cache and refresh quietly in the background, so moving in and out of settings no longer flickers. The cache is cleared when you leave Settings.
+
+### Fixed
+
+- Room settings and Household defaults no longer ask "Discard changes?" when nothing was changed, for example for a room whose stored policy has no duration or uses a retired policy type.
+- Room page: the text in the "Until …" pill is centred.
+- The Tado reminder could only be dismissed from Home Assistant's Repairs dialog; the Heatwise app can now acknowledge it.
+
+### Compatibility
+
+- New admin WebSocket command `heatwise/notices/reset`; `heatwise/rooms/override/set` and the room override policy accept `duration_min` from 5 to 720. `api_version` is unchanged. Otherwise the same as `1.0.0-beta.6`.
+
 ## [1.0.0-beta.6] - 2026-11-28
 
 ### Fixed

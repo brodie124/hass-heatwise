@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/brodie124/hass-heatwise/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.0.0-beta.6"
+  "version": "1.0.0-beta.7"
 }
