@@ -353,7 +353,7 @@ describe('S-05b room settings: use household default (FR-218)', () => {
     await create(makeRoom({ override_policy: null }));
 
     expect(selectedText(root, 'When a room is changed by hand')).toBe('Use household default');
-    expect(root.querySelector('hw-text-field')).toBeNull();
+    expect(fieldByLabel(root, 'Duration')).toBeNull();
     expect(isDisabled(buttonByText(root, 'Save'))).toBe(true);
     expect(TestBed.inject(UnsavedChangesService).isDirty('room-settings:r1')).toBe(false);
   });
