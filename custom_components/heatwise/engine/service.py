@@ -563,9 +563,9 @@ class HeatwiseService:
     def presence_candidates(self) -> dict[str, Any]:
         """``heatwise/presence/candidates`` -> ``{persons, zones}`` (04, S-05d).
 
-        Every ``person.*`` (with its state string) and every ``zone.*`` except
-        ``zone.home`` (radius in metres) for the participants checklist and the
-        approach-zone select (ADR-021).
+        Every ``person.*`` (with its state string) and every ``zone.*`` (``zone.home``
+        included, radius in metres; the UI hides it) for the participants checklist
+        and the approach-zone select (ADR-021).
         """
         states = self._hass.states
 
@@ -583,7 +583,6 @@ class HeatwiseService:
                 "radius_m": float(s.attributes.get("radius") or 0),
             }
             for s in sorted(states.async_all("zone"), key=lambda s: s.entity_id)
-            if s.entity_id != "zone.home"
         ]
         return {"persons": persons, "zones": zones}
 

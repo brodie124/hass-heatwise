@@ -2,8 +2,9 @@
 
 ``unique_id`` is ``<instance_id>_away``. On means the global mode is Away; turning it on
 or off is a manual mode set (``mode_source = manual``, the manual hold of FR-312) with the
-caller's ``Context`` (NFR-012). Turning it off sets Home. While the mode is Off the switch
-is off, and turning it on sets Away.
+caller's ``Context`` (NFR-012). Turning it off sets Home, but only from Away: while the
+mode is Off, turn off is a no-op (Off is never changed implicitly, FR-212). The switch
+is off while the mode is Off, and turning it on sets Away.
 """
 
 from __future__ import annotations
@@ -63,5 +64,6 @@ class HeatwiseAwaySwitch(HeatwiseHubEntity, SwitchEntity):
         self._set(GlobalMode.AWAY)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Set Home (manual)."""
-        self._set(GlobalMode.HOME)
+        """Set Home (manual), only when the mode is Away; a no-op otherwise."""
+        if self.is_on:
+            self._set(GlobalMode.HOME)

@@ -948,7 +948,7 @@ async def test_rooms_override_policy_null_over_the_websocket(sim, admin_ws):
 
 
 async def test_presence_candidates_admin_only(hass, env, admin_ws, user_ws):
-    """FR-330/04 ``presence/candidates``: persons and zones (no ``zone.home``), admin only."""
+    """FR-330/04 ``presence/candidates``: persons and zones (``zone.home`` included), admin only."""
     hass.states.async_set("person.alice", "home", {"friendly_name": "Alice"})
     hass.states.async_set("person.bob", "not_home")
     hass.states.async_set("zone.home", "1", {"radius": 100.0})
@@ -959,7 +959,8 @@ async def test_presence_candidates_admin_only(hass, env, admin_ws, user_ws):
         {"entity_id": "person.bob", "name": "person.bob", "state": "not_home"},
     ]
     assert result["zones"] == [
-        {"entity_id": "zone.work", "name": "Work", "radius_m": 250.0}
+        {"entity_id": "zone.home", "name": "zone.home", "radius_m": 100.0},
+        {"entity_id": "zone.work", "name": "Work", "radius_m": 250.0},
     ]
     assert (await err(user_ws, "heatwise/presence/candidates"))["code"] == (
         "unauthorized"

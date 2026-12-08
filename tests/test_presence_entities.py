@@ -67,6 +67,18 @@ async def test_away_switch_is_a_manual_mode_set(
     assert env.data["global"]["mode"] == "away"  # on while Off sets Away
 
 
+async def test_away_switch_turn_off_does_not_turn_off_house_back_on(
+    hass, hass_storage, sim, freezer, monkeypatch
+):
+    """FR-212/FR-311: turn_off while the mode is Off is a no-op (Off untouched)."""
+    env = await _setup(hass, hass_storage, sim, freezer, monkeypatch)
+    switch = entity_id(hass, "switch", f"{env.data['meta']['instance_id']}_away")
+    env.service.set_mode("off", env.ctx())
+    await hass.async_block_till_done()
+    await _call(hass, env, SWITCH_DOMAIN, SERVICE_TURN_OFF, **{ATTR_ENTITY_ID: switch})
+    assert env.data["global"]["mode"] == "off"
+
+
 async def test_mode_select_offers_and_selects_away(
     hass, hass_storage, sim, freezer, monkeypatch
 ):

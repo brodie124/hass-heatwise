@@ -4,8 +4,8 @@ Spec: ``docs/04-ha-integration.md`` § Global entities, ADR-019.
 
 ``unique_id`` is ``<instance_id>_mode``. Options are ``home``, ``away`` and ``off``.
 Selecting an option equals the app's ``heatwise/mode/set`` command with ``mode_source =
-manual`` and the caller's ``Context`` (NFR-012); Off clears every override (FR-217). The
-current option is ``None`` while the Store holds a mode that is not selectable (never, since ``away`` became selectable with the HA-person presence work).
+manual`` and the caller's ``Context`` (NFR-012); Off clears every override (FR-217).
+Every stored mode is selectable, so the current option always mirrors the mode.
 """
 
 from __future__ import annotations
