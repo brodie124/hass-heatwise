@@ -34,14 +34,18 @@ test.describe('Schedule editor', { tag: ['@e2e', '@visual', '@critical'] }, () =
    * @scenario The block sheet and its split controls (UX issue 5)
    * @given Monday is open
    * @when the daytime block is opened from the Blocks list
-   * @then the sheet with the stepper, the start/end fields and the split row aligned matches the baseline
+   * @then the sheet with the stepper, the start/end fields and "Split this block…" matches the baseline
+   * @and its split screen (Split at, Split, Back) matches the baseline
    */
   test('Block sheet: stepper, times, split row and actions aligned (issue 5, S-03, FR-518, IR-26)', async ({ shotPage, look, ids }) => {
     const schedule = new SchedulePage(await shotPage(), ids.Study, 'Study');
     await schedule.open('mon');
     const sheet = await schedule.openBlock('08:00', '17:00');
-    await expect(sheet.splitButton).toBeVisible();
+    await expect(sheet.openSplitButton).toBeVisible();
     await look.snap(schedule.page, 'block-sheet');
+    await sheet.openSplit();
+    await expect(sheet.splitButton).toBeVisible();
+    await look.snap(schedule.page, 'block-sheet-split');
   });
 
   /**

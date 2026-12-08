@@ -210,7 +210,7 @@ test.describe('Service worker', { tag: '@e2e' }, () => {
    * @scenario "Updated to x" is announced once after a version change
    * @given the stored last version differs from the running UI
    * @when the app starts, then starts again
-   * @then the first start shows "Updated to 1.0.0" and the second does not
+   * @then the first start shows "Updated to <running version>" and the second does not
    */
   test(
     'The app announces "Updated to <version>" once after a version change (SW-09, FR-816)',
@@ -221,11 +221,16 @@ test.describe('Service worker', { tag: '@e2e' }, () => {
         if (window.localStorage.getItem('heating.lastVersion') === null) window.localStorage.setItem('heating.lastVersion', '0.9.0');
       });
       await adminPage.goto('/heatwise/');
-      await expect(view.shell.toast('Updated to 1.0.0')).toBeVisible();
-      expect(await adminPage.evaluate(() => window.localStorage.getItem('heating.lastVersion'))).toBe('1.0.0');
+      // The build stamps the UI with the integration's computed version (11), so the version endpoint names what the UI shows.
+      const version = await adminPage.evaluate(
+        async () => ((await (await fetch('/api/heatwise/version', { cache: 'no-store' })).json()) as { integration_version: string }).integration_version,
+      );
+      expect(version).toMatch(/^\d+\.\d+\.\d+/);
+      await expect(view.shell.toast(`Updated to ${version}`)).toBeVisible();
+      expect(await adminPage.evaluate(() => window.localStorage.getItem('heating.lastVersion'))).toBe(version);
       await adminPage.reload();
       await new HomePage(adminPage).waitUntilReady();
-      await expect(view.shell.toast('Updated to 1.0.0')).toHaveCount(0);
+      await expect(view.shell.toast(`Updated to ${version}`)).toHaveCount(0);
     },
   );
 
