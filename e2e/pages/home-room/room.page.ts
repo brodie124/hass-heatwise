@@ -170,6 +170,8 @@ export class RoomScreen extends BasePage {
 
   /** Screen position on the arc for a fraction 0..1 of the 270° sweep (135° = start, lower left). */
   async pointOnArc(fraction: number): Promise<{ x: number; y: number }> {
+    // Mouse coordinates are viewport coordinates: at 200 % text the dial sits below the fold, so bring it on screen first.
+    await this.dial.scrollIntoViewIfNeeded();
     const box = await this.dial.boundingBox();
     if (box === null) throw new Error('the dial is not visible');
     const radius = box.width * 0.4;
