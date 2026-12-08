@@ -6,6 +6,20 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 The newest entry must match the version in `custom_components/heatwise/manifest.json`
 (`node scripts/check-versions.mjs`).
 
+## [Unreleased]
+
+### Fixed
+
+- Release build: `1.0.0-beta.7` was tagged but never published because the release checks failed (Python lint and two tests still expecting the old 15-minute minimum). This release contains everything listed under `1.0.0-beta.7`.
+
+### Added
+
+- Releases are prepared with the "Prepare release" GitHub Actions workflow, which bumps the version, builds and tests, and leaves a draft GitHub release for review.
+
+### Compatibility
+
+- Same as `1.0.0-beta.7`.
+
 ## [1.0.0-beta.7] - 2026-12-08
 
 ### Changed
