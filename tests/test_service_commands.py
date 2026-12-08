@@ -205,7 +205,7 @@ async def test_override_errors(hass, hass_storage, sim, freezer):
     for bad_end in (
         {"type": "always_revert"},
         {"type": "fixed_duration"},
-        {"type": "fixed_duration", "duration_min": 5},
+        {"type": "fixed_duration", "duration_min": 4},
         {"type": "fixed_duration", "duration_min": 721},
         {"type": "fixed_duration", "duration_min": "x"},
         "until_resumed",

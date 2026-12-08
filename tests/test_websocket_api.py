@@ -486,7 +486,7 @@ async def test_control_errors(env, user_ws, admin_ws):
     for end in (
         {"type": "sometime"},
         {"type": "fixed_duration"},
-        {"type": "fixed_duration", "duration_min": 5},
+        {"type": "fixed_duration", "duration_min": 4},
         {"type": "fixed_duration", "duration_min": 721},
         {"type": "until_next_block", "duration_min": "x"},
     ):
