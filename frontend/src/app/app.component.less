@@ -34,3 +34,9 @@
   opacity: var(--hw-stale-opacity);
   transition: opacity var(--hw-motion-medium);
 }
+
+// Page transitions (styles/_motion.less): only the routed content is a transition group of its own; the rest of
+// the document (banner, progress bar, toasts) is the static root snapshot.
+.content {
+  view-transition-name: hw-page;
+}

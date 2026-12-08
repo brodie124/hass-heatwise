@@ -1,0 +1,38 @@
+// Page transitions (Router withViewTransitions). Only <main class="content"> has a view-transition-name (hw-page,
+// app.component.less); the root snapshot, i.e. all the chrome, does not animate. Opacity plus at most a 4 px shift.
+// Reduced motion is skipped in code too (app-view-transitions.ts); the global `*` rule in _base.less does not match
+// pseudo-elements, so it is repeated here.
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(hw-page) {
+  animation: hw-page-out var(--hw-motion-fast) var(--hw-ease-in) both;
+}
+
+::view-transition-new(hw-page) {
+  animation: hw-page-in var(--hw-motion-fast) var(--hw-ease-out) both;
+}
+
+@keyframes hw-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hw-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
