@@ -257,6 +257,14 @@ export class SchedulePage extends BasePage {
     return this.strip.getByRole('slider', { name: `Boundary between block ${n} and block ${n + 1}` });
   }
 
+  /**
+   * The grip tab below the bar that is the pointer hit area of boundary `n`. The slider element itself has
+   * `pointer-events: none` (so small blocks stay tappable); pointer drags must start on the tab.
+   */
+  handleGrip(n: number): Locator {
+    return this.handle(n).locator('.tab');
+  }
+
   get handles(): Locator {
     return this.strip.getByRole('slider');
   }
@@ -306,9 +314,9 @@ export class SchedulePage extends BasePage {
   /** Drags boundary `n` with the pointer to a time (it snaps to the 15-minute grid). */
   @step()
   async dragBoundary(n: number, minutes: number): Promise<void> {
-    const handle = this.handle(n);
-    await handle.scrollIntoViewIfNeeded();
-    const from = await handle.boundingBox();
+    const grip = this.handleGrip(n);
+    await grip.scrollIntoViewIfNeeded();
+    const from = await grip.boundingBox();
     if (from === null) throw new Error(`Boundary ${n} is not visible`);
     const startX = from.x + from.width / 2;
     const y = from.y + from.height / 2;

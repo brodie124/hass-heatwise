@@ -28,9 +28,10 @@ test.describe('S-03 day editor', { tag: '@e2e' }, () => {
     await schedule.open('mon');
     await expect(schedule.handles).toHaveCount(4);
 
-    await schedule.handle(3).scrollIntoViewIfNeeded();
-    const box = await schedule.handle(3).boundingBox();
-    if (box === null) throw new Error('no handle');
+    // The slider has pointer-events: none; the grip tab below the bar is what the pointer grabs.
+    await schedule.handleGrip(3).scrollIntoViewIfNeeded();
+    const box = await schedule.handleGrip(3).boundingBox();
+    if (box === null) throw new Error('no handle grip');
     const y = box.y + box.height / 2;
     await schedule.page.mouse.move(box.x + box.width / 2, y);
     await schedule.page.mouse.down();
