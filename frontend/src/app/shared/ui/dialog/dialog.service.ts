@@ -3,6 +3,7 @@ import { ComponentType } from '@angular/cdk/overlay';
 import { Injectable, inject } from '@angular/core';
 import { STRINGS } from '../../../core/strings/strings';
 import { OverlayContainerComponent } from '../overlay/overlay-container.component';
+import { enableExitAnimation } from '../overlay/overlay-exit';
 import { OverlayHistoryService } from '../overlay/overlay-history.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from './confirm-dialog.component';
 
@@ -59,6 +60,7 @@ export class DialogService {
       // The history entry (NAV-08) closes the dialog on Back; CDK's own close-on-navigation would double up.
       closeOnNavigation: false,
     });
+    enableExitAnimation(ref);
     this._history.bind(ref);
     return ref;
   }

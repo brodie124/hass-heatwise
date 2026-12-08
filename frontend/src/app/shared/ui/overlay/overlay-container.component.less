@@ -23,10 +23,29 @@
   border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
 }
 
-// IR-24: sheets only slide when motion is allowed.
+// Motion: transform/opacity only. Exit classes are set by enableExitAnimation (overlay-exit.ts), which waits for
+// `animationend` before the CDK disposes the overlay. Reduced motion gets no animation at all (and no wait).
 @media (prefers-reduced-motion: no-preference) {
   .hw-sheet-pane .hw-overlay-container {
-    animation: hw-sheet-in var(--hw-motion-medium) ease-out;
+    animation: hw-sheet-in var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
+
+    &.hw-overlay-closing {
+      animation: hw-sheet-out var(--hw-motion-fast) var(--hw-ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards;
+    }
+  }
+
+  .hw-dialog-pane .hw-overlay-container {
+    animation: hw-dialog-in var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
+
+    &.hw-overlay-closing {
+      animation: hw-dialog-out var(--hw-motion-fast) var(--hw-ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards;
+    }
+  }
+
+  // Backdrop fades in and out in step with the panel (the CDK default is a slower 400 ms).
+  .cdk-overlay-container .cdk-overlay-backdrop {
+    transition-duration: var(--hw-motion-fast);
+    transition-timing-function: var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
   }
 }
 
@@ -37,5 +56,39 @@
 
   to {
     transform: translateY(0);
+  }
+}
+
+@keyframes hw-sheet-out {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes hw-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hw-dialog-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }

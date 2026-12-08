@@ -3,6 +3,7 @@ import { ComponentType, Overlay } from '@angular/cdk/overlay';
 import { Injectable, inject } from '@angular/core';
 import { HwDialogConfig } from '../dialog/dialog.service';
 import { OverlayContainerComponent } from '../overlay/overlay-container.component';
+import { enableExitAnimation } from '../overlay/overlay-exit';
 import { OverlayHistoryService } from '../overlay/overlay-history.service';
 
 // Bottom sheet on the CDK overlay (via the CDK dialog, anchored to the bottom). Same contract as DialogService:
@@ -34,6 +35,7 @@ export class BottomSheetService {
       positionStrategy: this._overlay.position().global().bottom('0').centerHorizontally(),
       closeOnNavigation: false,
     });
+    enableExitAnimation(ref);
     this._history.bind(ref);
     return ref;
   }
