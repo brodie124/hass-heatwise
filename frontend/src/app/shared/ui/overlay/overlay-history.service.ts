@@ -5,6 +5,8 @@ import { Observable, firstValueFrom } from 'rxjs';
 interface OverlayEntry {
   id: number;
   onBack: () => void;
+  // False while the pushState is deferred behind an in-flight pop of another entry.
+  pushed: boolean;
 }
 
 interface ClosableRef {
@@ -68,9 +70,9 @@ export class OverlayHistoryService {
   // the overlay was closed by other means.
   public register(onBack: () => void): () => void {
     this.listen();
-    const entry: OverlayEntry = { id: nextEntryId++, onBack };
-    this._window.history.pushState({ ...this.currentState(), [STATE_KEY]: entry.id }, '');
+    const entry: OverlayEntry = { id: nextEntryId++, onBack, pushed: false };
     this._stack.push(entry);
+    this.pushWhenIdle(entry);
     return () => this.release(entry);
   }
 
@@ -104,13 +106,29 @@ export class OverlayHistoryService {
     this._destroyRef.onDestroy(() => this._window.removeEventListener('popstate', this._onPopState));
   }
 
+  // `history.back()` is asynchronous: pushing now would land above the entry that is still being popped, and the
+  // traversal would then end on that stale entry. So while a pop is in flight the push waits for it to settle.
+  private pushWhenIdle(entry: OverlayEntry): void {
+    if (this._suppressed > 0) {
+      void this.whenSettled().then(() => this.pushWhenIdle(entry));
+      return;
+    }
+
+    // Released (or already pushed) in the meantime.
+    if (entry.pushed || !this._stack.includes(entry))
+      return;
+
+    this._window.history.pushState({ ...this.currentState(), [STATE_KEY]: entry.id }, '');
+    entry.pushed = true;
+  }
+
   private release(entry: OverlayEntry): void {
     const index = this._stack.indexOf(entry);
     if (index < 0)
       return;
 
     this._stack.splice(index, 1);
-    if (this.currentOverlayId() === entry.id)
+    if (entry.pushed && this.currentOverlayId() === entry.id)
       this.popOwnEntry();
   }
 

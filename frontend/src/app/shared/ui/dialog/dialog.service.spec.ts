@@ -246,4 +246,48 @@ describe('overlay exit animation vs. history', () => {
       vi.restoreAllMocks();
     }
   });
+
+  it('open B in the same tick as closing A: B waits for the pop of A, closing B leaves no stale entry', async () => {
+    const realComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = realComputedStyle(el, pseudo);
+      return el.classList.contains('hw-overlay-closing')
+        ? new Proxy(style, { get: (target, prop) => (prop === 'animationName' ? 'test-out' : (Reflect.get(target, prop) as unknown)) })
+        : style;
+    });
+    const sheets = TestBed.inject(BottomSheetService);
+    const history = TestBed.inject(OverlayHistoryService);
+    const stateBefore: unknown = window.history.state;
+    const lengthBefore = window.history.length;
+    try {
+      const a = sheets.open(SheetContentComponent);
+      await settle();
+      const aClosed = sheets.closedAsync(a);
+      a.close();
+      const b = sheets.open(SheetContentComponent); // no settle in between
+      await settle();
+      await history.whenSettled();
+      await settle();
+      expect(history.openCount).toBe(1);
+      expect((window.history.state as { hwOverlay?: number } | null)?.hwOverlay).toBeGreaterThan(0);
+      const containers = document.querySelectorAll<HTMLElement>('.cdk-dialog-container');
+      const bContainer = containers[containers.length - 1];
+      expect(bContainer.contains(document.activeElement)).toBe(true);
+
+      await aClosed;
+      await settle();
+      expect(bContainer.contains(document.activeElement)).toBe(true);
+
+      const bClosed = sheets.closedAsync(b);
+      b.close();
+      await bClosed;
+      await settle();
+      expect(history.openCount).toBe(0);
+      expect(dialogEl()).toBeNull();
+      expect(window.history.state).toEqual(stateBefore);
+      expect(window.history.length).toBeLessThanOrEqual(lengthBefore + 2);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
 });
