@@ -20,6 +20,7 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 ### Fixed
 
 - At 200 % text, words such as "Unknown" and "recommended" on the Presence settings page and in drop-down values no longer break in the middle; the person's state wraps onto its own line instead.
+- On a tablet or wider screen, Manage rooms and the other settings, rooms, schedule and backup pages now have the same width as the main Settings page, so the content no longer shifts sideways when moving between them.
 
 ## [1.0.0-beta.17] - 2026-12-08
 

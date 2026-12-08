@@ -17,15 +17,23 @@ canvas {
   max-width: 100%;
 }
 
-// A page body: 16 px side gutter on phones (24 px from tablet width, see --hw-gutter), centred, capped at
-// --hw-content-max.
-.hw-page {
+// A routed screen under a page header (settings, rooms, schedule, backup...): the one width every such screen shares,
+// so moving between them never shifts the content sideways. Centred, capped at --hw-content-max, padded by the page
+// gutter (16 px on phones, 24 px from tablet width, see --hw-gutter). `.hw-bleed` children undo exactly this gutter.
+// Screens set only their own layout (flex, gap) on top; never their own max-width or side padding.
+.hw-screen {
   width: 100%;
   max-width: var(--hw-content-max);
   min-width: 0;
   margin-inline: auto;
-  padding-block: var(--hw-space-4);
+  padding-block: var(--hw-space-2);
   padding-inline: var(--hw-gutter);
+}
+
+// A page body without a page header: the same width as .hw-screen, with more room above and below.
+.hw-page {
+  .hw-screen();
+  padding-block: var(--hw-space-4);
 }
 
 // Vertical rhythm: children are spaced by --hw-stack-gap (default 16 px) on the 4 px grid.

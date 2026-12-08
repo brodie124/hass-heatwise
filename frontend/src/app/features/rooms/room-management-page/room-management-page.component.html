@@ -6,7 +6,7 @@
 @switch (loadState()) {
   @case ('loading') {
     <div
-      class="screen"
+      class="hw-screen screen"
       role="status"
       [attr.aria-label]="s.loading"
     >
@@ -30,7 +30,7 @@
     </hw-empty-state>
   }
   @default {
-    <div class="screen">
+    <div class="hw-screen screen">
       @if (!isAdmin()) {
         <hw-banner
           severity="info"

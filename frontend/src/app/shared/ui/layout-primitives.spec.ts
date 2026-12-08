@@ -151,6 +151,7 @@ describe('IR-25 mobile layout primitives and kit overflow guards', () => {
     expect(tokens).toContain('--hw-gutter: var(--hw-space-4)');
     expect(tokens).toMatch(/--hw-space-4:\s*1rem/);
     for (const name of [
+      '.hw-screen',
       '.hw-page',
       '.hw-stack',
       '.hw-cluster',
@@ -159,7 +160,9 @@ describe('IR-25 mobile layout primitives and kit overflow guards', () => {
     ])
       expect(layout).toContain(name);
 
-    expect(layout).toMatch(/\.hw-page\s*\{[^}]*padding-inline: var\(--hw-gutter\)/);
+    // A page body is a screen with more vertical room: both pad by exactly the gutter, so their widths match.
+    expect(layout).toMatch(/\.hw-screen\s*\{[^}]*padding-inline: var\(--hw-gutter\)/);
+    expect(layout).toMatch(/\.hw-page\s*\{[^}]*\.hw-screen\(\);/);
   });
 
   it('does not hide overflow bugs with a global overflow-x: hidden', () => {

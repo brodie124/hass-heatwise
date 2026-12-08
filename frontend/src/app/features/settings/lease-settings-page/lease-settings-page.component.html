@@ -17,7 +17,7 @@
 @switch (loadState()) {
   @case ('loading') {
     <div
-      class="content"
+      class="hw-screen content"
       role="status"
       [attr.aria-label]="s.roomsLoading"
     >
@@ -40,7 +40,7 @@
   }
   @case ('ready') {
     <form
-      class="content"
+      class="hw-screen content"
       [formGroup]="form"
       (ngSubmit)="saveAsync()"
     >

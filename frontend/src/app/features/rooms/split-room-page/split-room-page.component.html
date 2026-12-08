@@ -7,7 +7,7 @@
 @switch (phase()) {
   @case ('loading') {
     <div
-      class="screen"
+      class="hw-screen screen"
       role="status"
       [attr.aria-label]="s.loading"
     >
@@ -44,7 +44,7 @@
   }
   @default {
     @if (room(); as source) {
-      <div class="screen">
+      <div class="hw-screen screen">
         @if (phase() === 'step2-failed') {
           <hw-banner
             class="step2-failed"
