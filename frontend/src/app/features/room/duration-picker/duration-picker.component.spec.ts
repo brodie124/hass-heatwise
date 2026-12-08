@@ -53,7 +53,7 @@ const apply = () =>
   ) as HTMLButtonElement;
 const readout = () => ({
   main: document.querySelector('hw-duration-sheet .readout .main')?.textContent?.trim(),
-  sub: document.querySelector('hw-duration-sheet .readout .sub')?.textContent?.trim() ?? null,
+  sub: document.querySelector('hw-duration-sheet .readout .caption')?.textContent?.trim() || null,
 });
 
 async function open(fixture: ComponentFixture<DurationPickerComponent>): Promise<void> {
@@ -133,12 +133,29 @@ describe('FR-541 / IR-26 duration picker', () => {
     const { fixture, chosen } = setup();
     await open(fixture);
     await dragToStop(nearestTimedIndex(150));
-    expect(readout().main).toBe('2 h 30 min');
-    expect(readout().sub).toMatch(/^ends (\w{3} )?\d{1,2}:\d{2} [AP]M$/);
+    expect(readout().main).toBe('2h 30m 00s');
+    expect(readout().sub).toMatch(/^Until (\w{3} )?\d{1,2}:\d{2} [AP]M$/);
+    expect(slider().getAttribute('aria-valuetext')).toBe(`2 h 30 min, ${readout().sub}`);
     await applyAndClose();
     expect(chosen).toEqual([
       { type: 'fixed_duration', duration_min: 150 },
     ]);
+  });
+
+  it('shows whole hours and short durations with leading zeroes', async () => {
+    const { fixture } = setup();
+    await open(fixture);
+    await dragToStop(nearestTimedIndex(240));
+    expect(readout().main).toBe('4h 00m 00s');
+    await dragToStop(nearestTimedIndex(5));
+    expect(readout().main).toBe('0h 05m 00s');
+  });
+
+  it('draws no divider tick between 12 h and Next', async () => {
+    const { fixture } = setup();
+    await open(fixture);
+    const ticks = document.querySelectorAll('hw-duration-sheet .ticks .tick');
+    expect(ticks.length).toBe(document.querySelectorAll('hw-duration-sheet .ticks .tick-label').length);
   });
 
   it('starts at the nearest stop to the current fixed duration', async () => {

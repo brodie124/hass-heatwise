@@ -66,5 +66,3 @@ export const STOP_POSITIONS: readonly number[] = [
   NEXT_STOP_POSITION,
   1,
 ];
-// Divider between the timed zone and the two special stops.
-export const DIVIDER_POSITION = (TIMED_ZONE_END + NEXT_STOP_POSITION) / 2;

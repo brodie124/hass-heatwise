@@ -8,7 +8,10 @@
   padding-bottom: 1.5rem; // one label row below the track
 }
 
+// The range input sits above the tick layer so the thumb covers the tick marks it passes over.
 input[type='range'] {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: var(--hw-tap);
@@ -68,7 +71,7 @@ input[type='range'] {
     margin-top: calc((0.5rem - var(--hw-slider-thumb)) / 2 - 1px);
     border: 3px solid var(--hw-manual);
     border-radius: 50%;
-    background: var(--hw-surface);
+    background: var(--hw-manual);
     box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
     appearance: none;
     -webkit-appearance: none;
@@ -80,7 +83,7 @@ input[type='range'] {
     height: var(--hw-slider-thumb);
     border: 3px solid var(--hw-manual);
     border-radius: 50%;
-    background: var(--hw-surface);
+    background: var(--hw-manual);
     box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
   }
 }

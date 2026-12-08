@@ -66,7 +66,9 @@ export const ROOM_STRINGS = {
   endUntilIResume: 'Until I resume',
   endSheetTitle: 'When should this change end?',
   endSliderLabel: 'How long the change lasts',
-  endReadoutEnds: (when: string) => `ends ${when}`,
+  endReadoutUntil: (when: string) => `Until ${when}`,
+  // Stopwatch-style duration with leading zeroes, as Tado shows it: "4h 00m 00s".
+  endReadoutDuration: (hours: number, minutes: number) => `${hours}h ${String(minutes).padStart(2, '0')}m 00s`,
   endReadoutNext: 'Until next schedule change',
   endReadoutResume: 'Until I resume',
   endTickHour: (hours: number) => `${hours} h`,

@@ -12,7 +12,6 @@ import {
 import { formatDuration } from '../room-format';
 import { formatReadoutTime } from './duration-readout';
 import {
-  DIVIDER_POSITION,
   MAX_STOP_INDEX,
   NEXT_STOP_INDEX,
   RESUME_STOP_INDEX,
@@ -57,37 +56,38 @@ export class DurationSheetComponent {
     { index: TIMED_STOPS_MIN.indexOf(180), label: this.s.room.endTickHour(3) },
     { index: TIMED_STOPS_MIN.indexOf(360), label: this.s.room.endTickHour(6) },
     { index: TIMED_STOPS_MIN.indexOf(720), label: this.s.room.endTickHour(12) },
-    { index: 0, fraction: DIVIDER_POSITION, label: null },
     { index: NEXT_STOP_INDEX, label: this.s.room.endTickNext },
     { index: RESUME_STOP_INDEX, label: this.s.room.endTickResume, align: 'end' },
   ];
 
-  // Up to two lines; the box is always two lines high, so the sheet keeps its height.
-  protected readonly readout = computed<{ main: string; sub: string | null }>(() => {
+  // A small caption line above the main line; the box is always two lines high, so the sheet keeps its height.
+  // `spoken` is the slider's value text, in words a screen reader reads well.
+  protected readonly readout = computed<{ caption: string | null; main: string; spoken: string }>(() => {
     const index = this.index();
     const zone = this._data.timeZone ?? null;
-    if (index >= RESUME_STOP_INDEX)
-      return { main: this.s.room.endReadoutResume, sub: null };
+    if (index >= RESUME_STOP_INDEX) {
+      const main = this.s.room.endReadoutResume;
+      return { caption: null, main, spoken: main };
+    }
 
     if (index >= NEXT_STOP_INDEX) {
       const at = this._data.nextChangeAt ?? null;
-      return {
-        main: this.s.room.endReadoutNext,
-        sub: at === null ? null : formatReadoutTime(at, this._openedAt, zone),
-      };
+      const main = this.s.room.endReadoutNext;
+      if (at === null)
+        return { caption: null, main, spoken: main };
+
+      const time = formatReadoutTime(at, this._openedAt, zone);
+      return { caption: time, main, spoken: `${main}, ${time}` };
     }
 
     const minutes = TIMED_STOPS_MIN[index];
     const endsAt = new Date(this._openedAt + minutes * 60_000).toISOString();
+    const caption = this.s.room.endReadoutUntil(formatReadoutTime(endsAt, this._openedAt, zone));
     return {
-      main: formatDuration(minutes, this.s),
-      sub: this.s.room.endReadoutEnds(formatReadoutTime(endsAt, this._openedAt, zone)),
+      caption,
+      main: this.s.room.endReadoutDuration(Math.floor(minutes / 60), minutes % 60),
+      spoken: `${formatDuration(minutes, this.s)}, ${caption}`,
     };
-  });
-  // The slider's value text: the same words on one line.
-  protected readonly readoutText = computed(() => {
-    const { main, sub } = this.readout();
-    return sub === null ? main : `${main}, ${sub}`;
   });
 
   protected apply(): void {
