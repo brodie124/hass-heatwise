@@ -31,8 +31,13 @@
   color: var(--hw-text);
   font-size: var(--hw-font-size-sm);
   font-weight: var(--hw-font-weight-medium);
+  transition:
+    background-color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 
   hw-icon {
+    transition: color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
     flex: none;
     --hw-icon-size: 1.125rem;
   }

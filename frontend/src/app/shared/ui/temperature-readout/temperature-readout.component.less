@@ -29,6 +29,7 @@ each(@tones, {
   font-size: var(--hw-readout-current-size);
   font-weight: var(--hw-font-weight-bold);
   line-height: 1.1;
+  transition: color var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 }
 
 .current.stale {

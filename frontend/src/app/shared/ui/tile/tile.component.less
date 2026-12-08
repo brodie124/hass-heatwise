@@ -16,18 +16,25 @@
   padding: var(--hw-space-4);
   border: 1px solid var(--hw-border-soft);
   border-radius: var(--hw-radius-md);
-  background: var(--hw-tile-bg, var(--hw-tint-neutral));
+  background-color: var(--hw-tile-bg, var(--hw-tint-neutral));
   color: var(--hw-text);
   font: inherit;
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
   --hw-tone: var(--hw-text);
+  // Tone changes fade; children that read --hw-tone (numeral, glyph) fade with their own transition.
+  transition:
+    background-color var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 }
 
 a.tile:hover,
 button.tile:hover {
-  background: color-mix(in srgb, var(--hw-text) 6%, var(--hw-tile-bg, var(--hw-tint-neutral)));
+  background-color: color-mix(in srgb, var(--hw-text) 6%, var(--hw-tile-bg, var(--hw-tint-neutral)));
+  // Hover/press stay snappy.
+  transition-duration: var(--hw-motion-fast);
 }
 
 // Dimmed (stale / unavailable) content keeps its text; opacity is only a reinforcement, never the signal (IR-23).
@@ -52,6 +59,8 @@ each(@tones, {
 :host(.hw-pending) .tile {
   --hw-tile-bg: var(--hw-pending-tint);
   --hw-tone: var(--hw-pending-color);
+  // The pending pulse owns the look: no colour transition fighting it.
+  transition: none;
 }
 
 :host(.hw-pending) {

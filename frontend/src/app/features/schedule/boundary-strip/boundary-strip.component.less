@@ -73,6 +73,7 @@
   font-size: var(--hw-font-size-md);
   font-weight: var(--hw-font-weight-bold);
   white-space: nowrap;
+  transition: box-shadow var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 }
 
 button.block {
@@ -275,6 +276,7 @@ button.block:focus-visible {
   cursor: copy;
   // Horizontal moves belong to the split time; vertical ones still scroll the page.
   touch-action: pan-y;
+  transition: border-color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 }
 
 .add-zone.active,
