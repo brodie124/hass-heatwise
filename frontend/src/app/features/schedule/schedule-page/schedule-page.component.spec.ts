@@ -224,6 +224,24 @@ describe('S-03 schedule editor page', () => {
       expect(root.querySelector('.day-title')?.textContent).toContain('Thursday');
     });
 
+    it('pushes only one entry when a week strip is tapped twice before the day view shows', async () => {
+      await create();
+      const strip = root.querySelectorAll('hw-day-strip button.strip')[3] as HTMLElement;
+      strip.click();
+      strip.click();
+
+      expect(nav.pushQueryParamsAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the header back arrow in the day view go through the navigation service (history.back when in-app)', async () => {
+      await create();
+      await openThursday();
+
+      (root.querySelector('hw-page-header hw-icon-button button') as HTMLElement).click();
+
+      expect(nav.goBackAsync).toHaveBeenCalledTimes(1);
+    });
+
     it('replaces when switching days inside the day view', async () => {
       await create();
       await openThursday();

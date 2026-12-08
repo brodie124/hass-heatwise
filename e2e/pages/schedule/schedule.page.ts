@@ -163,6 +163,11 @@ export class SchedulePage extends BasePage {
     return this.page.locator('hw-page-header .subtitle');
   }
 
+  /** The full day name shown at the top of the day editor. */
+  get dayTitle(): Locator {
+    return this.page.locator('.day-title');
+  }
+
   get saveButton(): Locator {
     return this.page.getByRole('button', { name: 'Save', exact: true });
   }

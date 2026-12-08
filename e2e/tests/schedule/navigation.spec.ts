@@ -13,12 +13,12 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
    * @scenario The week view shows seven day strips and a tap opens the day editor
    * @given an admin opens /heatwise/room/<id>/schedule
    * @when they choose Tuesday
-   * @then the URL gets ?day=tue (replaceState, no new history entry) and the Tuesday editor shows the five blocks
+   * @then the URL gets ?day=tue (one pushed history entry) and the Tuesday editor shows the five blocks
    */
-  test('Week view lists seven days and opens the day editor without a history entry (S-03, NAV-10, FR-518)', { tag: '@critical' }, async ({ schedule }) => {
+  test('Week view lists seven days and opens the day editor with one history entry (S-03, NAV-10, FR-518)', { tag: '@critical' }, async ({ schedule }) => {
     const { page } = schedule;
     await schedule.open();
-    await expect(schedule.subtitle).toHaveText('Week overview');
+    await expect(schedule.subtitle).toHaveText('Schedule');
     for (const day of DAYS) await expect(schedule.dayStrip(day)).toBeVisible();
     await expect(schedule.saveButton).toBeDisabled();
 
@@ -26,10 +26,11 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
     await schedule.openDay('tue');
 
     await expect(page).toHaveURL(/\/schedule\?day=tue$/);
-    await expect(schedule.subtitle).toHaveText('Tuesday');
+    await expect(schedule.subtitle).toHaveText('Schedule');
+    await expect(schedule.dayTitle).toHaveText('Tuesday');
     await expect(schedule.blocks).toHaveCount(5);
     await expect(schedule.handles).toHaveCount(4);
-    expect(await page.evaluate(() => history.length)).toBe(before);
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
   });
 
   /**
@@ -43,7 +44,7 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
     for (const day of DAYS as readonly DayKey[]) {
       await schedule.open(day);
       await expect(schedule.dayEditorOf(day)).toBeVisible();
-      await expect(schedule.subtitle).toHaveText(DAY_NAMES[day]);
+      await expect(schedule.dayTitle).toHaveText(DAY_NAMES[day]);
       await expect(schedule.dayChip(day)).toHaveAttribute('aria-pressed', 'true');
     }
 
@@ -54,25 +55,68 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
   });
 
   /**
-   * @scenario Switching the day and returning to the week replace history entries
-   * @given the Monday editor
+   * @scenario Switching days replaces; All days pops the entry pushed by opening the day
+   * @given the week view, then Monday opened from it
    * @when the admin picks Wednesday and then All days
-   * @then the day changes and the week returns, and the browser history keeps its length
+   * @then the day changes without a new entry, the week returns, and the history keeps the length it had in the day view
    */
-  test('Switching days and All days use replaceState, not new entries (NAV-10, S-03)', { tag: '@edge' }, async ({ schedule }) => {
+  test('Switching days replaces, All days pops the pushed entry (NAV-10, S-03)', { tag: '@edge' }, async ({ schedule }) => {
     const { page } = schedule;
-    await schedule.open('mon');
+    await schedule.open();
+    await schedule.openDay('mon');
     const before = await page.evaluate(() => history.length);
 
     await schedule.dayChip('wed').click();
     await expect(page).toHaveURL(/day=wed$/);
     await expect(schedule.dayChip('wed')).toHaveAttribute('aria-pressed', 'true');
     await expect(schedule.dayChip('mon')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => history.length)).toBe(before);
 
     await schedule.allDaysButton.click();
     await expect(schedule.weekOverview).toBeVisible();
     await expect(page).toHaveURL(/\/schedule$/);
+    // history.back(): the stack does not grow, and the day entry is still there to go forward to.
     expect(await page.evaluate(() => history.length)).toBe(before);
+  });
+
+  /**
+   * @scenario Back from a day opened from the week returns to the week; a further Back leaves
+   * @given the room opened in-app, then its schedule week view, then Tuesday
+   * @when the admin presses the browser Back button twice
+   * @then the first lands on the week view, the second on the room
+   */
+  test('Browser Back from a day returns to the week, a second Back leaves (NAV-10, S-03)', { tag: '@critical' }, async ({ schedule }) => {
+    const { page } = schedule;
+    await page.goto(`/heatwise/room/${schedule.roomId}`);
+    await page.getByRole('link', { name: /Schedule/ }).first().click();
+    await schedule.waitUntilReady();
+    await schedule.openDay('tue');
+
+    await page.goBack();
+    await expect(schedule.weekOverview).toBeVisible();
+    await expect(page).toHaveURL(/\/schedule$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/heatwise/room/${schedule.roomId}$`));
+  });
+
+  /**
+   * @scenario The header back arrow in a day opened from the week returns to the week first
+   * @given the room opened in-app, then its schedule, then Tuesday
+   * @when the admin presses the header back arrow
+   * @then the week view shows (not the room)
+   */
+  test('Header back arrow in a day opened from the week returns to the week (NAV-07, NAV-10, S-03)', { tag: '@edge' }, async ({ schedule }) => {
+    const { page } = schedule;
+    await page.goto(`/heatwise/room/${schedule.roomId}`);
+    await page.getByRole('link', { name: /Schedule/ }).first().click();
+    await schedule.waitUntilReady();
+    await schedule.openDay('tue');
+
+    await schedule.shell.backButton.click();
+
+    await expect(schedule.weekOverview).toBeVisible();
+    await expect(page).toHaveURL(/\/schedule$/);
   });
 
   /**

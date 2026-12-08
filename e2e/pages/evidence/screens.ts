@@ -40,7 +40,11 @@ export class SchedulePage extends BasePage {
   }
 
   get ready(): Locator {
-    return this.shell.heading.filter({ hasText: `${this.roomName} · Schedule` });
+    // Heading is the room name with a "Schedule" subtitle line below it (the room detail has the same heading, not the subtitle).
+    return this.page
+      .locator('hw-page-header')
+      .filter({ has: this.page.locator('h1', { hasText: this.roomName }) })
+      .locator('.subtitle', { hasText: /^Schedule$/ });
   }
 
   get weekOverview(): Locator {

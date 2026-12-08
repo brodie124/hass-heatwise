@@ -79,6 +79,18 @@ describe('FR-534 / NAV-07 / NAV-10 navigation', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it('NAV-10: after a pushed day, the header Back uses history.back even if the schedule was a deep link', async () => {
+    await router.navigateByUrl('/room/abc/schedule');
+    expect(navigation.hasInAppHistory).toBe(false);
+    await navigation.pushQueryParamsAsync({ day: 'tue' });
+    expect(navigation.hasInAppHistory).toBe(true);
+    const back = vi.spyOn(location, 'back').mockImplementation(() => undefined);
+
+    await navigation.goBackAsync('/room/abc');
+
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it('NAV-07: the settings read cache is kept inside the settings section and cleared when leaving it', async () => {
     const cache = TestBed.inject(SettingsCacheService);
     await router.navigateByUrl('/settings');

@@ -212,6 +212,10 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     const { page } = schedule;
     await openFromRoomAndEdit(schedule);
 
+    // The first Back only returns from the day to the week view (edits stay); the second leaves the schedule.
+    await page.goBack();
+    await expect(schedule.weekOverview).toBeVisible();
+    await expect(schedule.unsavedBadge).toBeVisible();
     await page.goBack();
     await expect(schedule.discardDialog).toBeVisible();
     await schedule.discardDialog.getByRole('button', { name: 'Discard' }).click();
@@ -233,12 +237,16 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     const { page } = schedule;
     await openFromRoomAndEdit(schedule);
 
+    // The first Back only returns from the day to the week view; the second one hits the guard.
+    await page.goBack();
+    await expect(schedule.weekOverview).toBeVisible();
     await page.goBack();
     await expect(schedule.discardDialog).toBeVisible();
     await schedule.discardDialog.getByRole('button', { name: 'Keep editing' }).click();
 
     await expect(schedule.discardDialog).toBeHidden();
-    await expect(page).toHaveURL(/\/schedule\?day=mon$/);
+    await expect(page).toHaveURL(/\/schedule$/);
+    await schedule.openDay('mon');
     await expect(schedule.handle(1)).toHaveAttribute('aria-valuetext', '06:45');
     await expect(schedule.unsavedBadge).toBeVisible();
   });

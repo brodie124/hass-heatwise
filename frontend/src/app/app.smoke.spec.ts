@@ -497,7 +497,7 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     await h.until(() => h.root.querySelectorAll('hw-day-strip').length === 7, 'the week overview');
     expect(h.root.querySelector('h1')?.textContent).toContain('Living room');
 
-    // Open Monday (NAV-10: a query-param change, not a new history entry), move the first boundary, save.
+    // Open Monday (NAV-10: a query-param change that pushes one history entry), move the first boundary, save.
     (h.root.querySelector('hw-day-strip button.strip') as HTMLElement).click();
     await h.until(() => h.root.querySelector('.handle') !== null, 'the day editor');
     const handle = h.root.querySelector('.handle') as HTMLElement;

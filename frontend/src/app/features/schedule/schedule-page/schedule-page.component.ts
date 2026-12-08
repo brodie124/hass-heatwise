@@ -248,8 +248,15 @@ export class SchedulePageComponent implements HasUnsavedChanges {
       return;
     }
 
+    // A second tap before the `day` input has updated must not push a second entry.
+    if (this._dayPushed)
+      return;
+
     this._dayPushed = true;
-    void this._navigation.pushQueryParamsAsync({ day });
+    void this._navigation.pushQueryParamsAsync({ day }).then(pushed => {
+      if (!pushed)
+        this._dayPushed = false;
+    });
   }
 
   protected showWeek(): void {
