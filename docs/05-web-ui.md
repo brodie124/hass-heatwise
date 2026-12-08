@@ -642,8 +642,8 @@ The integration reports each room's state and the reason for its effective targe
 | Manual – set on device (`manual_on_device`) | ✋+dial glyph | "**Manual – set on device** · <end condition per room policy>" + Resume | Dial, Resume, Boost | MVP |
 | Manual – found on device (`manual_found_on_device`) | ✋+dial glyph | "**Manual – found on device** · until <next block>" + Resume | Dial, Resume, Boost | MVP |
 | Boost | ⇈ glyph | "Boost · 24 min left" + Resume | Dial (replaces boost with a manual override), Resume | MVP |
-| Away | Away target, global control shows Away | "Away · 16°" | Dial (override per 09), Boost | P2 |
-| Arriving (reason `arriving`) | Scheduled target, no glyph | "Someone is on the way home · following schedule" | Dial, Boost | P2 |
+| Away | Away target in the readout, "Away" chip in the header row (no second temperature; the tile keeps its size), global control shows Away | "Away · 16°" | Dial (override per 09), Boost | P2 |
+| Arriving (reason `arriving`) | Scheduled target, "Arriving" chip in the header row, no glyph | "Someone is on the way home · following schedule" | Dial, Boost | P2 |
 | Raised to frost protection (reason `frost_floor`) | Target, no glyph | "Raised to frost protection (10°)" (the configured `general.frost_protection_temp`, default 10 °C, [OQ-009](open-questions.md#oq-009)) | Dial, Boost | MVP |
 | Room disabled (reason `disabled`) | Tile greyed, "Disabled" | "This room is disabled" (admins: link to S-06) | All disabled | MVP |
 | Preheating | clock+flame glyph, heating indicator | "Preheating for 07:00 (21°)" | Dial, Boost | P3 |

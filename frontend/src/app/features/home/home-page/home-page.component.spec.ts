@@ -833,21 +833,22 @@ describe('FR-302 / FR-311 / FR-510 Away segment, caption and presence tiles (05 
     expect(caption(second.el)).toBe('Someone is on the way home');
   });
 
-  it('FR-303: a room tile in Away reads "Away · 16°" (server reason and target)', async () => {
+  it('FR-303: a room tile in Away shows an "Away" chip and the away target once, in the readout', async () => {
     const { el } = await setup(
       rooms(makeRoomState('a', 'Study', { reason: 'away', effective_target: 16, scheduled_target: 21 })),
     );
 
-    expect(tileOf(el, 'Study').querySelector('.presence')?.textContent?.trim()).toBe('Away · 16°');
-    expect(tileOf(el, 'Study').querySelector('a')?.getAttribute('aria-label')).toContain('Away · 16°');
+    const tile = tileOf(el, 'Study');
+    expect(tile.querySelector('.head .presence')?.textContent?.trim()).toBe('Away');
+    expect(tile.querySelector('.note')).toBeNull();
+    expect(tile.querySelector('.presence')?.textContent).not.toContain('16°');
+    expect(tile.querySelector('a')?.getAttribute('aria-label')).toContain('Away');
   });
 
-  it('FR-313: an arriving room tile reads "Someone is on the way home · following schedule"', async () => {
+  it('FR-313: an arriving room tile shows an "Arriving" chip', async () => {
     const { el } = await setup(rooms(makeRoomState('a', 'Study', { reason: 'arriving' })));
 
-    expect(tileOf(el, 'Study').querySelector('.presence')?.textContent?.trim()).toBe(
-      'Someone is on the way home · following schedule',
-    );
+    expect(tileOf(el, 'Study').querySelector('.head .presence')?.textContent?.trim()).toBe('Arriving');
   });
 
   it('shows no presence note on an ordinary or disabled tile', async () => {

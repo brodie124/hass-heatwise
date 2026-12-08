@@ -20,9 +20,10 @@ export const HOME_STRINGS = {
   captionSomeoneArriving: 'Someone is on the way home · following schedule',
   captionSetManually: 'Set manually',
   captionArriving: 'Someone is on the way home',
-  // Tile note (05 § Per-room states): "Away · 16°" and the arriving text.
-  tileAway: (target: string) => `Away · ${target}`,
-  tileArriving: 'Someone is on the way home · following schedule',
+  // Tile chip in the header row (05 § Per-room states). Short, so the tile keeps its size; the target is already in the
+  // readout and the mode caption explains the arriving state in full.
+  tileAway: 'Away',
+  tileArriving: 'Arriving',
   roomList: 'Rooms',
   roomsLoading: 'Loading rooms',
   disabled: 'Disabled',

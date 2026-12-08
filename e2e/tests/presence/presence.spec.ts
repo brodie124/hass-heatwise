@@ -54,7 +54,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
    * @scenario Everyone leaves: the house goes Away by itself
    * @given both persons are participants and at home
    * @when both leave
-   * @then Home shows Away selected with "Everyone's away" and each room tile says "Away · 16°" (the household default)
+   * @then Home shows Away selected with "Everyone's away" and each room tile shows an "Away" chip and a 16° target (the household default)
    */
   test('Both persons leave: Home shows Away, the everyone-away caption and the away temperature on the tiles (FR-302, FR-310, FR-311, FR-333)', { tag: '@critical' }, async ({ adminPage, presence }) => {
     await presence.configure(['alice', 'bob']);
@@ -68,7 +68,10 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
 
     await expect(home.mode('Away')).toBeChecked();
     await expect(home.caption).toHaveText("Everyone's away");
-    for (const room of ROOMS) await expect(home.presenceNote(room)).toHaveText('Away · 16°');
+    for (const room of ROOMS) {
+      await expect(home.presenceNote(room)).toHaveText('Away');
+      await expect(home.readout(room)).toContainText('16°');
+    }
     const g = await presence.global();
     expect([g.mode, g.mode_source, g.house_presence, g.reason_text_key]).toEqual(['away', 'presence', 'away', 'everyone_away']);
   });
@@ -90,7 +93,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await presence.move('alice', 'near');
 
     await expect(home.caption).toHaveText('Someone is on the way home · following schedule');
-    for (const room of ROOMS) await expect(home.presenceNote(room)).toHaveText('Someone is on the way home · following schedule');
+    for (const room of ROOMS) await expect(home.presenceNote(room)).toHaveText('Arriving');
     const g = await presence.global();
     expect([g.house_presence, g.reason_text_key]).toEqual(['arriving', 'someone_arriving']);
     // Rooms are back on the schedule (reason "arriving"), not on the away target.
@@ -139,7 +142,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await expect(home.caption).toHaveText('Set manually');
     let g = await presence.waitFor('manual Away', (s) => s.mode === 'away');
     expect([g.mode_source, g.house_presence]).toEqual(['manual', 'home']);
-    await expect(home.presenceNote('Lounge')).toHaveText('Away · 16°');
+    await expect(home.presenceNote('Lounge')).toHaveText('Away');
 
     // Presence still says home: the hold survives a reload.
     await adminPage.reload();
@@ -163,7 +166,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
    * @scenario The away temperatures are edited and reflected
    * @given both persons are participants
    * @when the admin sets the household default to 15, Lounge's own away temperature to 14 and turns Follow presence off for Study, then both persons leave
-   * @then Bathroom shows "Away · 15°", Lounge "Away · 14°" and Study no away note; the server holds the values
+   * @then Bathroom shows Away with a 15° target, Lounge Away with 14° and Study no away note; the server holds the values
    */
   test('Away temperature default, per-room away temperature and the presence toggle are saved and reflected (FR-302, FR-303, FR-241, FR-333)', { tag: '@critical' }, async ({ adminPage, world, presence }) => {
     const defaults = new AwayDefaultPage(adminPage);
@@ -199,8 +202,10 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await presence.move('alice', 'away');
     await presence.move('bob', 'away');
     await expect(home.mode('Away')).toBeChecked();
-    await expect(home.presenceNote('Bathroom')).toHaveText('Away · 15°');
-    await expect(home.presenceNote('Lounge')).toHaveText('Away · 14°');
+    await expect(home.presenceNote('Bathroom')).toHaveText('Away');
+    await expect(home.readout('Bathroom')).toContainText('15°');
+    await expect(home.presenceNote('Lounge')).toHaveText('Away');
+    await expect(home.readout('Lounge')).toContainText('14°');
     await expect(home.presenceNote('Study')).toHaveCount(0);
   });
 });

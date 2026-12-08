@@ -7,6 +7,13 @@
 >
   <div class="head">
     <span class="name">{{ room().name }}</span>
+    @if (presenceNote(); as note) {
+      <hw-chip
+        class="presence"
+        [tone]="tone()"
+        >{{ note }}</hw-chip
+      >
+    }
     @if (room().heating) {
       <hw-icon
         class="flame"
@@ -32,7 +39,5 @@
   </div>
   @if (disabled()) {
     <p class="note">{{ s.home.disabled }}</p>
-  } @else if (presenceNote(); as note) {
-    <p class="note presence">{{ note }}</p>
   }
 </hw-tile>

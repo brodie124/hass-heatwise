@@ -14,9 +14,9 @@ export class PresenceHomeScreen extends HomeScreen {
   get caption(): Locator {
     return this.page.locator('p.caption');
   }
-  /** The "Away · 16°" / arriving note of a room tile. */
+  /** The "Away" / "Arriving" chip in a room tile's header row. */
   presenceNote(roomName: string): Locator {
-    return this.tileHost(roomName).locator('.note.presence');
+    return this.tileHost(roomName).locator('.head .presence');
   }
   @step()
   async chooseAway(): Promise<void> {

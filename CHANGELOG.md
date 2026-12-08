@@ -15,6 +15,7 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 - Room tiles fade to their new colour when a room starts or stops heating, instead of switching instantly. Chips, temperature readouts, the segmented control and selected schedule blocks fade their colours the same way.
 - Notifications (toasts) slide in and fade out, and the banner at the top fades in and out.
 - All of these are brief (0.15–0.25 s) and are switched off when the device is set to reduce motion.
+- Room tiles no longer grow when the house goes Away or someone is on the way home: a small "Away" or "Arriving" chip appears next to the room name instead of an extra line, and the away temperature is shown once, in the tile's target.
 
 ### Fixed
 

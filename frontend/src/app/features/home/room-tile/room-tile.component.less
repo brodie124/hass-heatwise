@@ -13,10 +13,18 @@
 
 // Names wrap instead of truncating (IR-25).
 .name {
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--hw-font-size-md);
   font-weight: var(--hw-font-weight-medium);
   overflow-wrap: anywhere;
+}
+
+// Presence chip ("Away" / "Arriving"): lives in the header row, which every tile has, and its vertical padding is
+// pulled back with a negative margin, so it never makes the tile taller.
+.presence {
+  flex: none;
+  margin-block: calc(-1 * var(--hw-space-1));
 }
 
 .flame {

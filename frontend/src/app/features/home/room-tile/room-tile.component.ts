@@ -4,6 +4,7 @@ import { RoomState } from '../../../core/api/models/state';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { STRINGS } from '../../../core/strings/strings';
 import {
+  ChipComponent,
   IconComponent,
   ReadoutTarget,
   TemperatureReadoutComponent,
@@ -12,7 +13,7 @@ import {
   readoutCurrentText,
   readoutTargetText,
 } from '../../../shared/ui';
-import { formatDuration, formatTarget, minutesSince, spokenTarget } from '../../room/room-format';
+import { formatDuration, minutesSince, spokenTarget } from '../../room/room-format';
 import {
   GlyphKind,
   allZonesUnavailable,
@@ -29,6 +30,7 @@ import {
 @Component({
   selector: 'hw-room-tile',
   imports: [
+    ChipComponent,
     IconComponent,
     TemperatureReadoutComponent,
     TileComponent,
@@ -49,7 +51,8 @@ export class RoomTileComponent {
   protected readonly link = computed(() => APP_PATHS.room(this.room().room_id));
   protected readonly disabled = computed(() => isRoomDisabled(this.room()));
   protected readonly unavailable = computed(() => allZonesUnavailable(this.room()));
-  // 05 § Per-room states: "Away · 16°" / "Someone is on the way home · following schedule" (server reason, IR-01).
+  // 05 § Per-room states: an "Away" / "Arriving" chip from the server reason (IR-01). It sits in the header row so the
+  // tile does not grow, and carries no temperature: the readout already shows the effective (away) target.
   protected readonly presenceNote = computed<string | null>(() => {
     const room = this.room();
     if (this.disabled() || this.unavailable())
@@ -58,8 +61,8 @@ export class RoomTileComponent {
     if (room.reason === 'arriving')
       return this.s.home.tileArriving;
 
-    if (room.reason === 'away' && room.effective_target !== null)
-      return this.s.home.tileAway(formatTarget(room.effective_target, this.unit(), this.s));
+    if (room.reason === 'away')
+      return this.s.home.tileAway;
 
     return null;
   });
