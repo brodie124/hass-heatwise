@@ -30,6 +30,7 @@
     animation: hw-sheet-in var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 
     &.hw-overlay-closing {
+      pointer-events: none;
       animation: hw-sheet-out var(--hw-motion-fast) var(--hw-ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards;
     }
   }
@@ -38,6 +39,7 @@
     animation: hw-dialog-in var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 
     &.hw-overlay-closing {
+      pointer-events: none;
       animation: hw-dialog-out var(--hw-motion-fast) var(--hw-ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards;
     }
   }

@@ -202,3 +202,48 @@ describe('NAV-08 / IR-22 BottomSheetService', () => {
     await closed;
   });
 });
+
+describe('overlay exit animation vs. history', () => {
+  it('open B while A is exiting: closing B leaves no stale history entry and B had focus', async () => {
+    // jsdom has no animation engine (and caches computed style): report an exit animation for closing containers.
+    const realComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = realComputedStyle(el, pseudo);
+      return el.classList.contains('hw-overlay-closing')
+        ? new Proxy(style, { get: (target, prop) => (prop === 'animationName' ? 'test-out' : (Reflect.get(target, prop) as unknown)) })
+        : style;
+    });
+    const sheets = TestBed.inject(BottomSheetService);
+    const history = TestBed.inject(OverlayHistoryService);
+    try {
+      const a = sheets.open(SheetContentComponent);
+      await settle();
+      const aClosed = sheets.closedAsync(a);
+      a.close();
+      // A is exiting (still in the DOM) but already released its history entry.
+      expect(document.querySelectorAll('.cdk-dialog-container').length).toBe(1);
+      expect(history.openCount).toBe(0);
+      await history.whenSettled();
+
+      const b = sheets.open(SheetContentComponent);
+      await settle();
+      expect(document.querySelectorAll('.cdk-dialog-container').length).toBe(2);
+      expect(history.openCount).toBe(1);
+      const bContainer = document.querySelectorAll<HTMLElement>('.cdk-dialog-container')[1];
+      expect(bContainer.contains(document.activeElement)).toBe(true);
+
+      await aClosed;
+      await settle();
+      expect(bContainer.contains(document.activeElement)).toBe(true);
+
+      const bClosed = sheets.closedAsync(b);
+      b.close();
+      await bClosed;
+      await settle();
+      expect(history.openCount).toBe(0);
+      expect(dialogEl()).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});

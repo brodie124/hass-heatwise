@@ -1,4 +1,5 @@
 import { DialogRef } from '@angular/cdk/dialog';
+import { Observable } from 'rxjs';
 import { EXIT_FALLBACK_MS, enableExitAnimation } from './overlay-exit';
 
 interface Fake {
@@ -7,6 +8,9 @@ interface Fake {
   backdrop: HTMLElement;
   original: ReturnType<typeof vi.fn>;
 }
+
+const closings = new WeakMap<object, Observable<void>>();
+const closingOf = (ref: object): Observable<void> => closings.get(ref) as Observable<void>;
 
 function makeFake(): Fake {
   const element = document.createElement('div');
@@ -21,7 +25,7 @@ function makeFake(): Fake {
     overlayRef: { hostElement: element, backdropElement: backdrop },
   } as unknown as DialogRef<unknown, unknown>;
   // enableExitAnimation binds the original close, so keep the spy reachable.
-  enableExitAnimation(ref);
+  closings.set(ref, enableExitAnimation(ref));
   return { ref, element, backdrop, original };
 }
 
@@ -57,6 +61,16 @@ describe('enableExitAnimation', () => {
 
     element.dispatchEvent(new Event('animationend'));
     expect(original).toHaveBeenCalledExactlyOnceWith('x', undefined);
+  });
+
+  it('emits closing when the exit starts, before the original close', () => {
+    const { ref, original } = makeFake();
+    const seen: boolean[] = [];
+    closingOf(ref).subscribe(() => seen.push(original.mock.calls.length === 0));
+    ref.close();
+    expect(seen).toEqual([
+      true,
+    ]);
   });
 
   it('falls back to a timeout when animationend never fires', () => {

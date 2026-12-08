@@ -35,8 +35,7 @@ export class BottomSheetService {
       positionStrategy: this._overlay.position().global().bottom('0').centerHorizontally(),
       closeOnNavigation: false,
     });
-    enableExitAnimation(ref);
-    this._history.bind(ref);
+    this._history.bind(ref, enableExitAnimation(ref));
     return ref;
   }
 

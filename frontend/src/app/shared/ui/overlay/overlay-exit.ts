@@ -1,4 +1,5 @@
 import { DialogRef } from '@angular/cdk/dialog';
+import { Observable, Subject } from 'rxjs';
 
 // Must cover the longest exit animation (--hw-motion-fast, 150 ms) plus a little slack, so close can never hang.
 export const EXIT_FALLBACK_MS = 200;
@@ -11,7 +12,12 @@ const BACKDROP_SHOWING_CLASS = 'cdk-overlay-backdrop-showing';
 // for `animationend` (or a timeout), then runs the original close, which disposes and emits `closed`. Only
 // transform/opacity animate. A second close during the exit is a no-op; no wait happens when the user prefers
 // reduced motion or when no exit animation is defined for the container.
-export function enableExitAnimation<R, C>(ref: DialogRef<R, C>): void {
+//
+// Returns `closing`, which emits when an exit starts, so the history entry can be released then: another overlay may
+// open while this one is still animating out, and a stale entry on the stack would be popped out of order. (Focus is
+// not stolen by the exiting overlay: the CDK only restores focus when focus is still inside the closing container.)
+export function enableExitAnimation<R, C>(ref: DialogRef<R, C>): Observable<void> {
+  const closingSubject = new Subject<void>();
   const originalClose = ref.close.bind(ref);
   let closing = false;
 
@@ -31,6 +37,7 @@ export function enableExitAnimation<R, C>(ref: DialogRef<R, C>): void {
       return;
 
     closing = true;
+    closingSubject.next();
     let finished = false;
     const finish = (): void => {
       if (finished)
@@ -51,6 +58,8 @@ export function enableExitAnimation<R, C>(ref: DialogRef<R, C>): void {
     element.classList.add(CLOSING_CLASS);
     ref.overlayRef.backdropElement?.classList.remove(BACKDROP_SHOWING_CLASS);
   };
+
+  return closingSubject.asObservable();
 }
 
 function shouldAnimate(element: HTMLElement): boolean {

@@ -75,9 +75,12 @@ export class OverlayHistoryService {
   }
 
   // Ties an overlay ref to a history entry for its lifetime.
-  public bind(ref: ClosableRef): void {
+  // `closing` (optional) emits when an exit animation starts: the entry is released then, not after dispose, so an
+  // overlay opened during the exit does not end up above a stale entry.
+  public bind(ref: ClosableRef, closing?: Observable<void>): void {
     const release = this.register(() => ref.close());
     ref.closed.subscribe({ complete: release, next: release });
+    closing?.subscribe(release);
   }
 
   public whenSettled(): Promise<void> {

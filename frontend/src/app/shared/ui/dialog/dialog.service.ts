@@ -60,8 +60,7 @@ export class DialogService {
       // The history entry (NAV-08) closes the dialog on Back; CDK's own close-on-navigation would double up.
       closeOnNavigation: false,
     });
-    enableExitAnimation(ref);
-    this._history.bind(ref);
+    this._history.bind(ref, enableExitAnimation(ref));
     return ref;
   }
 
