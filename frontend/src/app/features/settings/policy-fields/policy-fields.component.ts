@@ -24,9 +24,8 @@ export class PolicyFieldsComponent {
   public readonly typeLabel = input<string | null>(null);
   public readonly typeHint = input<string | null>(null);
   public readonly disabled = input<boolean>(false);
-  // A room offers "Use household default" as the first choice; `inheritCurrent` is what the default currently is.
+  // A room offers "Use household default" as the first choice.
   public readonly allowInherit = input<boolean>(false);
-  public readonly inheritCurrent = input<string | null>(null);
   // Message from a server rejection for the duration field.
   public readonly durationServerError = input<string | null>(null);
 
@@ -39,9 +38,8 @@ export class PolicyFieldsComponent {
     if (!this.allowInherit())
       return this._ownOptions;
 
-    const current = this.inheritCurrent();
     return [
-      { value: INHERIT, label: current === null ? this.s.policyInherit : this.s.policyInheritCurrently(current) },
+      { value: INHERIT, label: this.s.policyInherit },
       ...this._ownOptions,
     ];
   });

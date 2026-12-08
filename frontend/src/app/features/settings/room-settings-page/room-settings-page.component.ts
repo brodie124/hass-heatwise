@@ -29,7 +29,7 @@ import {
   ToastService,
 } from '../../../shared/ui';
 import { PolicyForm, samePolicy } from '../model/policy-form';
-import { MappedViolations, mapSettingViolations, policyChoiceLabel } from '../model/settings-model';
+import { MappedViolations, mapSettingViolations } from '../model/settings-model';
 import { PolicyFieldsComponent } from '../policy-fields/policy-fields.component';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'missing';
@@ -69,7 +69,6 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
   // Wrapped because a stored policy of `null` (use household default) is a real value; `null` here = not loaded.
   private readonly _saved = signal<{ policy: OverridePolicy | null } | null>(null);
   private readonly _saving = signal(false);
-  private readonly _householdDefault = signal<OverridePolicy | null>(null);
   private readonly _rejection = signal<Rejection | null>(null);
   // `undefined`: no conflict. `null`: conflict without the current room in the error data.
   private readonly _conflict = signal<Room | null | undefined>(undefined);
@@ -94,10 +93,6 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
   protected readonly saving = this._saving.asReadonly();
   protected readonly isAdmin = computed(() => this._store.isAdmin());
   protected readonly live = computed(() => this._ui.controlsLive());
-  protected readonly inheritCurrent = computed(() => {
-    const current = this._householdDefault();
-    return current === null ? null : policyChoiceLabel(current, this.s);
-  });
   protected readonly heading = computed(() => {
     const room = this._room();
     return room === null ? this.s.roomTitle : this.s.roomHeading(room.name);
@@ -207,10 +202,6 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
     if (room === null || this._shownFor === id)
       return;
 
-    const settings = this._cache.settings();
-    if (settings !== null)
-      this._householdDefault.set(settings.general.default_override_policy);
-
     this.applyRoom(room);
     this._loadState.set('ready');
   }
@@ -233,7 +224,6 @@ export class RoomSettingsPageComponent implements HasUnsavedChanges {
 
     if (settings.ok) {
       this._cache.setSettings(settings.value.settings);
-      this._householdDefault.set(settings.value.settings.general.default_override_policy);
     }
 
     if (result.ok) {

@@ -68,7 +68,6 @@ export const SETTINGS_STRINGS = {
   policyValueUntilResumed: 'Manual: until resumed',
   // Use-household-default choice (a room with no policy of its own follows the household default).
   policyInherit: 'Use household default',
-  policyInheritCurrently: (current: string) => `Use household default (currently: ${current})`,
   policyCurrentFixedDuration: (minutes: number) => `For ${minutes} min`,
   policyValueInherited: (current: string) => `Household default · ${current}`,
 

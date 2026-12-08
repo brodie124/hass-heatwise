@@ -110,7 +110,7 @@ describe('S-05b room settings (FR-218, IR-13, NAV-09)', () => {
 
     const options = Array.from(document.querySelectorAll('[role="option"]')).map(option => normalise(option));
     expect(options).toHaveLength(4);
-    expect(options[0]).toContain('Use household default (currently: For 45 min)');
+    expect(options[0]).toBe('Use household default');
     expect(options[1]).toContain('Until next schedule change');
     expect(options[2]).toContain('For a set time');
     expect(options[3]).toContain('Until I resume');
@@ -301,7 +301,7 @@ describe('S-05b room settings: use household default (FR-218)', () => {
   it('FR-218: a room without a policy shows the inherited choice, with no phantom unsaved change', async () => {
     await create(makeRoom({ override_policy: null }));
 
-    expect(selectedText(root, 'When a room is changed by hand')).toBe('Use household default (currently: For 45 min)');
+    expect(selectedText(root, 'When a room is changed by hand')).toBe('Use household default');
     expect(root.querySelector('hw-text-field')).toBeNull();
     expect(isDisabled(buttonByText(root, 'Save'))).toBe(true);
     expect(TestBed.inject(UnsavedChangesService).isDirty('room-settings:r1')).toBe(false);

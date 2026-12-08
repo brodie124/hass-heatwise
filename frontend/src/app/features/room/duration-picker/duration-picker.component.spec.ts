@@ -158,6 +158,14 @@ describe('FR-541 / IR-26 duration picker', () => {
     expect(ticks.length).toBe(document.querySelectorAll('hw-duration-sheet .ticks .tick-label').length);
   });
 
+  it('centres the resume tick label on its tick line instead of end-aligning it', async () => {
+    const { fixture } = setup();
+    await open(fixture);
+    const labels = document.querySelectorAll('hw-duration-sheet .ticks .tick-label');
+    expect(labels.length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('hw-duration-sheet .ticks .tick-label.end').length).toBe(0);
+  });
+
   it('starts at the nearest stop to the current fixed duration', async () => {
     const { fixture } = setup({ type: 'fixed_duration', duration_min: 47 });
     await open(fixture);

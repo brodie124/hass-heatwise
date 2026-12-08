@@ -57,7 +57,7 @@ export class DurationSheetComponent {
     { index: TIMED_STOPS_MIN.indexOf(360), label: this.s.room.endTickHour(6) },
     { index: TIMED_STOPS_MIN.indexOf(720), label: this.s.room.endTickHour(12) },
     { index: NEXT_STOP_INDEX, label: this.s.room.endTickNext },
-    { index: RESUME_STOP_INDEX, label: this.s.room.endTickResume, align: 'end' },
+    { index: RESUME_STOP_INDEX, label: this.s.room.endTickResume },
   ];
 
   // A small caption line above the main line; the box is always two lines high, so the sheet keeps its height.
