@@ -6,7 +6,7 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
 add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
 
-## [Unreleased]
+## [1.0.0-beta.10] - 2026-12-08
 
 ### Changed
 
