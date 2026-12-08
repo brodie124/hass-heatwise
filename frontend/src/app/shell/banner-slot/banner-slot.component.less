@@ -7,3 +7,24 @@
   color: var(--hw-text-muted);
   font-size: var(--hw-font-size-sm);
 }
+
+// Opacity-only fade (animate.enter / animate.leave); no height or margin animation.
+@keyframes banner-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes banner-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.banner-enter {
+  animation: banner-in var(--hw-motion-fast, 120ms) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.banner-leave {
+  animation: banner-out var(--hw-motion-fast, 120ms) var(--hw-ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards;
+}

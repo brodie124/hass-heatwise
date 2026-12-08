@@ -9,6 +9,8 @@
   @for (toast of toasts(); track toast.id) {
     <div
       class="toast"
+      animate.enter="toast-enter"
+      animate.leave="toast-leave"
       [attr.data-tone]="toast.tone"
       (pointermove)="pause(toast)"
       (mouseleave)="resume(toast)"

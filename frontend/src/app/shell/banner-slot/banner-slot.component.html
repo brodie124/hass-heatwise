@@ -1,5 +1,7 @@
 @if (banners.banner(); as view) {
   <hw-banner
+    animate.enter="banner-enter"
+    animate.leave="banner-leave"
     [severity]="severity(view)"
     [live]="view.model.live"
     [actionLabel]="view.action?.label ?? null"

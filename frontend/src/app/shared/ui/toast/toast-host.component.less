@@ -60,3 +60,27 @@ each(@tones, {
     }
   }
 });
+
+// Enter/exit via the template's animate.enter / animate.leave: opacity + a small slide from the bottom edge the stack
+// is anchored to. Only transform and opacity move; the remaining toasts shift once when a leaving toast is removed.
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+.toast-enter {
+  animation: toast-in var(--hw-motion-medium, 200ms) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.toast-leave {
+  animation: toast-out var(--hw-motion-fast, 120ms) var(--hw-ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards;
+}

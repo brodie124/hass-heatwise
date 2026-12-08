@@ -154,3 +154,30 @@ describe('IR-21 / FR-517 hw-toast-host', () => {
     service.dismiss(sticky);
   });
 });
+
+describe('toast enter/leave animation hooks', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  // TestBed turns Angular's animate.enter/leave off (ANIMATIONS_DISABLED), so the classes are never applied at runtime
+  // in jsdom; assert the template wiring and keyframes instead, and that dismissal still removes the toast at once.
+  it('wires animate.enter / animate.leave to classes that have keyframes', () => {
+    const html = readFileSync('src/app/shared/ui/toast/toast-host.component.html', 'utf8');
+    const less = readFileSync('src/app/shared/ui/toast/toast-host.component.less', 'utf8');
+    expect(html).toContain('animate.enter="toast-enter"');
+    expect(html).toContain('animate.leave="toast-leave"');
+    expect(less).toContain('.toast-enter');
+    expect(less).toContain('.toast-leave');
+  });
+
+  it('removes a dismissed toast from the DOM', () => {
+    const fixture = TestBed.createComponent(ToastHostComponent);
+    fixture.detectChanges();
+    const service = TestBed.inject(ToastService);
+    const toast = service.show({ message: 'Saved' });
+    fixture.detectChanges();
+    service.dismiss(toast);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.toast').length).toBe(0);
+  });
+});
