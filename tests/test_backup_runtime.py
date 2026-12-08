@@ -251,7 +251,7 @@ async def test_remap_applied_on_a_real_run(hass, hass_storage, sim, freezer):
             "settings_updated": True,  # replace: the harness' test settings -> defaults
             "entities_remapped": 2,
             "entities_skipped": 2,
-            "fields_ignored": 1,  # settings.general.away_temp_default (not a Store key)
+            "fields_ignored": 0,  # away_temp_default is a Store key since 1.2 (FR-303)
         }
     }
     room = env.data["rooms"]["3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10"]

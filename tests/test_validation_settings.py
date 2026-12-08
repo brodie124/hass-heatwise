@@ -43,7 +43,7 @@ def test_defaults_are_valid():
 
 
 def test_table_covers_every_mvp_group_and_key_is_unique():
-    assert len({s.key for s in SETTINGS}) == len(SETTINGS) == 33
+    assert len({s.key for s in SETTINGS}) == len(SETTINGS) == 39
     assert SETTINGS_BY_KEY["lease.timer_min"].default == 120
 
 
@@ -249,9 +249,9 @@ def test_missing_keys_are_reported_unless_partial_is_allowed():
 def test_unknown_keys_rejected_for_set_but_allowed_for_store():
     s = default_settings()
     s["general"]["brand_new"] = 1
-    s["presence"] = {"auto_mode": True}  # later-phase group
+    s["window"] = {"enabled": True}  # later-phase group
     assert ("general.brand_new", "unknown_key") in _rules(validate_settings(s))
-    assert ("presence.auto_mode", "unknown_key") in _rules(validate_settings(s))
+    assert ("window.enabled", "unknown_key") in _rules(validate_settings(s))
     assert validate_settings(s, allow_unknown=True) == []
 
 
@@ -387,7 +387,7 @@ def test_apply_update_rejects_unknown_and_malformed_input():
 
 def test_apply_update_keeps_unknown_keys_already_in_current():
     current = default_settings()
-    current["presence"] = {"auto_mode": True}  # stored by a newer minor
+    current["window"] = {"enabled": True}  # stored by a newer minor
     merged, violations = apply_settings_update(current, {"writes": {"retries": 1}})
     assert violations == []
-    assert merged["presence"] == {"auto_mode": True}
+    assert merged["window"] == {"enabled": True}

@@ -21,7 +21,7 @@
 | 10 | [Resilience and backup](10-resilience-and-backup.md) | **Failure-modes table**, backup, restore, **JSON export format**, operational recommendations |
 | 11 | [Updates and versioning](11-updates-and-versioning.md) | Release process, version numbering, migration policy, **API compatibility handshake**, UI cache updates |
 | – | [Design constraints](design-constraints.md) | The foundational design constraints (`DC-1` to `DC-10`) and the research assumptions (`A-1` to `A-11`) |
-| – | [ADRs](adr/README.md) | One Architecture Decision Record per major design decision (ADR-001 to ADR-020) |
+| – | [ADRs](adr/README.md) | One Architecture Decision Record per major design decision (ADR-001 to ADR-021) |
 | – | [Open questions](open-questions.md) | Every question (`OQ-###`), open or resolved: design decisions, unverified assumptions, conflicts with the design constraints, naming, hardware tests |
 | – | [research/](research/) | Raw research notes with sources and confidence: [Android](research/android.md), [auth](research/auth.md), [HA internals](research/ha-internals.md), [HomeKit and Tado](research/homekit-tado.md), [Tado app](research/tado-app.md) |
 

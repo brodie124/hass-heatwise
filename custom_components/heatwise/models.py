@@ -237,10 +237,21 @@ class GeneralSettings(TypedDict):
     default_override_policy: OverridePolicy
     boost_temp: float
     boost_duration_min: int
+    away_temp_default: float  # FR-303 (Store 1.2)
     archive_retention_days: int
     new_device_repairs_issue: bool
     statistics_sensors: bool
     default_schedule: dict[str, Any]  # week object; "copy:<day>" shorthand allowed
+
+
+class PresenceSettings(TypedDict):
+    """``settings.presence`` (Store 1.2, ADR-021: Home Assistant ``person`` source)."""
+
+    source: Literal["ha_person"]
+    auto_mode: bool
+    participants: list[str]  # ``person.*`` entity_ids, format-validated only
+    approach_zone: str | None  # ``zone.*`` (not ``zone.home``) or null
+    approach_timeout_min: int
 
 
 class DetectionSettings(TypedDict):
@@ -284,6 +295,7 @@ class Settings(TypedDict):
     """``settings`` (MVP groups). Unknown keys are preserved by the Store code."""
 
     general: GeneralSettings
+    presence: PresenceSettings
     detection: DetectionSettings
     lease: LeaseSettings
     writes: WritesSettings

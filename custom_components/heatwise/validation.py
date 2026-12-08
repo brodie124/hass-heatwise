@@ -100,6 +100,9 @@ class SettingRule(StrEnum):
     RANGE = "range"
     STEP = "step"
     CHOICE = "choice"
+    ENTITY_ID = "entity_id"
+    DUPLICATE = "duplicate"
+    EXCLUDED = "excluded"
     TEMP_MIN_LT_MAX = "temp_min_lt_temp_max"
     BOOST_TEMP_RANGE = "boost_temp_range"
     LEASE_INTERVAL_VS_TIMER = "lease_interval_vs_timer"
@@ -111,6 +114,7 @@ class SettingRule(StrEnum):
 # --- Small helpers ------------------------------------------------------------------------
 
 _TS_RE: Final = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
+_ENTITY_ID_RE: Final = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 _HHMM_RE: Final = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 
@@ -306,6 +310,18 @@ def validate_override_policy(
     return rules
 
 
+def _is_entity_id(value: Any, prefix: str | None) -> bool:
+    """Return True for ``<domain>.<object_id>`` with the given domain prefix.
+
+    Format only: existence is never checked (entities may be offline at startup).
+    """
+    return (
+        isinstance(value, str)
+        and (prefix is None or value.startswith(prefix))
+        and _ENTITY_ID_RE.fullmatch(value) is not None
+    )
+
+
 def _validate_one_setting(
     spec: SettingSpec, value: Any, out: list[SettingViolation]
 ) -> bool:
@@ -340,6 +356,22 @@ def _validate_one_setting(
         if spec.step is not None and not is_on_step(value, spec.step):
             return bad(SettingRule.STEP)
         return True
+    if kind is SettingKind.ENTITY_LIST:
+        if not isinstance(value, list):
+            return bad(SettingRule.TYPE)
+        if spec.max_items is not None and len(value) > spec.max_items:
+            return bad(SettingRule.RANGE)
+        if not all(_is_entity_id(v, spec.prefix) for v in value):
+            return bad(SettingRule.ENTITY_ID)
+        return len(set(value)) == len(value) or bad(SettingRule.DUPLICATE)
+    if kind is SettingKind.ENTITY_OR_NULL:
+        if value is None:
+            return True
+        if not isinstance(value, str):
+            return bad(SettingRule.TYPE)
+        if not _is_entity_id(value, spec.prefix):
+            return bad(SettingRule.ENTITY_ID)
+        return value not in spec.excluded or bad(SettingRule.EXCLUDED)
     if kind is SettingKind.OVERRIDE_POLICY:
         rules = validate_override_policy(value)
         for rule in rules:

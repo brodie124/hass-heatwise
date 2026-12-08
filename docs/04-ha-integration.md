@@ -242,7 +242,7 @@ This section is the **single definition** of persisted data ([DC-1](design-const
 |---|---|---|
 | Key / file | Key **`heatwise`** → `<config>/.storage/heatwise`. No `/` in the key, so the file stays in HA's startup preload cache and a corruption Repairs issue is attributed to `heatwise`. | Verified ([storage.py](https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/storage.py), accessed 2026-11-21) |
 | Envelope | HA writes `{"version", "minor_version", "key", "data"}`. `data` is the object defined below. | Verified ([storage.py](https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/storage.py), accessed 2026-11-21) |
-| Versions | `STORE_VERSION = 1`, `STORE_MINOR_VERSION = 1` at first release. Migration via a `Store` subclass overriding `_async_migrate_func` ([Migrations](#migrations)). | Verified (API) |
+| Versions | `STORE_VERSION = 1`, `STORE_MINOR_VERSION = 1` at first release and `2` once the HA-person presence settings ship ([ADR-021](adr/ADR-021-ha-person-presence-source.md); migration 1.1 → 1.2 adds `general.away_temp_default` and the `presence` group with their defaults). Migration via a `Store` subclass overriding `_async_migrate_func` ([Migrations](#migrations)). | Verified (API) |
 | Options | `private=True` (file mode 0600; the Store holds HMAC keys) and `atomic_writes=True` (temp file + rename). | Verified (options exist) ([storage.py](https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/storage.py), accessed 2026-11-21); requirement from [07 – Storage at rest](07-auth-and-networking.md#storage-at-rest) |
 | Delayed save | Ordinary changes use `async_delay_save` with a delay of `STORE_SAVE_DELAY_S` (2 s). It coalesces writes, never pushes an already scheduled write further out, and flushes on shutdown. | Verified ([storage.py](https://github.com/home-assistant/core/blob/dev/homeassistant/helpers/storage.py), accessed 2026-11-21) |
 | Immediate save | `async_save` for: pairing start, a valid `pair_confirm` (`pending` → `confirming`, new key issued), the first request signed with the new key (`confirming` → `active`, pairing key deleted), re-pairing (start, confirmation and promotion), pairing expiry/cancel, revocation, tombstone expiry, room delete/restore/purge, import, first-time setup. | Design ([07 SS-0](07-auth-and-networking.md#storage-at-rest)) |
@@ -326,15 +326,11 @@ All timestamps are UTC ISO-8601 strings with `Z`. All UUIDs are lowercase v4 str
         "service_timeout_s": 10, "retries": 2
       },
       "presence": {
-        "auto_mode": true, "approach_max_age_min": 10, "event_max_age_h": 6,
-        "approach_timeout_min": 60, "phone_stale_h": 36,
-        "rings": {
-          "config_version": 3,
-          "home": { "lat": 52.3702, "lon": 4.8952 },
-          "approach_radius_m": 5000, "home_radius_m": 200, "home_hysteresis_m": 150,
-          "home_exit_dwell_s": 300, "approach_exit_dwell_s": 0,
-          "status_interval_s": 43200
-        }
+        "source": "ha_person",
+        "auto_mode": true,
+        "participants": ["person.alice", "person.bob"],
+        "approach_zone": "zone.approach",
+        "approach_timeout_min": 60
       },
       "window": { "open_delay_s": 60, "close_delay_s": 30, "max_off_min": 0 },
       "preheat": {
@@ -512,7 +508,7 @@ This table is the **authoritative list of every tunable** (the single definition
 | `general.default_override_policy` | object | `{type: until_next_block}` | `type` ∈ `until_next_block`, `fixed_duration`, `until_resumed`; `duration_min` 5–720 (required for `fixed_duration`, default 120) | Override policy for every room set to "Use household default" (a room whose `override_policy` is null); it is resolved at runtime, so later changes apply to those rooms. The room policy is the default end condition for **app, entity and external** overrides ([DC-3](design-constraints.md#dc-3), amended ([OQ-025](open-questions.md#oq-025)); [09 – Override policies](09-control-logic.md#override-policies)) | MVP |
 | `general.boost_temp` | number °C | 25.0 | `temp_min`–`temp_max`, step 0.5 | Boost target ([09 – Override semantics](09-control-logic.md#override-semantics)) | MVP |
 | `general.boost_duration_min` | integer min | 30 | 5–180 | Boost duration | MVP |
-| `general.away_temp_default` | number °C | 16.0 | 5.0–21.0, step 0.5 | Away temperature when a room has none ([09 – Presence and away](09-control-logic.md#presence-and-away)). The default is above `frost_protection_temp`; a lower value is raised to it by the frost floor | P2 |
+| `general.away_temp_default` | number °C | 16.0 | 5.0–21.0, step 0.5 | Away temperature when a room has none ([09 – Presence and away](09-control-logic.md#presence-and-away)). The default is above `frost_protection_temp`; values below `frost_protection_temp` are accepted and raised to it by the frost floor at runtime (FR-241); added by Store 1.2 | P2 |
 | `general.archive_retention_days` | integer days | 30 | 1–365 | Soft-deleted rooms/schedules are purged after this ([Runtime room changes](#runtime-room-changes)) | MVP |
 | `general.new_device_repairs_issue` | boolean | false | — | Also raise a Repairs issue for new thermostats ([New-device detection](#new-device-detection)) | MVP |
 | `general.statistics_sensors` | boolean | true | — | Create per-room statistics sensors ([Statistics sensors](#statistics-sensors-p10); [OQ-008](open-questions.md#oq-008) decided) | MVP |
@@ -539,12 +535,12 @@ This table is the **authoritative list of every tunable** (the single definition
 | `writes.max_per_zone_per_hour` | integer | 20 | 6–60 | Per-zone automatic write budget | MVP |
 | `writes.service_timeout_s` | integer s | 10 | 3–30 | Timeout around each blocking service call | MVP |
 | `writes.retries` | integer | 2 | 0–5 | Retries of a failed service call | MVP |
+| `presence.source` | enum | `ha_person` | `ha_person` (the only value; phone webhooks are deferred, [ADR-021](adr/ADR-021-ha-person-presence-source.md)) | Where per-participant presence comes from ([09 – Home Assistant person source](09-control-logic.md#home-assistant-person-source)) | P2 |
 | `presence.auto_mode` | boolean | true | — | Presence may switch the global mode ([09 – Presence and away](09-control-logic.md#presence-and-away)) | P2 |
-| `presence.approach_max_age_min` | integer min | 10 | 2–30 | Max age of an approach `enter` that may trigger arrival | P2 |
-| `presence.event_max_age_h` | integer h | 6 | 1–48 | Max age of other transition events that may change state | P2 |
-| `presence.approach_timeout_min` | integer min | 60 | 10–240 | Approaching → away without a home `enter` | P2 |
-| `presence.phone_stale_h` | integer h | 36 | 1–720; ≥ 2 × `rings.status_interval_s` | Phone presence → unknown when silent | P2 |
-| `presence.rings.*` | object | see example; `home` defaults to HA's configured home location | `approach_radius_m` 2000–20000 (default 5000); `home_radius_m` 150–1000 (default 200); `home_hysteresis_m` 0–500 (default 150); `home_exit_dwell_s` 0–1800 (default 300); `approach_exit_dwell_s` 0–1800 (default 0); `status_interval_s` 900–86400 (default 43200); approach radius ≥ home radius + hysteresis + 1000 | Ring configuration delivered to phones ([06 – Ring configuration delivery](06-android-app.md#ring-configuration-delivery)); `config_version` is incremented automatically on every change | P2 |
+| `presence.participants` | list of strings | `[]` | unique `person.*` entity IDs, at most 20; format only, existence is **not** checked (entities may be offline at startup) | HA `person` entities that count toward house presence ([09 – Home Assistant person source](09-control-logic.md#home-assistant-person-source)). An empty list means house presence is `unknown` | P2 |
+| `presence.approach_zone` | string or null | `null` | `zone.*` entity ID other than `zone.home`, or null | A person inside this zone after being away is `approaching` (arrival lift). Null disables the approach state | P2 |
+| `presence.approach_timeout_min` | integer min | 60 | 10–240 | `approaching` → `away` without reaching home or leaving the approach zone | P2 |
+| *Deferred (phone webhook source, [ADR-008](adr/ADR-008-two-ring-geofencing.md))* | | | | `presence.approach_max_age_min` (2–30, default 10), `presence.event_max_age_h` (1–48, default 6), `presence.phone_stale_h` (1–720, default 36, ≥ 2 × `rings.status_interval_s`) and `presence.rings.*` (ring configuration delivered to phones: `approach_radius_m` 2000–20000 default 5000, `home_radius_m` 150–1000 default 200, `home_hysteresis_m` 0–500 default 150, `home_exit_dwell_s` 0–1800 default 300, `approach_exit_dwell_s` 0–1800 default 0, `status_interval_s` 900–86400 default 43200, approach radius ≥ home radius + hysteresis + 1000; `config_version` incremented on every change). They are **not** in Store 1.2 and arrive through a later migration | P2 (deferred) |
 | `window.open_delay_s` | integer s | 60 | 0–600 | Delay before Off ([09 – Window handling](09-control-logic.md#window-handling)) | P3 |
 | `window.close_delay_s` | integer s | 30 | 0–600 | Delay before restoring | P3 |
 | `window.max_off_min` | integer min | 0 | 0–1440 (0 = no limit) | Max window-Off duration | P3 |
@@ -826,7 +822,9 @@ Splitting a room has **no command of its own**: the app runs `heatwise/rooms/upd
 | `heatwise/overrides/resume_all` | — | `{resumed: [room_id]}` | User | MVP | — |
 | `heatwise/rooms/boost/start` | `room_id` | `{room_state}`; restarts the duration if already boosting | User | MVP | `room_disabled` |
 | `heatwise/boost/start_all` | — | `{boosted: [room_id]}` | User | P2 (used by the Android tile through the webhook); web UI: Backlog per [05 – Phasing](05-web-ui.md#phasing) | — |
-| `heatwise/mode/set` | `mode` (`home`, `away`, `off`) | `{global_state}`; sets `mode_source = manual` ([09 – Presence and away](09-control-logic.md#presence-and-away)) | User | MVP (`home`, `off`); P2 (`away`) | `phase_disabled` |
+| `heatwise/mode/set` | `mode` (`home`, `away`, `off`) | `{global_state}`; sets `mode_source = manual` ([09 – Presence and away](09-control-logic.md#presence-and-away)) | User | MVP (`home`, `off`); P2 (`away`, enabled by the HA-person presence work, [ADR-021](adr/ADR-021-ha-person-presence-source.md)) | `phase_disabled` |
+
+**Versioning note (HA-person presence, [ADR-021](adr/ADR-021-ha-person-presence-source.md)).** `heatwise/presence/candidates` and the `presence` settings keys are additive on the WebSocket side, and `heatwise/mode/set` already listed `away`. `api_version` versions the Android ↔ integration contract only (see the scope row under Version endpoint), so it **stays at 1**; the web UI is covered by the `ui_version` check. The Store change is a minor bump (1.1 → 1.2, [Migrations](#migrations)).
 
 Override end semantics, mode-change effects on overrides and boost semantics are owned by [09 – Override semantics](09-control-logic.md#override-semantics) and [09 – Effective target computation](09-control-logic.md#effective-target-computation).
 
@@ -836,6 +834,7 @@ Override end semantics, mode-change effects on overrides and boost semantics are
 |---|---|---|---|---|---|
 | `heatwise/settings/get` | — | `{settings}` (full object, values converted to the display unit; `presence.rings.home` only for admins) | Read | MVP | — |
 | `heatwise/settings/set` | partial `settings` object | `{settings}` | Admin | MVP | `invalid_setting` |
+| `heatwise/presence/candidates` | — | `{persons: [{entity_id, name, state}], zones: [{entity_id, name, radius_m}]}`: every HA `person.*` entity (with its current state string) and every `zone.*` entity (`zone.home` included, radius in metres; the UI hides it for the approach-zone pick). Used by S-05d to fill the participants checklist and the approach-zone select | Admin | P2 | — |
 | `heatwise/notices/ack` | `notice` (`data_reset`, `tado_settings`) | `{}` | Admin | MVP | `invalid_format` |
 | `heatwise/notices/reset` | `notice` (`tado_settings` only; `data_reset` is rejected) | `{}`; removes the acknowledgement so the reminder (and Repairs issue, if a `tado_homekit` room exists) returns | Admin | MVP | `invalid_format` |
 

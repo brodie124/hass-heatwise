@@ -20,7 +20,7 @@ from custom_components.heatwise.validation import validate_store_data
 from tests.harness import add_room, make_schedule, seed_data
 
 FIXTURE = json.loads(
-    (Path(__file__).parent / "fixtures" / "store_1_1.json").read_text(encoding="utf-8")
+    (Path(__file__).parent / "fixtures" / "store_1_2.json").read_text(encoding="utf-8")
 )["data"]
 ROOM_ID = "3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10"
 SCHEDULE_ID = "9d4e2f10-7b3a-4c58-a1e2-6f0b9c8d7e65"

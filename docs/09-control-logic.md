@@ -603,6 +603,21 @@ stateDiagram-v2
 
 Presence comes only from paired phones' geofence transition events and status messages ([06 – Geofence event payload](06-android-app.md#geofence-event-payload)). Events reach this logic only after HMAC verification and the API-version check (bodies carry the negotiated `api_version`, [11 – Compatibility rule](11-updates-and-versioning.md#compatibility-rule)) ([04 – Handler pipeline](04-ha-integration.md#handler-pipeline), [07](07-auth-and-networking.md#verification-procedure)). Only enter/exit transitions change a phone's state; `status` messages carry health but no ring state ([DC-5](design-constraints.md#dc-5)). Phase P2.
 
+### Home Assistant person source
+
+> **Decided ([ADR-021](adr/ADR-021-ha-person-presence-source.md), 2026-12-08):** the first presence source is Home Assistant `person` entities and zones. The phone-webhook source below (rings, events, staleness, [ADR-008](adr/ADR-008-two-ring-geofencing.md)) is **deferred, not rejected**. Per-participant state is produced by a pluggable source (`presence.source`, only `ha_person` today); everything downstream (house aggregation, `auto_mode`, manual hold, arrival lift, away targets) is unchanged.
+
+Participants are `presence.participants` (`person.*` entity IDs). Each person's HA state maps to the same four per-participant states used by [Per-phone states](#per-phone-states):
+
+| HA person state | Participant state |
+|---|---|
+| `home` | `home` |
+| the name of `presence.approach_zone`, reached after the participant was `away` | `approaching` until the person reaches `home`, leaves the approach zone, or `presence.approach_timeout_min` elapses (then `away`) |
+| `not_home`, or any other zone name | `away` |
+| `unknown`, `unavailable`, or the entity is missing | `unknown` (excluded from house presence) |
+
+A person who is in the approach zone without having been away (for example Heatwise just started) is `away`, not `approaching`: arrival needs a transition. With no `approach_zone` configured the `approaching` state never occurs. Participants whose entity is missing or offline are excluded rather than counted as home, so an offline phone does not block automatic Away; with no usable participant house presence is `unknown` and no automatic mode change happens. There is no event timing or staleness logic for this source: HA state changes are applied as they arrive, and the timeout above is the only timer.
+
 ### Per-phone states
 
 | State | Meaning | Counts as |

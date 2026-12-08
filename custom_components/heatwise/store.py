@@ -7,7 +7,7 @@ ADR-003 (single Store), ADR-016 (versioning and migrations).
 Public API (import these)
 -------------------------
 * :class:`HeatwiseStore` - ``Store`` subclass, key ``heatwise``, ``private=True``,
-  ``atomic_writes=True``, version 1.1.
+  ``atomic_writes=True``, version 1.2.
 
   * ``await store.async_load_data(integration_version=...)`` ->
     :class:`StoreLoadResult` (seeds on first run, migrates, validates, handles a
@@ -169,9 +169,32 @@ class Migration:
     description: str = ""
 
 
-# No migration exists yet: STORE_VERSION 1.1 is the first release. Released versions
-# append steps here (11 Migration policy).
-MIGRATIONS: tuple[Migration, ...] = ()
+def _migrate_1_1_to_1_2(data: dict[str, Any]) -> dict[str, Any]:
+    """Store 1.1 -> 1.2: add the presence settings (ADR-021; FR-303, FR-330..FR-333).
+
+    Adds ``general.away_temp_default`` and the ``presence`` group with the defaults of
+    04's settings table. Pure and idempotent; a value already present (including an
+    unknown future key inside ``presence``) is never overridden (11 Migration policy).
+    """
+    settings = data.setdefault("settings", {})
+    for spec in SETTINGS:
+        if spec.group not in ("general", "presence"):
+            continue
+        group = settings.setdefault(spec.group, {})
+        if spec.name not in group:
+            group[spec.name] = copy.deepcopy(spec.default)
+    return data
+
+
+# Released versions append steps here (11 Migration policy). 1.1 was the first release.
+MIGRATIONS: tuple[Migration, ...] = (
+    Migration(
+        (1, 1),
+        (1, 2),
+        _migrate_1_1_to_1_2,
+        "add general.away_temp_default and the presence settings group",
+    ),
+)
 
 
 def _plan_migration(

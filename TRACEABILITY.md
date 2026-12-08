@@ -220,6 +220,17 @@ hand where the code does not cite the ID. `tests/e2e/` holds the end-to-end jour
 | 3 | Creating a room with `heatwise/rooms/create` + `from_suggestion_id` (and moving an entity into a room by hand) left its pending suggestion and Repairs issue in place until the next registry event (p14's "known gap"). | FR-115, FR-116 | `suggestions.py` `rooms_changed`, wired through the room-manager listener in `__init__.py`. Test: `tests/e2e/test_lifecycle_journeys.py::test_creating_a_room_from_a_suggestion_withdraws_it`. |
 | 4 | Requirement IDs in docstrings: FR-806 and FR-106 were implemented and tested but never cited; `test_fahrenheit.py` cited FR-123 for a display-unit claim it does not make. | hygiene | Citations added/removed (see [ID hygiene](#requirement-id-hygiene)). |
 
+## P2 presence (Home Assistant person source), settings foundation
+
+Settings, validation and the Store 1.1 -> 1.2 migration for the HA-person presence source ship first (package p1); the presence engine and wiring follow, so these rows are *partial* until then.
+
+| ID | Title | Status | Module(s) | Test(s) | Notes | E2E specs |
+|---|---|---|---|---|---|---|
+| FR-330 | Per-participant presence must come from a pluggable source selected by presence.source (only ha_person; phone webhooks deferred). | partial | const.py; validation.py; store.py | test_presence_settings.py; test_store.py | Setting and migration only; the source itself is not wired yet. | - |
+| FR-331 | Admins must be able to choose which HA person entities participate in house presence; unknown or missing persons are excluded. | partial | const.py; validation.py | test_presence_settings.py | Participants setting validated (format only); exclusion logic pending. | - |
+| FR-332 | Admins should be able to choose an approach zone (not zone.home) for the approaching state. | partial | const.py; validation.py | test_presence_settings.py | Setting validated; mapping pending. | - |
+| FR-333 | An approaching participant returns to away after presence.approach_timeout_min; aggregation, auto mode, manual hold and arrival lift unchanged. | partial | const.py; validation.py | test_presence_settings.py | Setting validated (10-240); timer pending. | - |
+
 ## Gaps left open
 
 | Gap | Requirement | Why it stays |

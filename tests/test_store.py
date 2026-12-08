@@ -11,6 +11,7 @@ ADR-003/ADR-016.
 
 from __future__ import annotations
 
+import copy
 from datetime import UTC, datetime, timedelta
 import json
 import os
@@ -57,9 +58,9 @@ def _load(hass: HomeAssistant, **kwargs: Any) -> HeatwiseStore:
 
 def test_store_constants_match_spec():
     assert STORE_KEY == "heatwise"
-    assert (STORE_VERSION, STORE_MINOR_VERSION) == (1, 1)
+    assert (STORE_VERSION, STORE_MINOR_VERSION) == (1, 2)
     assert STORE_SAVE_DELAY_S == 2
-    assert MIGRATIONS == ()  # 1.1 is the first release
+    assert [(m.from_version, m.to_version) for m in MIGRATIONS] == [((1, 1), (1, 2))]
 
 
 async def test_store_is_private_atomic_and_keyed(hass: HomeAssistant):
@@ -67,7 +68,7 @@ async def test_store_is_private_atomic_and_keyed(hass: HomeAssistant):
     assert store.key == "heatwise"
     assert store.path.endswith(os.path.join(".storage", "heatwise"))
     assert store.pre_migration_path == store.path + ".pre_migration"
-    assert (store.version, store.minor_version) == (1, 1)
+    assert (store.version, store.minor_version) == (1, 2)
     assert store._io._private is True
     assert store._io._atomic_writes is True
 
@@ -110,7 +111,7 @@ async def test_first_run_seeds_defaults_and_saves_immediately(
     saved = hass_storage[STORE_KEY]
     assert (saved["version"], saved["minor_version"], saved["key"]) == (
         1,
-        1,
+        2,
         "heatwise",
     )
     assert saved["data"] == json.loads(json.dumps(data))
@@ -139,9 +140,9 @@ def test_seed_settings_match_04_table():
     ) == (120, 90, 5)
     assert settings["writes"]["coalesce_s"] == 2
     assert settings["writes"]["retries"] == 2
-    # one entry per table row, nothing else; later-phase groups are absent
+    # one entry per table row, nothing else; later-phase groups (window, preheat) are absent
     assert sum(len(g) for g in settings.values()) == len(SETTINGS)
-    assert set(settings) == {"general", "detection", "lease", "writes"}
+    assert set(settings) == {"general", "presence", "detection", "lease", "writes"}
 
 
 def test_seed_does_not_share_mutable_defaults():
@@ -242,24 +243,79 @@ async def test_load_stamps_last_written_by_version_with_delayed_save(
     assert hass_storage[STORE_KEY]["data"]["meta"]["created_by_version"] == "1.0.0"
 
 
-async def test_released_fixture_1_1_loads_validates_and_preserves_unknown_fields(
+async def test_released_fixture_1_1_migrates_to_1_2_and_preserves_values(
     hass: HomeAssistant, hass_storage
 ):
-    """11 Migration policy rule 8: a fixture for every released Store version."""
+    """11 Migration policy rule 8 + FR-820: the 1.1 fixture migrates stepwise to 1.2.
+
+    ADR-021 / FR-303 / FR-330..FR-333: the presence settings are added with defaults,
+    values the user already had (and unknown future keys) are never overridden.
+    """
     envelope = json.loads((FIXTURES / "store_1_1.json").read_text(encoding="utf-8"))
     hass_storage[STORE_KEY] = envelope
 
     result = await _load(hass).async_load_data(integration_version="1.0.0")
 
-    assert not result.migrated and not result.seeded
+    assert result.migrated and not result.seeded
     data = result.data
     assert validate_store_data(data) == []
+    saved = hass_storage[STORE_KEY]
+    assert (saved["version"], saved["minor_version"]) == (1, 2)
+    settings = data["settings"]
+    assert settings["general"]["away_temp_default"] == 16.0
+    presence = settings["presence"]
+    # defaults added, the stored auto_mode and the unknown key are kept
+    assert presence["source"] == "ha_person"
+    assert presence["participants"] == []
+    assert presence["approach_zone"] is None
+    assert presence["approach_timeout_min"] == 60
+    assert presence["auto_mode"] is True
+    assert presence["unknown_future_key"] == 1
     # unknown fields survive (11 rule 6)
     assert data["future_top_level_key"] == {"kept": True}
     room = data["rooms"]["3b0f6c1e-5a2d-4f7e-9c11-8d2b7a4e6f10"]
     assert room["future_room_field"] == "kept"
-    assert data["settings"]["presence"]["unknown_future_key"] == 1
     assert len(data["rooms"]) == 1 and len(data["schedules"]) == 2
+
+
+def test_migration_1_1_to_1_2_never_overrides_user_values_and_is_idempotent():
+    """FR-820, NFR-801, NFR-802: pure, idempotent, user values win."""
+    migrate = MIGRATIONS[0].func
+    raw = (FIXTURES / "store_1_1.json").read_text(encoding="utf-8")
+    data = json.loads(raw)["data"]
+    data["settings"]["general"]["away_temp_default"] = 12.5
+    data["settings"]["presence"].update(
+        {
+            "auto_mode": False,
+            "participants": ["person.alice"],
+            "approach_timeout_min": 30,
+        }
+    )
+    once = migrate(copy.deepcopy(data))
+    assert once["settings"]["general"]["away_temp_default"] == 12.5
+    assert once["settings"]["presence"]["auto_mode"] is False
+    assert once["settings"]["presence"]["participants"] == ["person.alice"]
+    assert once["settings"]["presence"]["approach_timeout_min"] == 30
+    assert once["settings"]["presence"]["source"] == "ha_person"
+    assert migrate(copy.deepcopy(once)) == once
+
+
+def test_migration_1_1_to_1_2_creates_a_missing_presence_group():
+    data = copy.deepcopy(dict(seed_data()))
+    del data["settings"]["presence"]
+    del data["settings"]["general"]["away_temp_default"]
+    migrated = MIGRATIONS[0].func(data)
+    assert migrated["settings"]["presence"] == default_settings()["presence"]
+    assert migrated["settings"]["general"]["away_temp_default"] == 16.0
+
+
+async def test_fresh_store_has_presence_defaults(hass: HomeAssistant, hass_storage):
+    """FR-303, FR-330: a first run seeds the presence settings."""
+    result = await _load(hass).async_load_data(integration_version="1.0.0")
+    assert result.seeded
+    assert result.data["settings"]["presence"]["source"] == "ha_person"
+    assert result.data["settings"]["general"]["away_temp_default"] == 16.0
+    assert hass_storage[STORE_KEY]["minor_version"] == 2
 
 
 async def test_stored_lease_misconfiguration_is_loadable(
@@ -342,7 +398,7 @@ async def test_pre_migration_copy_replaces_an_older_copy(
     pre = Path(store.pre_migration_path)
     pre.parent.mkdir(parents=True, exist_ok=True)
     pre.write_text("stale", encoding="utf-8")
-    hass_storage[STORE_KEY] = store_envelope(seed_data())
+    hass_storage[STORE_KEY] = store_envelope(seed_data(), minor_version=1)
 
     await store.async_load_data(integration_version="2.0.0")
 
@@ -365,7 +421,7 @@ async def test_migration_chain_runs_stepwise_in_order(
         data["meta"]["b"] = True
         return data
 
-    hass_storage[STORE_KEY] = store_envelope(seed_data())
+    hass_storage[STORE_KEY] = store_envelope(seed_data(), minor_version=1)
     store = HeatwiseStore(
         hass,
         version=2,
@@ -426,7 +482,7 @@ async def test_failing_step_raises_and_leaves_file_unchanged(
     def boom(data):
         raise ValueError("step exploded")
 
-    envelope = store_envelope(seed_data())
+    envelope = store_envelope(seed_data(), minor_version=1)
     hass_storage[STORE_KEY] = envelope
     store = _v2_store(hass, boom)
 
@@ -452,7 +508,7 @@ async def test_post_migration_validation_failure_raises_and_leaves_file_unchange
         del data["settings"]["lease"]["timer_min"]
         return data
 
-    envelope = store_envelope(seed_data())
+    envelope = store_envelope(seed_data(), minor_version=1)
     hass_storage[STORE_KEY] = envelope
     store = _v2_store(hass, break_data)
 
@@ -466,7 +522,7 @@ async def test_post_migration_validation_failure_raises_and_leaves_file_unchange
 
 
 async def test_missing_migration_path_raises(hass: HomeAssistant, hass_storage):
-    envelope = store_envelope(seed_data())
+    envelope = store_envelope(seed_data(), minor_version=1)
     hass_storage[STORE_KEY] = envelope
     store = HeatwiseStore(hass, version=2, minor_version=1, migrations=[])
 

@@ -41,10 +41,11 @@ PLATFORMS: list[Platform] = [
 ENTRY_VERSION: Final = 1
 ENTRY_MINOR_VERSION: Final = 1
 
-# 04 Store mechanics: key "heatwise", STORE_VERSION 1 / minor 1 at first release.
+# 04 Store mechanics: key "heatwise", STORE_VERSION 1; minor 1 at first release, minor 2
+# adds the presence settings (ADR-021, migration 1.1 -> 1.2).
 STORE_KEY: Final = "heatwise"
 STORE_VERSION: Final = 1
-STORE_MINOR_VERSION: Final = 1
+STORE_MINOR_VERSION: Final = 2
 # 04 Store mechanics: delayed saves use 2 s.
 STORE_SAVE_DELAY_S: Final = 2
 # 04 Store versioning rule 11: transient copy before a major migration.
@@ -451,6 +452,8 @@ class SettingKind(StrEnum):
     ENUM = "enum"
     OVERRIDE_POLICY = "override_policy"  # {type, duration_min}
     WEEK = "week"  # schedule week object, "copy:<day>" accepted
+    ENTITY_LIST = "entity_list"  # unique ``<prefix>`` entity_ids, at most ``max_items``
+    ENTITY_OR_NULL = "entity_or_null"  # one ``<prefix>`` entity_id or null
 
 
 @dataclass(frozen=True, slots=True)
@@ -471,6 +474,9 @@ class SettingSpec:
     step: float | None = None
     choices: tuple[str, ...] | None = None
     cross: str | None = None  # human-readable cross-field rule (documentation only)
+    prefix: str | None = None  # entity-id domain prefix for the ENTITY_* kinds
+    max_items: int | None = None  # ENTITY_LIST length limit
+    excluded: tuple[str, ...] = ()  # ENTITY_OR_NULL values that are refused
     phase: str = "mvp"
 
     @property
@@ -505,11 +511,15 @@ DEFAULT_OVERRIDE_POLICY: Final[dict[str, Any]] = {
 
 _K = SettingKind
 
-# MVP rows only (04 settings table, Phase = MVP). Rows with Phase P2/P3 (the
-# ``presence.*``, ``window.*``, ``preheat.*`` groups, ``devices.default_allowed_actions``
-# and ``general.away_temp_default``) are intentionally absent: they arrive through a
-# Store migration when their phase ships (11 Migration policy rule 5/6). Unknown keys
-# inside ``settings`` are preserved on load.
+# ADR-021: the only presence source for now; phone webhooks (ADR-008) are deferred.
+PRESENCE_SOURCE_HA_PERSON: Final = "ha_person"
+PRESENCE_PARTICIPANTS_MAX: Final = 20
+
+# MVP rows plus the P2 presence rows (ADR-021, Store 1.2). The ``window.*``, ``preheat.*``
+# groups, ``devices.default_allowed_actions`` and the ring/webhook presence rows (ADR-008,
+# deferred) are intentionally absent: they arrive through a Store migration when their
+# phase ships (11 Migration policy rule 5/6). Unknown keys inside ``settings`` are
+# preserved on load.
 SETTINGS: Final[tuple[SettingSpec, ...]] = (
     SettingSpec("general.temp_min", _K.FLOAT, 5.0, 5.0, 15.0, 0.5, cross="< temp_max"),
     SettingSpec("general.temp_max", _K.FLOAT, 25.0, 16.0, 30.0, 0.5),
@@ -536,10 +546,33 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         cross="temp_min <= boost_temp <= temp_max",
     ),
     SettingSpec("general.boost_duration_min", _K.INT, 30, 5, 180),
+    SettingSpec("general.away_temp_default", _K.FLOAT, 16.0, 5.0, 21.0, 0.5),  # FR-303
     SettingSpec("general.archive_retention_days", _K.INT, 30, 1, 365),
     SettingSpec("general.new_device_repairs_issue", _K.BOOL, False),
     SettingSpec("general.statistics_sensors", _K.BOOL, True),
     SettingSpec("general.default_schedule", _K.WEEK, DEFAULT_SCHEDULE_WEEK),
+    SettingSpec(
+        "presence.source",
+        _K.ENUM,
+        PRESENCE_SOURCE_HA_PERSON,
+        choices=(PRESENCE_SOURCE_HA_PERSON,),
+    ),  # ADR-021, FR-330
+    SettingSpec("presence.auto_mode", _K.BOOL, True),  # FR-311
+    SettingSpec(
+        "presence.participants",
+        _K.ENTITY_LIST,
+        [],
+        prefix="person.",
+        max_items=PRESENCE_PARTICIPANTS_MAX,
+    ),  # FR-331
+    SettingSpec(
+        "presence.approach_zone",
+        _K.ENTITY_OR_NULL,
+        None,
+        prefix="zone.",
+        excluded=("zone.home",),
+    ),  # FR-332
+    SettingSpec("presence.approach_timeout_min", _K.INT, 60, 10, 240),  # FR-333
     SettingSpec("detection.debounce_s", _K.INT, 10, 3, 60),
     SettingSpec("detection.echo_window_s", _K.INT, 15, 5, 120),
     SettingSpec("detection.setpoint_tolerance_c", _K.FLOAT, 0.1, 0.05, 0.5),
@@ -584,7 +617,13 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
 )
 
 SETTINGS_BY_KEY: Final[dict[str, SettingSpec]] = {s.key: s for s in SETTINGS}
-SETTING_GROUPS: Final[tuple[str, ...]] = ("general", "detection", "lease", "writes")
+SETTING_GROUPS: Final[tuple[str, ...]] = (
+    "general",
+    "presence",
+    "detection",
+    "lease",
+    "writes",
+)
 
 # --- Config-flow / entry data keys ------------------------------------------------------
 
