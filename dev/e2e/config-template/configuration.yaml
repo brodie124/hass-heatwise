@@ -8,6 +8,10 @@
 #       Study    : Study thermostat, study sensor
 #       Bathroom : Bathroom thermostat; bootstrap sets its zone profile to tado_homekit
 #       (none)   : Garage + Workshop thermostats -> "new thermostat" suggestions
+#   - presence (geofencing): two `person` entities (e2e_alice, e2e_bob) tracked by device_tracker.e2e_*_phone and
+#     the approach zone `zone.near_home` (about 5 km north of zone.home). Specs move a person by writing the
+#     tracker state through REST (`POST /api/states`: "home", "Near home" = the zone's name, "not_home"); the
+#     seed sets both trackers to "home". Heatwise's presence.participants stay [] until a spec configures them.
 #   - no `target_temp:` on the thermostats on purpose: a configured value would override the restored
 #     state on every HA start (generic_thermostat), unlike a real device that keeps its setpoint. env:up
 #     sets the seed targets (lib/sim-data.ts SEED.targets) through climate.set_temperature instead.
@@ -23,6 +27,23 @@ homeassistant:
   language: en
 
 default_config:
+
+person:
+  - name: E2E Alice
+    id: e2e_alice
+    device_trackers:
+      - device_tracker.e2e_alice_phone
+  - name: E2E Bob
+    id: e2e_bob
+    device_trackers:
+      - device_tracker.e2e_bob_phone
+
+zone:
+  - name: Near home
+    latitude: 51.545
+    longitude: -0.12
+    radius: 1500
+    icon: mdi:car
 
 logger:
   default: warning

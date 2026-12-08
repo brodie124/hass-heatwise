@@ -45,6 +45,29 @@ export const LOUNGE_HUMIDITY_INPUT = 'input_number.lounge_humidity';
 export const LOUNGE_WINDOW_SENSOR = 'binary_sensor.lounge_window';
 export const LOUNGE_WINDOW_INPUT = 'input_boolean.lounge_window_open';
 
+/**
+ * Presence (geofencing) seed: two persons, each followed by a device tracker the specs write through REST, and
+ * the approach zone. `trackerState.near` is the zone's NAME: a tracker inside a zone reports the zone's name
+ * and the person copies it (HA zone `persons` attribute, which Heatwise reads).
+ */
+export const PERSONS = {
+  alice: { person: 'person.e2e_alice', tracker: 'device_tracker.e2e_alice_phone', name: 'E2E Alice' },
+  bob: { person: 'person.e2e_bob', tracker: 'device_tracker.e2e_bob_phone', name: 'E2E Bob' },
+} as const;
+export type PersonKey = keyof typeof PERSONS;
+export const APPROACH_ZONE = { entityId: 'zone.near_home', name: 'Near home' } as const;
+export const TRACKER_STATE = { home: 'home', near: APPROACH_ZONE.name, away: 'not_home' } as const;
+export type Whereabouts = keyof typeof TRACKER_STATE;
+/**
+ * Attributes of each whereabouts. HA's zone `persons` list comes from the person's `in_zones`, which a person copies from
+ * its tracker's `in_zones` attribute (a real tracker integration sets it; a REST-written state must say it itself).
+ */
+export const TRACKER_ATTRS: Record<Whereabouts, Record<string, unknown>> = {
+  home: { source_type: 'gps', latitude: 51.5, longitude: -0.12, gps_accuracy: 5, in_zones: ['zone.home'] },
+  near: { source_type: 'gps', latitude: 51.545, longitude: -0.12, gps_accuracy: 5, in_zones: [APPROACH_ZONE.entityId] },
+  away: { source_type: 'gps', latitude: 51.7, longitude: -0.12, gps_accuracy: 5, in_zones: [] },
+};
+
 /** Area name -> entities the bootstrap puts into it. */
 export const AREAS: Readonly<Record<string, readonly string[]>> = {
   Lounge: [

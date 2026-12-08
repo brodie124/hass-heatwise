@@ -44,8 +44,8 @@ test.describe('S-05 Settings', { tag: '@e2e' }, () => {
     await expect(settings.row('Defaults (frost, boost, override)')).toBeVisible();
     await expect(settings.row('Tado manual-control timer')).toHaveText(/Re-sends the same temperature/);
     await expect(settings.row('Backup (export / import)')).toBeVisible();
-    // Presence, paired phones and the Tado fallback editor are not part of this build (design decision).
-    await expect(settings.row('Presence')).toHaveCount(0);
+    // Presence (HA persons, ADR-021) is in the build and listed for admins; paired phones and the Tado fallback editor are not (design decision).
+    await expect(settings.row('Presence')).toBeVisible();
     await expect(settings.row('Paired phones')).toHaveCount(0);
     await expectCleanLayout(adminPage, 'S-05 Settings index');
 

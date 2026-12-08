@@ -21,6 +21,10 @@ import {
   LOUNGE_HUMIDITY_SENSOR,
   LOUNGE_WINDOW_SENSOR,
   NO_AREA_CLIMATES,
+  APPROACH_ZONE,
+  PERSONS,
+  TRACKER_ATTRS,
+  TRACKER_STATE,
   ROOM_NAMES,
   SEED,
   SEED_SETTLE_S,
@@ -85,6 +89,8 @@ async function waitForSimulatedHome(rest: HaRest): Promise<void> {
     ...Object.values(THERMOSTATS).map((t) => t.sensor),
     LOUNGE_HUMIDITY_SENSOR,
     LOUNGE_WINDOW_SENSOR,
+    APPROACH_ZONE.entityId,
+    ...Object.values(PERSONS).map((p) => p.person),
   ];
   await waitUntil('the simulated thermostats and sensors', async () => {
     const states = new Map((await rest.states()).map((s) => [s.entity_id, s.state]));
@@ -99,6 +105,12 @@ async function seedTargets(rest: HaRest, log: Log): Promise<void> {
   for (const [entityId, temperature] of Object.entries(SEED.targets)) {
     await rest.setClimateTarget(entityId, temperature);
   }
+}
+
+/** Both persons start at home (their device trackers are written through REST; the person follows). */
+async function seedPersons(rest: HaRest, log: Log): Promise<void> {
+  log('placing the two persons at home');
+  for (const p of Object.values(PERSONS)) await rest.setEntityState(p.tracker, TRACKER_STATE.home, TRACKER_ATTRS.home);
 }
 
 async function createAreas(ws: HaWs, log: Log): Promise<void> {
@@ -170,6 +182,7 @@ export async function bootstrapHa(inst: Instance, log: Log): Promise<void> {
     const rest = new HaRest(inst.origin, bearer);
     await waitForSimulatedHome(rest);
     await seedTargets(rest, log);
+    await seedPersons(rest, log);
     await createAreas(ws, log);
     await addHeatwiseEntry(inst, bearer, ws, log);
   } finally {

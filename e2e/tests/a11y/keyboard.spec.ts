@@ -76,20 +76,28 @@ test.describe('Keyboard walk-through', { tag: '@e2e' }, () => {
 
   /**
    * @scenario The mode control is one tab stop
-   * @then the Home | Off radio group takes a single Tab stop and the arrow keys move between its options (IR-22)
+   * @then the Home | Away | Off radio group takes a single Tab stop and the arrow keys move between its options (IR-22)
    */
-  test('Home: the Home | Off control is one tab stop and the arrow keys choose (IR-22, NFR-503)', { tag: '@edge' }, async ({ adminPage, probe, scene }) => {
+  test('Home: the Home | Away | Off control is one tab stop and the arrow keys choose (IR-22, NFR-503)', { tag: '@edge' }, async ({ adminPage, probe, scene }) => {
     scene.touch(); // the global mode is changed through the UI: put it back at the end
     const home = await new HomeScreen(adminPage).goto();
     const walk = await probe(adminPage).walk();
     expect(names(walk).filter((n) => n.startsWith('radio')).length, 'radio stops').toBe(1);
     await home.modeOption('Home').focus();
     await adminPage.keyboard.press('ArrowRight');
+    await expect(home.page.getByRole('radio', { name: 'Away' })).toBeFocused();
+    await expect(home.page.getByRole('radio', { name: 'Away' })).toBeChecked();
+    await expect(home.page.getByRole('radio', { name: 'Away' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 });
+    await adminPage.keyboard.press('ArrowRight');
     await expect(home.modeOption('Off')).toBeFocused();
     await expect(home.modeOption('Off')).toBeChecked();
     // focus stays on the control while the command is sent (aria-disabled, not disabled), and the control is usable again after it
     await expect(home.modeOption('Off')).toBeFocused();
     await expect(home.modeOption('Off')).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 });
+    await adminPage.keyboard.press('ArrowLeft');
+    await expect(home.page.getByRole('radio', { name: 'Away' })).toBeFocused();
+    await expect(home.page.getByRole('radio', { name: 'Away' })).toBeChecked();
+    await expect(home.page.getByRole('radio', { name: 'Away' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 });
     await adminPage.keyboard.press('ArrowLeft');
     await expect(home.modeOption('Home')).toBeChecked();
     await expect(home.modeOption('Home')).toBeFocused();

@@ -53,7 +53,8 @@ test.describe('Heatwise entities in Home Assistant', () => {
     const all = await rooms(ha);
     expect(all).toHaveLength(3);
     const reg = await heatwiseRegistry(ha);
-    expect(reg).toHaveLength(3 * 7 + 1);
+    // 3 rooms x 7 entities + the hub's mode select, Away switch and (disabled) house presence sensor (04 Entity catalogue, ADR-021).
+    expect(reg).toHaveLength(3 * 7 + 3);
     const devices = await ha.ws.send<{ id: string; name: string; area_id: string | null; entry_type: string; identifiers: string[][] }[]>('config/device_registry/list');
     const heatwiseDevices = devices.filter((d) => d.identifiers.some((i) => i[0] === 'heatwise'));
     expect(heatwiseDevices).toHaveLength(4);
@@ -88,8 +89,19 @@ test.describe('Heatwise entities in Home Assistant', () => {
     const hub = heatwiseDevices.find((d) => d.id === select[0]!.device_id)!;
     expect(hub.name).toBe('Heatwise');
     expect(hub.area_id).toBeNull();
-    // Not in the MVP (P2 away switch / presence tracker, P3 window sensor): nothing of the kind exists.
-    expect(reg.filter((x) => /^(switch|device_tracker)\./.test(x.entity_id))).toEqual([]);
+    // Geofencing (ADR-021): the global Away switch and the house presence sensor (disabled by default) sit on the hub too.
+    const away = reg.filter((x) => x.entity_id.startsWith('switch.'));
+    expect(away).toHaveLength(1);
+    expect(away[0]!.unique_id).toMatch(/_away$/);
+    expect(away[0]!.device_id).toBe(select[0]!.device_id);
+    expect(away[0]!.disabled_by).toBeNull();
+    const presence = reg.filter((x) => x.unique_id.endsWith('_house_presence'));
+    expect(presence).toHaveLength(1);
+    expect(presence[0]!.entity_id.startsWith('sensor.')).toBe(true);
+    expect(presence[0]!.disabled_by).toBe('integration');
+    expect(presence[0]!.device_id).toBe(select[0]!.device_id);
+    // Not in the MVP (P2 presence tracker, P3 window sensor): nothing of the kind exists.
+    expect(reg.filter((x) => /^device_tracker\./.test(x.entity_id))).toEqual([]);
     expect(reg.filter((x) => x.entity_id.includes('window'))).toEqual([]);
   });
 
@@ -335,7 +347,7 @@ test.describe('Heatwise entities in Home Assistant', () => {
     const select = await globalModeEntity(ha);
     const selectState = await ha.rest.requireState(select);
     expect(selectState.state).toBe('home');
-    expect(selectState.attributes['options']).toEqual(['home', 'off']);
+    expect(selectState.attributes['options']).toEqual(['home', 'away', 'off']);
 
     await ha.rest.callService('climate', 'set_preset_mode', { entity_id: study.climate, preset_mode: 'boost' });
     await ha.rest.callService('climate', 'set_temperature', { entity_id: lounge.climate, temperature: 22 });

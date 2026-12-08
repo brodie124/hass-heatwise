@@ -13,6 +13,7 @@ Playwright (Chromium) against a disposable Home Assistant 2026.11.2 with the Hea
 | `tests/home-room` | p4 | [home-room.md](home-room.md) | S-01 Home (tiles, tones, global mode, Resume all) and S-02 Room detail (dial, duration picker, boost, pending, layout) |
 | `tests/schedule` | p5 | [schedule.md](schedule.md) | S-03 schedule editor: strips, day editor, "Split at HH:MM", block and copy sheets, save, conflict, discard guard, layout |
 | `tests/settings-rooms-backup` | p6 | [settings-rooms-backup.md](settings-rooms-backup.md) | S-05 settings, S-06 room management, S-08 setup / empty states, S-09 export / import |
+| `tests/presence` | p5 (geofencing) | [presence.md](presence.md) | S-01 Home Away mode and caption, S-05b/c/d away temperatures and the Presence page, driven by two seeded HA persons and an approach zone |
 | `tests/ha` | p7 | [ha.md](ha.md) | Home Assistant's own frontend: config flow, Repairs, sidebar panel, entities, write budget |
 | `tests/a11y` | p8 | [a11y.md](a11y.md) | axe on every screen and state, keyboard, 48 px targets, contrast, reduced motion, 200 % text, screen-reader names, not-by-colour, toasts |
 | `tests/visual` | p9 | [visual.md](visual.md) | `toHaveScreenshot` baselines of every screen and key state in all nine projects |
