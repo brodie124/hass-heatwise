@@ -1,1 +1,1 @@
-export const UI_VERSION = '1.0.0-beta.7';
+export const UI_VERSION = '1.0.0-beta.8';

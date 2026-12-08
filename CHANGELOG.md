@@ -6,7 +6,7 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 The newest entry must match the version in `custom_components/heatwise/manifest.json`
 (`node scripts/check-versions.mjs`).
 
-## [Unreleased]
+## [1.0.0-beta.8] - 2026-12-08
 
 ### Fixed
 
