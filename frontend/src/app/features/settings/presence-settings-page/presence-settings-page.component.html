@@ -69,6 +69,14 @@
         </hw-banner>
       }
 
+      <hw-toggle
+        formControlName="auto"
+        [ariaLabel]="s.presenceAutoLabel"
+      >
+        {{ s.presenceAutoLabel }}
+      </hw-toggle>
+      <p class="hint">{{ s.presenceAutoHint }}</p>
+
       <section aria-labelledby="presence-status">
         <h2
           id="presence-status"
@@ -95,14 +103,6 @@
           </ul>
         }
       </section>
-
-      <hw-toggle
-        formControlName="auto"
-        [ariaLabel]="s.presenceAutoLabel"
-      >
-        {{ s.presenceAutoLabel }}
-      </hw-toggle>
-      <p class="hint">{{ s.presenceAutoHint }}</p>
 
       <section aria-labelledby="presence-participants">
         <h2

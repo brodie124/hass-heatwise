@@ -113,6 +113,18 @@ describe('S-05d Presence settings (FR-330 to FR-333, IR-01, IR-08)', () => {
     ]);
   });
 
+  it('FR-333: the automatic Home/Away switch is the first option, above the status and participants', async () => {
+    await create();
+
+    const toggle = root.querySelector('hw-toggle') as Element;
+    const status = root.querySelector('#presence-status') as Element;
+    const participants = root.querySelector('#presence-participants') as Element;
+    expect(toggle.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toggle.compareDocumentPosition(participants) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const firstField = root.querySelector('hw-checkbox, hw-select, hw-text-field') as Element;
+    expect(toggle.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('FR-332: offers None plus the zones with their radius, and never zone.home even if the server returns it', async () => {
     await create({
       api: makeApi(
