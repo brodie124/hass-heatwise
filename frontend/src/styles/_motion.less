@@ -1,5 +1,5 @@
 // Page transitions (Router withViewTransitions). Only <main class="content"> has a view-transition-name (hw-page,
-// app.component.less); the root snapshot, i.e. all the chrome, does not animate. Opacity plus at most a 4 px shift.
+// app.component.less); the root snapshot, i.e. all the chrome, does not animate. Opacity only, so the sticky page header (inside the page) looks still.
 // Reduced motion is skipped in code too (app-view-transitions.ts); the global `*` rule in _base.less does not match
 // pseudo-elements, so it is repeated here.
 
@@ -25,7 +25,6 @@
 @keyframes hw-page-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
 }
 

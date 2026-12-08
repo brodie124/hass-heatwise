@@ -11,9 +11,14 @@ export const PREFERS_REDUCED_MOTION = new InjectionToken<() => boolean>('PREFERS
   },
 });
 
-// The path of a route snapshot, without query params and fragment.
-export function snapshotPath(snapshot: ActivatedRouteSnapshot): string {
-  return snapshot.pathFromRoot.flatMap(r => r.url.map(s => s.path)).join('/');
+// The router hands over the ROOT snapshots (empty url): the path is every url segment down the primary
+// `firstChild` chain, without query params and fragment.
+export function snapshotPath(root: ActivatedRouteSnapshot): string {
+  const segments: string[] = [];
+  for (let node: ActivatedRouteSnapshot | null = root; node; node = node.firstChild)
+    segments.push(...node.url.map(s => s.path));
+
+  return segments.join('/');
 }
 
 // Pages cross-fade only on a real route change: not with reduced motion, and not when only the query params or the
