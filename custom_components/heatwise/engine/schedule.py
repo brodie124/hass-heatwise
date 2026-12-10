@@ -137,25 +137,33 @@ def next_local_midnight(instant: datetime, tz: tzinfo) -> datetime:
     return resolve_local(tomorrow, tz)
 
 
-def _day_boundaries(days: Days, day: date, tz: tzinfo) -> list[tuple[datetime, Target]]:
-    """Return the block starts of local date ``day`` as sorted ``(instant, target)``."""
+def _day_boundaries(
+    days: Days, day: date, tz: tzinfo
+) -> list[tuple[datetime, tuple[Target, bool]]]:
+    """Return the block starts of local date ``day`` as sorted ``(instant, block)``.
+
+    ``block`` is ``(target, respect_presence)``; a missing flag means ``True``.
+    """
     blocks = days.get(WEEKDAYS[day.weekday()]) or []
-    result: dict[datetime, Target] = {}
+    result: dict[datetime, tuple[Target, bool]] = {}
     for block in blocks:
         minutes = parse_hhmm(block.get("start"))
         if minutes is None:
             continue
         naive = datetime.combine(day, time(minutes // 60, minutes % 60))
         # A later block that maps to the same instant (spring-forward gap) wins.
-        result[resolve_local(naive, tz)] = block["target"]
+        result[resolve_local(naive, tz)] = (
+            block["target"],
+            block.get("respect_presence", True) is not False,
+        )
     return sorted(result.items())
 
 
 def _boundaries(
     days: Days, first: date, last: date, tz: tzinfo
-) -> list[tuple[datetime, Target]]:
+) -> list[tuple[datetime, tuple[Target, bool]]]:
     """Return the boundaries of local dates ``first`` .. ``last`` (inclusive), sorted."""
-    out: list[tuple[datetime, Target]] = []
+    out: list[tuple[datetime, tuple[Target, bool]]] = []
     current = first
     while current <= last:
         out.extend(_day_boundaries(days, current, tz))
@@ -297,10 +305,14 @@ class ScheduleBook:
 
     # --- ScheduleLookup ------------------------------------------------------------
 
-    def scheduled_target(
+    def scheduled_block(
         self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
-    ) -> Target | None:
-        """Return the target of the last block whose start instant is <= ``at``."""
+    ) -> tuple[Target, bool] | None:
+        """Return ``(target, respect_presence)`` of the block running at ``at``.
+
+        The last block whose start instant is <= ``at``; ``None`` when the room has
+        no schedule of that kind. A missing ``respect_presence`` reads as ``True``.
+        """
         schedule = self.schedule(room_id, kind)
         if schedule is None:
             return None
@@ -309,34 +321,62 @@ class ScheduleBook:
         bounds = _boundaries(
             schedule["days"], local_date - timedelta(days=1), local_date, tz
         )
-        current: Target | None = None
-        for instant, target in bounds:
+        current: tuple[Target, bool] | None = None
+        for instant, block in bounds:
             if instant > at:
                 break
-            current = target
+            current = block
         if current is None and bounds:  # cannot happen for a valid schedule (SCH-2)
             current = bounds[0][1]
         return current
 
-    def next_target_change(
+    def scheduled_target(
         self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
+    ) -> Target | None:
+        """Return the target of the last block whose start instant is <= ``at``."""
+        block = self.scheduled_block(room_id, at, kind)
+        return None if block is None else block[0]
+
+    def respects_presence(
+        self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
+    ) -> bool:
+        """Return the active block's ``respect_presence`` (``True`` when unknown)."""
+        block = self.scheduled_block(room_id, at, kind)
+        return True if block is None else block[1]
+
+    def next_target_change(
+        self,
+        room_id: str,
+        at: datetime,
+        kind: ScheduleKind = ScheduleKind.ROOM,
+        *,
+        presence_aware: bool = False,
     ) -> ScheduledChange | None:
-        """Return the next boundary after ``at`` (<= 7 days) with a different target."""
+        """Return the next boundary after ``at`` (<= 7 days) with a different target.
+
+        With ``presence_aware`` a boundary where only ``respect_presence`` differs
+        also counts (the effective target can change there while Away). The default
+        keeps "until next block" semantics target-only (09 SCH-7).
+        """
         schedule = self.schedule(room_id, kind)
         if schedule is None:
             return None
-        current = self.scheduled_target(room_id, at, kind)
+        current = self.scheduled_block(room_id, at, kind)
+        if current is None:
+            return None
         tz = self._clock.time_zone
         local_date = self._clock.to_local(at).date()
         horizon = at + LOOKAHEAD
-        for instant, target in _boundaries(
+        for instant, (target, respects) in _boundaries(
             schedule["days"], local_date, local_date + timedelta(days=8), tz
         ):
             if instant <= at:
                 continue
             if instant > horizon:
                 break
-            if not same_target(target, current):
+            if not same_target(target, current[0]) or (
+                presence_aware and respects != current[1]
+            ):
                 return ScheduledChange(at=instant, target=target)
         return None
 

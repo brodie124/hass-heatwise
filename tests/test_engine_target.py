@@ -260,6 +260,52 @@ def test_fr209_row4_scheduled_off_stays_off_under_away():
     assert env.e() == EffectiveTarget(OFF, Reason.AWAY)
 
 
+def _flag_days(flag, target=20.0):
+    block = {"start": "00:00", "target": target}
+    if flag is not None:
+        block["respect_presence"] = flag
+    return {d: [dict(block)] for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}
+
+
+def test_row4_block_ignoring_presence_keeps_its_scheduled_target():
+    env = Env(away_temp=15.0, days=_flag_days(False))
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e() == EffectiveTarget(20.0, Reason.SCHEDULE)
+
+
+@pytest.mark.parametrize("flag", [True, None])
+def test_row4_block_respecting_or_missing_flag_is_still_capped(flag):
+    env = Env(away_temp=15.0, days=_flag_days(flag))
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e() == EffectiveTarget(15.0, Reason.AWAY)
+
+
+def test_row4_off_block_ignoring_presence_stays_off_with_schedule_reason():
+    env = Env(away_temp=15.0, days=_flag_days(False, target=OFF))
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e() == EffectiveTarget(OFF, Reason.SCHEDULE)
+
+
+def test_row4_flag_is_per_active_block():
+    days = _flag_days(None)
+    for blocks in days.values():
+        blocks.append({"start": "12:00", "target": 21.0, "respect_presence": False})
+    env = Env(away_temp=15.0, days=days)
+    env.set_mode(GlobalMode.AWAY)
+    assert env.e(datetime(2026, 11, 22, 12, 0, tzinfo=UTC)) == EffectiveTarget(
+        21.0, Reason.SCHEDULE
+    )  # 13:00 local: second block
+    assert env.e(datetime(2026, 11, 22, 4, 0, tzinfo=UTC)) == EffectiveTarget(
+        15.0, Reason.AWAY
+    )  # 05:00 local: first block
+
+
+def test_row4_flag_does_not_change_override_or_global_off():
+    env = Env(away_temp=15.0, days=_flag_days(False))
+    env.set_mode(GlobalMode.OFF)
+    assert env.e() == EffectiveTarget(OFF, Reason.GLOBAL_OFF)
+
+
 def test_fr241_row4_away_temp_below_frost_floor_is_raised():
     env = Env(away_temp=6.0)
     env.set_mode(GlobalMode.AWAY)

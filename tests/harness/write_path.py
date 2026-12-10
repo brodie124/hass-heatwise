@@ -156,6 +156,12 @@ class FakeScheduleLookup:
         value = self.fallback_targets.get(room_id)
         return value(at) if callable(value) else value
 
+    def respects_presence(
+        self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
+    ) -> bool:
+        """Every block respects presence."""
+        return True
+
     def next_target_change(
         self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
     ) -> ScheduledChange | None:

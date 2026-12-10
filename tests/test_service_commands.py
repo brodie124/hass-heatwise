@@ -424,3 +424,30 @@ async def test_default_week_constant_is_valid(hass, hass_storage, sim, freezer):
     """Harness sanity: the shared test schedule validates (FR-202)."""
     env = await _env(hass, hass_storage, sim, freezer)
     assert env.service.set_schedule(env.room_id(), DEFAULT_TEST_DAYS)["schedule"]
+
+
+async def test_respect_presence_is_stored_as_sent_and_copied(
+    hass, hass_storage, sim, freezer
+):
+    """SCH-8: the flag round-trips unchanged; missing stays missing; copy keeps it."""
+    env = await _env(hass, hass_storage, sim, freezer)
+    rid = env.room_id()
+    base = env.service.get_schedule(rid)["schedule"]["days"]
+    mon = [
+        {"start": "00:00", "target": 16.0, "respect_presence": True},
+        {"start": "06:00", "target": 20.0, "respect_presence": False},
+        {"start": "22:00", "target": 16.0},
+    ]
+    env.service.set_schedule(rid, {**base, "mon": mon}, expected_revision=1)
+    got = env.service.get_schedule(rid)["schedule"]["days"]
+    assert got["mon"] == mon
+    copied = env.service.copy_days(rid, "mon", ["tue"], expected_revision=2)
+    assert copied["schedule"]["days"]["tue"] == mon
+    with pytest.raises(InvalidScheduleError):
+        env.service.set_schedule(
+            rid,
+            {
+                **base,
+                "mon": [{"start": "00:00", "target": 16.0, "respect_presence": "no"}],
+            },
+        )

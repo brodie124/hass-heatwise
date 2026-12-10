@@ -82,6 +82,9 @@ def test_protocols_are_structural_and_cover_the_documented_methods():
         def scheduled_target(self, room_id, at, kind=ScheduleKind.ROOM):
             return 20.0
 
+        def respects_presence(self, room_id, at, kind=ScheduleKind.ROOM):
+            return True
+
         def next_target_change(self, room_id, at, kind=ScheduleKind.ROOM):
             return ScheduledChange(at + timedelta(hours=1), 17.0)
 

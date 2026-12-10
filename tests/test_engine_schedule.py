@@ -443,3 +443,38 @@ def test_revision_matches_optional_expected_revision():
 
 def test_fake_clock_default_zone_is_amsterdam():
     assert FakeClock().time_zone == AMS
+
+
+# --- respect_presence (SCH-8) ----------------------------------------------------------
+
+
+def _flagged_week() -> dict[str, Any]:
+    days = week(sun=[("00:00", 17.0), ("06:30", 20.0), ("22:30", 20.0)])
+    days["sun"][1]["respect_presence"] = False
+    days["sun"][2]["respect_presence"] = True
+    return days
+
+
+def test_respects_presence_lookup_reads_the_active_block():
+    book, room, _ = build(_flagged_week())
+    assert book.respects_presence(room, utc(2026, 11, 22, 2, 0)) is True  # missing
+    assert book.respects_presence(room, utc(2026, 11, 22, 12, 0)) is False
+    assert book.respects_presence(room, utc(2026, 11, 22, 22, 0)) is True  # 23:00 true
+    assert book.scheduled_block(room, utc(2026, 11, 22, 12, 0)) == (20.0, False)
+    assert book.scheduled_target(room, utc(2026, 11, 22, 12, 0)) == 20.0
+
+
+def test_respects_presence_defaults_true_without_a_schedule():
+    book, room, _ = build()
+    assert book.respects_presence("nope", utc(2026, 11, 22, 12, 0)) is True
+    assert book.respects_presence(room, utc(2026, 11, 22, 12, 0)) is True
+
+
+def test_flag_only_boundary_is_a_change_when_presence_aware():
+    book, room, _ = build(_flagged_week())
+    at = utc(2026, 11, 22, 12, 0)  # Sun 13:00, block 06:30 (20.0, False)
+    # Target-only semantics (overrides, SCH-7): the 22:30 split is invisible.
+    plain = book.next_target_change(room, at)
+    assert plain is not None and plain.at != utc(2026, 11, 22, 21, 30)
+    aware = book.next_target_change(room, at, presence_aware=True)
+    assert aware == ScheduledChange(at=utc(2026, 11, 22, 21, 30), target=20.0)

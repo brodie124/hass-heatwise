@@ -35,6 +35,8 @@ class Block(TypedDict):
 
     start: str  # "HH:MM", 15-minute grid
     target: Target
+    # Optional; missing means True. False: the block ignores Away (09 row 4).
+    respect_presence: NotRequired[bool]
 
 
 # ``days`` maps ``mon`` ... ``sun`` to a block list (04 schedules map).

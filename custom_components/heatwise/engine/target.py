@@ -172,6 +172,8 @@ class EffectiveTargetEngine:
             and away
             and room["presence_enabled"]
             and not lifted
+            # A block with respect_presence false ignores Away (09 row 4).
+            and self._schedules.respects_presence(room_id, at, ScheduleKind.ROOM)
         ):
             scheduled = self._schedules.scheduled_target(room_id, at, ScheduleKind.ROOM)
             if scheduled is None:

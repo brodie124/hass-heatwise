@@ -61,7 +61,7 @@ The room temperature is used for display, statistics sensors and preheat; it is 
 ### Structure
 
 - Each room has exactly one **schedule** (`kind = room`), a weekly programme with one ordered block list per weekday `mon` … `sun` ([04 – schedules map](04-ha-integration.md#schedules-map)).
-- A **block** is `{start: "HH:MM", target: <number> | "off"}`. A block runs from its `start` until the next block's `start`, or until 24:00 for the last block of the day. The day's blocks therefore cover 00:00–24:00 without gaps or overlaps (glossary).
+- A **block** is `{start: "HH:MM", target: <number> | "off", respect_presence?: <bool>}`. `respect_presence` is optional; missing means `true` and is stored as sent (no migration). `false` makes the block ignore global Away (row 4 of the [precedence table](#pseudocode)): it heats to its scheduled target as if someone were home. A block runs from its `start` until the next block's `start`, or until 24:00 for the last block of the day. The day's blocks therefore cover 00:00–24:00 without gaps or overlaps (glossary).
 - The last block of a day continues until 00:00 of the next day, where the next day's first block begins. A **block transition** at midnight happens only if the next day's first target differs.
 - A room may also have a **fallback schedule** (`kind = fallback`, optional, same format) describing Tado's own fallback schedule. It is never executed by Heatwise; it is used only to recognise Tado-originated changes ([External-change detection](#tado-originated-changes)) and by the optional schedule mirror ([ADR-015](adr/ADR-015-optional-tado-cloud-schedule-mirror.md)). Fallback-schedule targets are always numeric (the frost protection temperature `general.frost_protection_temp`, default 10 °C, instead of Off, [OQ-009](open-questions.md#oq-009)), matching the rule for Tado's own schedule below ([04 – schedules map](04-ha-integration.md#schedules-map)).
 
@@ -78,6 +78,7 @@ A schedule is accepted only if every rule holds. Violations are returned as `inv
 | SCH-5 | A numeric target is a multiple of **0.5 °C** within [`general.temp_min`, `general.temp_max`]. |
 | SCH-6 | A target is either numeric or the string `"off"`. |
 | SCH-7 | Adjacent blocks with the same target are **allowed** and stored as given. For every semantic purpose (transitions, writes, override end, preheat) they behave as one block: only a boundary where the target **changes** is a *target-changing boundary*. |
+| SCH-8 | `respect_presence`, when present, is a boolean (`true` or `false`); any other type is rejected. |
 
 **Why a 15-minute grid.** Tado's schedule editor uses a minimum block length of 15 min. Verified ([Tado: Smart Schedule](https://support.tado.com/en/articles/3387209-how-do-i-set-up-my-tado-room-smart-schedule), accessed 2026-11-21). Using the same grid lets the user (or the mirror) reproduce Heatwise's boundaries exactly in Tado's fallback schedule, which the lease fallback in [DC-9](design-constraints.md#dc-9) (aligning Tado's block boundaries with the integration's) requires ([Lease pattern – aligned mode](#lease-modes)). It also matches the UI's 15-minute drag step ([05 IR-22](05-web-ui.md#accessibility)). The 15-minute grid and 15-minute minimum block were confirmed ([OQ-030](open-questions.md#oq-030), 2026-11-21).
 
@@ -139,7 +140,7 @@ The **effective target** *E* of a room is computed by the first matching rule:
 | 1 | Window handling enabled **and** window state `open` **and** the window episode is not suppressed | Off | `window` |
 | 2 | An override is active | Override target | `override`, `manual_on_device` or `boost` (by source) |
 | 3 | Global mode **Off** | Off | `global_off` |
-| 4 | Global mode **Away** **and** room `presence_enabled` **and** the arrival lift does not apply | Off if the scheduled target is Off; else min(scheduled target, away temperature) | `away` |
+| 4 | Global mode **Away** **and** room `presence_enabled` **and** the arrival lift does not apply **and** the active block does not have `respect_presence = false` | Off if the scheduled target is Off; else min(scheduled target, away temperature) | `away` |
 | 5 | Preheat is active for the room | Target of the upcoming block | `preheat` |
 | 6 | Otherwise | Scheduled target | `schedule`, or `arriving` while the arrival lift applies |
 
@@ -729,7 +730,7 @@ else:                                          house = unknown    # every phone 
 - **Manual Home/Away** from the app, the select/switch entity or a native action sets `mode_source = manual`. It holds until the next change of house presence **between `home` and `away`** (changes to or from `arriving`/`unknown` do not end it). Examples: a manual Away set while everyone is still home holds until the last person leaves (then presence agrees) and ends when someone returns; a manual Home set while everyone is away (guest without a phone) holds until someone arrives home or, after that, everyone leaves again.
 - A manual Away is never lifted by approach events (D4).
 - Away clears overrides per the [mode transition table](#global-mode-transitions-and-overrides), whichever source set it.
-- Away target per room: `rooms[].away_temp`, else `general.away_temp_default` (default 16 °C); rooms with `presence_enabled = false` ignore Away. Per-block "ignore away" and guest mode are Backlog ([03 §8](03-tado-app-analysis.md#8-homeaway-geofencing-and-preheat-before-arrival)).
+- Away target per room: `rooms[].away_temp`, else `general.away_temp_default` (default 16 °C); rooms with `presence_enabled = false` ignore Away. A block with `respect_presence = false` ignores Away: row 4 is skipped while that block is active and the scheduled target applies (reason `schedule`; an Off block stays Off). Overrides and global Off are unaffected. Guest mode is Backlog ([03 §8](03-tado-app-analysis.md#8-homeaway-geofencing-and-preheat-before-arrival)).
 
 ```mermaid
 stateDiagram-v2

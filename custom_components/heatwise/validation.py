@@ -15,7 +15,7 @@ Public API
 * :func:`apply_settings_update` - merge a partial ``settings/set`` object onto the
   current settings and validate the result as a whole.
 * :func:`expand_week` / :func:`validate_schedule` - 09 Schedule model rules
-  SCH-1..SCH-7, violations as ``{day, index, rule}`` (04 Conventions).
+  SCH-1..SCH-8, violations as ``{day, index, rule}`` (04 Conventions).
 * :func:`validate_room` - 04 rooms map (name, 1-8 zones, policies, sensors, ...).
 * :func:`validate_store_data` - structural validation of the whole Store ``data``.
 * Small helpers: :func:`is_uuid4`, :func:`is_utc_timestamp`, :func:`parse_hhmm`,
@@ -201,7 +201,7 @@ def validate_schedule(
     kind: ScheduleKind | str = ScheduleKind.ROOM,
     allow_copy: bool = False,
 ) -> list[ScheduleViolation]:
-    """Validate a week object against SCH-1..SCH-7 (09 Schedule model).
+    """Validate a week object against SCH-1..SCH-8 (09 Schedule model).
 
     ``temp_min``/``temp_max`` are ``general.temp_min``/``general.temp_max`` for
     SCH-5. With ``allow_copy`` the ``"copy:<day>"`` shorthand is expanded first
@@ -254,6 +254,13 @@ def validate_schedule(
             rule = _target_violation(target, temp_min, temp_max, is_fallback)
             if rule is not None:
                 violations.append({"day": day, "index": index, "rule": rule})
+            # SCH-8: respect_presence, when present, is a boolean.
+            if (
+                isinstance(block, Mapping)
+                and "respect_presence" in block
+                and not isinstance(block["respect_presence"], bool)
+            ):
+                violations.append({"day": day, "index": index, "rule": "SCH-8"})
     return violations
 
 
@@ -406,7 +413,7 @@ def validate_settings(
     * ``general.boost_temp`` within ``temp_min``..``temp_max``;
     * ``lease.interval_min <= lease.timer_min - 20`` (04 ``lease.interval_min``);
     * ``lease.interval_min - lease.jitter_min >= 25`` (04 ``lease.jitter_min``);
-    * ``general.default_schedule`` valid per SCH-1..SCH-7 with the effective
+    * ``general.default_schedule`` valid per SCH-1..SCH-8 with the effective
       ``temp_min``/``temp_max`` (``"copy:<day>"`` accepted).
 
     ``allow_unknown`` accepts keys/groups that are not in the MVP table (later

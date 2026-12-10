@@ -167,6 +167,14 @@ class ScheduleLookup(Protocol):
         schedule of that kind (an unset fallback, or an unknown/archived room).
         """
 
+    def respects_presence(
+        self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
+    ) -> bool:
+        """Return the active block's ``respect_presence`` flag (missing = ``True``).
+
+        ``False`` makes the Away row of the effective target skip that block.
+        """
+
     def next_target_change(
         self, room_id: str, at: datetime, kind: ScheduleKind = ScheduleKind.ROOM
     ) -> ScheduledChange | None:

@@ -607,6 +607,7 @@ Key = room UUID (stable identity; entity `unique_id`s derive from it, [DC-2](des
 | `days` | object | Keys `mon`…`sun`, each a block list valid per [09 – Schedule model](09-control-logic.md#schedule-model). Stored fully expanded (no `"copy:"` shorthand) | Weekly programme |
 | `days.<d>[].start` | string | `"HH:MM"`, on the 15-min grid, first = `"00:00"`, strictly increasing | Block boundary |
 | `days.<d>[].target` | number \| `"off"` | `temp_min`–`temp_max`, multiple of 0.5. For `kind = fallback` the target **must** be numeric: `"off"` is rejected with `invalid_schedule`, because a Tado fallback block must use the frost protection temperature (`general.frost_protection_temp`, default 10 °C, [OQ-009](open-questions.md#oq-009)) instead of Off ([08 – Tado app settings](08-hardware-tado-homekit.md#tado-app-settings)) | Block target |
+| `days.<d>[].respect_presence` | boolean, optional | Missing means `true` (the block is capped at the away temperature while the house is Away). `false`: the block ignores Away and heats to its target ([09](09-control-logic.md#schedule-model), SCH-8). The client omits the key when `true`; the server stores what it receives. A non-boolean is rejected with `invalid_schedule` rule `SCH-8` | Block ignores Away |
 | `revision` | integer | +1 on every change | Optimistic concurrency |
 | `updated_at`, `updated_by_user_id` | — | — | Audit |
 | `deleted_at` | timestamp \| null | Set together with its room | Archived schedule ([DC-2](design-constraints.md#dc-2) soft delete) |

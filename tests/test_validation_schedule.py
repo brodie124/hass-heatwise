@@ -325,3 +325,30 @@ def test_parse_hhmm(text: Any, minutes: int | None):
 )
 def test_is_on_step(value: float, ok: bool):
     assert is_on_step(value) is ok
+
+
+# --- SCH-8: respect_presence ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_sch8_respect_presence_bool_is_accepted(flag: bool):
+    blocks = [
+        {"start": "00:00", "target": 17.0, "respect_presence": flag},
+        {"start": "06:00", "target": "off", "respect_presence": flag},
+    ]
+    assert validate_schedule(_week(blocks)) == []
+
+
+def test_sch8_missing_respect_presence_is_accepted():
+    assert validate_schedule(_week([{"start": "00:00", "target": 17.0}])) == []
+
+
+@pytest.mark.parametrize("flag", [None, 0, 1, "false", "true", 1.0, [], {}])
+def test_sch8_non_bool_respect_presence_is_rejected(flag: Any):
+    blocks = [
+        {"start": "00:00", "target": 17.0},
+        {"start": "06:00", "target": 20.0, "respect_presence": flag},
+    ]
+    assert validate_schedule(_week(blocks)) == [
+        {"day": "mon", "index": 1, "rule": "SCH-8"}
+    ]
