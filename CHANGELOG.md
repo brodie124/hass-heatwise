@@ -6,6 +6,16 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
 add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
 
+## [Unreleased]
+
+### Added
+
+- Schedule blocks follow presence by default, so they drop to the away temperature while everyone is away. To keep a block heating even when nobody is home (for example while a cleaner or dog-walker is in), open the block, tap "More options" and turn off "Only when someone's home". Blocks set this way show a small house icon on the schedule strip and an "Ignores presence" label in the block editor.
+
+### Compatibility
+
+- Schedule blocks accept an optional `respect_presence` boolean in `heatwise/schedules/set` (missing means `true`; any other type is rejected with rule SCH-8). Existing schedules need no migration.
+
 ## [1.0.0-beta.45] - 2026-12-08
 
 ### Added
