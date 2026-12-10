@@ -50,6 +50,39 @@
     />
   </div>
 
+  @if (showPresence()) {
+    <div class="section options">
+      <div class="options-head">
+        <hw-button
+          class="more"
+          variant="text"
+          [icon]="moreOpen() ? 'chevron-down' : 'chevron-right'"
+          [ariaExpanded]="moreOpen()"
+          ariaControls="hw-block-more"
+          (click)="toggleMore()"
+        >
+          {{ s.moreOptions }}
+        </hw-button>
+        @if (!respectPresence()) {
+          <span class="presence-chip">{{ s.ignoresPresenceChip }}</span>
+        }
+      </div>
+      <div
+        id="hw-block-more"
+        class="more-body"
+        [hidden]="!moreOpen()"
+      >
+        <hw-toggle
+          [checked]="respectPresence()"
+          (checkedChange)="setRespectPresence($event)"
+        >
+          {{ s.respectPresenceLabel }}
+        </hw-toggle>
+        <p class="hint">{{ presenceHint() }}</p>
+      </div>
+    </div>
+  }
+
   <div class="section">
     @if (canSplit()) {
       <hw-button

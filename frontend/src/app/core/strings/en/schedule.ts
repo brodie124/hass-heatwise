@@ -32,7 +32,16 @@ export const SCHEDULE_STRINGS = {
   timeZoneNote: (zone: string) => `Times shown in Home Assistant's time zone (${zone})`,
   dayHasProblem: 'Has a problem to fix',
   // Day strip summaries (screen readers)
-  blockSummary: (start: string, end: string, target: string) => `${start} to ${end}, ${target}`,
+  blockSummary: (start: string, end: string, target: string, ignoresPresence = false) =>
+    `${start} to ${end}, ${target}${ignoresPresence ? ', ignores presence' : ''}`,
+  moreOptions: 'More options',
+  ignoresPresenceChip: 'Ignores presence',
+  respectPresenceLabel: "Only when someone's home",
+  respectPresenceOn: (awayTemp: string | null) =>
+    awayTemp === null
+      ? "Lowers to the away temperature while everyone's away"
+      : `Drops to ${awayTemp} while everyone's away`,
+  respectPresenceOff: (target: string) => `Heats to ${target} even when everyone's away`,
   daySummary: (dayName: string, blocks: string) => `${dayName}: ${blocks}`,
   // Day editor
   allDays: 'All days',
@@ -47,7 +56,8 @@ export const SCHEDULE_STRINGS = {
   blockRow: (start: string, end: string) => `${start}–${end}`,
   // "Split at HH:MM": the strip's add control names the exact time of the boundary it will add (issue 4, IR-16).
   splitAtTime: (time: string) => `Split at ${time}`,
-  splitStripHint: 'Point or press on the bar to choose the time, or use the left and right arrow keys, then press Enter.',
+  splitStripHint:
+    'Point or press on the bar to choose the time, or use the left and right arrow keys, then press Enter.',
   splitFull: 'A day can have at most 24 blocks.',
   boundaryAdded: (time: string) => `Boundary added at ${time}`,
   boundaryLabel: (before: number, after: number) => `Boundary between block ${before} and block ${after}`,

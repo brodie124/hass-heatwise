@@ -7,7 +7,9 @@ import {
   mergeBlocks,
   middleSplit,
   moveBoundary,
+  setBlockRespectPresence,
   setBlockTarget,
+  blocksEqual,
   splitBlock,
   splitPoints,
   stepTarget,
@@ -123,8 +125,8 @@ describe('FR-518 / FR-202 draft operations keep SCH-1..SCH-7 true while editing'
   it('derives block views with the day end at 24:00', () => {
     const views = toBlockViews(blocks('00:00=17', '22:30=21'));
     expect(views).toEqual([
-      { start: 0, end: 1350, target: 17 },
-      { start: 1350, end: 1440, target: 21 },
+      { start: 0, end: 1350, target: 17, respectPresence: true },
+      { start: 1350, end: 1440, target: 21, respectPresence: true },
     ]);
   });
 });
@@ -254,5 +256,80 @@ describe('IR-16 / IR-17 time helpers', () => {
     const at = new Date(Date.UTC(2026, 10, 22, 23, 30));
     expect(haNow('Europe/Berlin', at)).toEqual({ day: 'mon', minutes: 30 });
     expect(haNow('America/New_York', at)).toEqual({ day: 'sun', minutes: 18 * 60 + 30 });
+  });
+});
+
+describe('respect_presence on blocks', () => {
+  const base = (): ScheduleBlock[] => [
+    { start: '00:00', target: 17 },
+    { start: '08:00', target: 21 },
+  ];
+
+  it('sets false on the block and removes the key again when set back to true', () => {
+    const off = setBlockRespectPresence(base(), 1, false);
+    expect(off[1]).toEqual({ start: '08:00', target: 21, respect_presence: false });
+
+    const on = setBlockRespectPresence(off, 1, true);
+    expect(on[1]).toEqual({ start: '08:00', target: 21 });
+    expect('respect_presence' in on[1]).toBe(false);
+  });
+
+  it('returns the same list when nothing changes', () => {
+    const list = base();
+    expect(setBlockRespectPresence(list, 0, true)).toBe(list);
+    expect(setBlockRespectPresence(list, 5, false)).toBe(list);
+  });
+
+  it('treats a missing flag and true as equal, but false as different', () => {
+    expect(blocksEqual(base(), [
+      { ...base()[0], respect_presence: true },
+      base()[1],
+    ])).toBe(true);
+    expect(blocksEqual(base(), setBlockRespectPresence(base(), 0, false))).toBe(false);
+  });
+
+  it('keeps the flag on both halves of a split', () => {
+    const split = splitBlock(setBlockRespectPresence(base(), 1, false), 1, 12 * 60);
+    expect(split.map(block => block.respect_presence)).toEqual([
+      undefined,
+      false,
+      false,
+    ]);
+  });
+
+  it('merges only blocks with the same flag; the survivor keeps it', () => {
+    const same = [
+      { start: '00:00', target: 17, respect_presence: false },
+      { start: '08:00', target: 17, respect_presence: false },
+    ];
+    expect(mergeBlocks(same, 0, 1)).toEqual([
+      { start: '00:00', target: 17, respect_presence: false },
+    ]);
+    expect(
+      canMerge(
+        setBlockRespectPresence(
+          [
+            { start: '00:00', target: 17 },
+            { start: '08:00', target: 17 },
+          ],
+          1,
+          false,
+        ),
+        0,
+        1,
+      ),
+    ).toBe(false);
+  });
+
+  it('the draft is dirty after toggling and clean after toggling back', () => {
+    const days = {} as ScheduleDays;
+    for (const day of WEEKDAYS)
+      days[day] = base();
+
+    const draft = new ScheduleDraft(days);
+    draft.setRespectPresence('mon', 1, false);
+    expect(draft.isDirty()).toBe(true);
+    draft.setRespectPresence('mon', 1, true);
+    expect(draft.isDirty()).toBe(false);
   });
 });

@@ -163,6 +163,12 @@ export const ICON_PATHS = {
     'M6 10v10h12V10',
     'M10 20v-6h4v6',
   ],
+  'home-off': [
+    'M4 11l8-7 8 7',
+    'M6 10v10h12V10',
+    'M10 20v-6h4v6',
+    'M3 3l18 18',
+  ],
   'sign-out': [
     'M10 4H4v16h6',
     'M15 8l4 4-4 4',

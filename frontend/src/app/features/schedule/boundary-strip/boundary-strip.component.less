@@ -60,6 +60,7 @@
 // A block shows its label only when the label fits (container query in rem, so it also holds at 200 % text); the
 // block keeps its accessible name either way.
 .block {
+  position: relative;
   container-type: inline-size;
   display: flex;
   align-items: center;
@@ -80,9 +81,27 @@ button.block {
   cursor: pointer;
 }
 
+// Blocks that ignore presence carry a small house-with-a-slash glyph beside the label; when the label is hidden the
+// glyph shrinks to a corner dot-sized mark.
+.presence-icon {
+  --hw-icon-size: 1rem;
+
+  flex: none;
+  margin-inline-end: var(--hw-space-1);
+}
+
 @container (max-width: 3.5rem) {
   .value {
     display: none;
+  }
+
+  .presence-icon {
+    --hw-icon-size: 0.75rem;
+
+    position: absolute;
+    top: 0.125rem;
+    inset-inline-end: 0.125rem;
+    margin: 0;
   }
 }
 

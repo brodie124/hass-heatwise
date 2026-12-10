@@ -65,6 +65,27 @@ export class BlockSheet {
     return this.root.getByRole('combobox', { name: 'End' });
   }
 
+  /** The quiet "More options" disclosure (collapsed by default); absent for Off blocks. */
+  get moreOptions(): Locator {
+    return this.root.getByRole('button', { name: 'More options' });
+  }
+
+  /** The "Only when someone's home" switch inside the expanded disclosure (on = respect presence, the default). */
+  get respectPresenceToggle(): Locator {
+    return this.root.getByRole('switch', { name: /Only when someone's home/ });
+  }
+
+  /** The "Ignores presence" chip beside "More options"; visible even while collapsed. */
+  get ignoresPresenceChip(): Locator {
+    return this.root.getByText('Ignores presence', { exact: true });
+  }
+
+  /** Expands the disclosure if it is collapsed. */
+  async openMoreOptions(): Promise<void> {
+    if ((await this.moreOptions.getAttribute('aria-expanded')) !== 'true') await this.moreOptions.click();
+    await expect(this.respectPresenceToggle).toBeVisible();
+  }
+
   /** Opens the split screen of the sheet ("Split this block…"); absent when the day is full. */
   get openSplitButton(): Locator {
     return this.root.getByRole('button', { name: 'Split this block…' });
@@ -277,6 +298,11 @@ export class SchedulePage extends BasePage {
 
   get blocks(): Locator {
     return this.strip.locator('button.block');
+  }
+
+  /** The glyph on blocks that ignore presence (the strip's `.presence-icon`). */
+  get presenceIndicators(): Locator {
+    return this.strip.locator('.presence-icon');
   }
 
   /** The "Split at HH:MM" control under the strip. */

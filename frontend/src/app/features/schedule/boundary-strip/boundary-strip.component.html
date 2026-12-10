@@ -33,6 +33,12 @@
             [attr.aria-label]="blockAria(view)"
             (click)="blockSelected.emit(i)"
           >
+            @if (!view.respectPresence) {
+              <hw-icon
+                class="presence-icon"
+                name="home-off"
+              />
+            }
             @if (showLabel(view)) {
               <span class="value">{{ labelOf(view) }}</span>
             }
@@ -46,6 +52,12 @@
             [style.background]="colorOf(view.target)"
             [attr.aria-label]="blockAria(view)"
           >
+            @if (!view.respectPresence) {
+              <hw-icon
+                class="presence-icon"
+                name="home-off"
+              />
+            }
             @if (showLabel(view)) {
               <span class="value">{{ labelOf(view) }}</span>
             }

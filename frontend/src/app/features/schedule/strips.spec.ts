@@ -91,6 +91,24 @@ function press(element: HTMLElement, key: string): void {
   element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 }
 
+describe('respect presence indicator on the strips', () => {
+  it('marks only blocks that ignore presence, and names it in the accessible name', () => {
+    const { fixture, host, strip, root } = setup();
+    host.blocks.set([
+      { start: '00:00', target: 17 },
+      { start: '06:30', target: 21, respect_presence: false },
+    ]);
+    fixture.detectChanges();
+
+    const blocks = Array.from(strip.querySelectorAll<HTMLElement>('.block'));
+    expect(blocks[0].querySelector('.presence-icon')).toBeNull();
+    expect(blocks[1].querySelector('.presence-icon')).not.toBeNull();
+    expect(blocks[0].getAttribute('aria-label')).not.toContain('ignores presence');
+    expect(blocks[1].getAttribute('aria-label')).toContain(', ignores presence');
+    expect(root.querySelector('#solo [role=img]')?.getAttribute('aria-label') ?? '').toContain('ignores presence');
+  });
+});
+
 describe('FR-518 / IR-22 boundary strip: keyboard moves in 15-minute steps', () => {
   it('has one slider per inner boundary with name, range and a time value text', () => {
     const { strip } = setup();

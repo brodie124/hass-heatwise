@@ -54,8 +54,14 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
   let draft: ScheduleDraft;
   let ref: DialogRef<unknown, BlockSheetComponent>;
 
-  async function open(index: number, day: Weekday = 'mon', min = 5, max = 25): Promise<void> {
-    const data: BlockSheetData = { draft, day, index, min, max, unit: '°C' };
+  async function open(
+    index: number,
+    day: Weekday = 'mon',
+    min = 5,
+    max = 25,
+    extra: Partial<BlockSheetData> = {},
+  ): Promise<void> {
+    const data: BlockSheetData = { draft, day, index, min, max, unit: '°C', ...extra };
     ref = TestBed.inject(BottomSheetService).open<BlockSheetComponent, unknown, BlockSheetData>(BlockSheetComponent, {
       data,
       ariaLabelledBy: 'hw-block-sheet-title',
@@ -80,6 +86,71 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
     expect(sheet()?.querySelector('h2')?.textContent).toContain('Block 08:00–17:00');
     expect(sheet()?.querySelector('.target')?.textContent?.trim()).toBe('21 °C');
     expect(sheet()?.getAttribute('aria-labelledby')).toBe('hw-block-sheet-title');
+  });
+
+  describe('respect presence (More options)', () => {
+    const more = () => sheet()?.querySelector<HTMLButtonElement>('.more button') ?? null;
+    const chip = () => sheet()?.querySelector('.presence-chip') ?? null;
+    const body = () => sheet()?.querySelector<HTMLElement>('.more-body') ?? null;
+
+    it('is collapsed by default, with no chip for a default block', async () => {
+      await open(2, 'mon', 5, 25, { awayTemp: 16 });
+      expect(more()?.textContent).toContain('More options');
+      expect(more()?.getAttribute('aria-expanded')).toBe('false');
+      expect(body()?.hidden).toBe(true);
+      expect(chip()).toBeNull();
+    });
+
+    it('expands to the toggle and an away-temperature hint', async () => {
+      await open(2, 'mon', 5, 25, { awayTemp: 16 });
+      more()?.click();
+      await settle();
+      expect(more()?.getAttribute('aria-expanded')).toBe('true');
+      expect(body()?.hidden).toBe(false);
+      expect(body()?.textContent).toContain("Only when someone's home");
+      expect(body()?.textContent).toContain("Drops to 16 °C while everyone's away");
+    });
+
+    it('turns presence off in the draft, shows the chip while collapsed and omits the key again when turned on', async () => {
+      await open(2);
+      more()?.click();
+      await settle();
+      body()?.querySelector<HTMLElement>('button')?.click();
+      await settle();
+      expect(draft.days().mon[2].respect_presence).toBe(false);
+      expect(draft.isDirty()).toBe(true);
+      expect(body()?.textContent).toContain("Heats to 21 °C even when everyone's away");
+
+      more()?.click();
+      await settle();
+      expect(chip()?.textContent).toContain('Ignores presence');
+
+      more()?.click();
+      await settle();
+      body()?.querySelector<HTMLElement>('button')?.click();
+      await settle();
+      expect('respect_presence' in draft.days().mon[2]).toBe(false);
+      expect(draft.isDirty()).toBe(false);
+      expect(chip()).toBeNull();
+    });
+
+    it('shows the chip for a block that already ignores presence, still collapsed', async () => {
+      draft.setRespectPresence('mon', 2, false);
+      await open(2);
+      expect(chip()).not.toBeNull();
+      expect(more()?.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('is hidden for an Off block and for a room with presence disabled', async () => {
+      await open(3);
+      expect(more()).toBeNull();
+      ref.close();
+      await TestBed.inject(OverlayHistoryService).whenSettled();
+
+      await open(2, 'mon', 5, 25, { presenceEnabled: false });
+      expect(more()).toBeNull();
+      expect(chip()).toBeNull();
+    });
   });
 
   it('steps the target by 0.5 with the + and − buttons, writing to the draft only (IR-04)', async () => {

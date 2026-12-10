@@ -27,6 +27,9 @@ export class ButtonComponent {
   public readonly disabled = input<boolean>(false);
   public readonly fullWidth = input<boolean>(false);
   public readonly ariaLabel = input<string | null>(null);
+  // For disclosure buttons: null leaves the attribute off.
+  public readonly ariaExpanded = input<boolean | null>(null);
+  public readonly ariaControls = input<string | null>(null);
 
   protected readonly isInactive = computed(() => this.disabled() || this.loading());
 

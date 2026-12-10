@@ -41,6 +41,8 @@ export interface Room {
 export interface ScheduleBlock {
   start: string; // "HH:MM"
   target: Target;
+  // Missing means true: the block is capped at the away temperature while the house is Away. Only ever sent as false.
+  respect_presence?: boolean;
 }
 
 export type ScheduleDays = Record<Weekday, ScheduleBlock[]>;

@@ -155,6 +155,7 @@ export class BoundaryStripComponent {
       this._format.time(view.start),
       this._format.time(view.end),
       this._format.target(view.target),
+      !view.respectPresence,
     );
   }
 

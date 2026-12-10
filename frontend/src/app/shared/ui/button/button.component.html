@@ -6,6 +6,8 @@
   [attr.aria-disabled]="loading() && !disabled() ? 'true' : null"
   [attr.aria-busy]="loading() ? 'true' : null"
   [attr.aria-label]="ariaLabel()"
+  [attr.aria-expanded]="ariaExpanded()"
+  [attr.aria-controls]="ariaControls()"
 >
   @if (loading()) {
     <hw-spinner [decorative]="true" />

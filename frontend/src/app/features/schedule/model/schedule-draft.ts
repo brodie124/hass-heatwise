@@ -9,6 +9,7 @@ import {
   deleteBlock,
   mergeBlocks,
   moveBoundary,
+  setBlockRespectPresence,
   setBlockTarget,
   splitBlock,
 } from './day-ops';
@@ -85,6 +86,10 @@ export class ScheduleDraft {
 
   public setTarget(day: Weekday, index: number, target: Target): boolean {
     return this.applyDay(day, blocks => setBlockTarget(blocks, index, target));
+  }
+
+  public setRespectPresence(day: Weekday, index: number, respect: boolean): boolean {
+    return this.applyDay(day, blocks => setBlockRespectPresence(blocks, index, respect));
   }
 
   // Returns the days that changed (so the page can name them in "Copied to Wed, Thu").

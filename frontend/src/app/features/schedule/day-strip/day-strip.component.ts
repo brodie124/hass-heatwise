@@ -49,7 +49,12 @@ export class DayStripComponent {
   protected readonly views = computed(() => toBlockViews(this.blocks()));
   protected readonly summary = computed(() => {
     const parts = this.views().map(view =>
-      this.s.blockSummary(this._format.time(view.start), this._format.time(view.end), this._format.target(view.target)),
+      this.s.blockSummary(
+        this._format.time(view.start),
+        this._format.time(view.end),
+        this._format.target(view.target),
+        !view.respectPresence,
+      ),
     );
     return this.s.daySummary(this.fullLabel() ?? this.label(), parts.join('; '));
   });

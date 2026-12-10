@@ -24,6 +24,7 @@ import {
   SheetActionBarComponent,
   SheetHeaderComponent,
   StepperComponent,
+  ToggleComponent,
 } from '../../../shared/ui';
 import {
   boundaryRange,
@@ -47,6 +48,10 @@ export interface BlockSheetData {
   min: number;
   max: number;
   unit: string;
+  // The room's presence setting; the "respect presence" option is hidden when it is off. Omitted means on.
+  presenceEnabled?: boolean;
+  // The room's away temperature in the display unit, for the hint; null/omitted when not known.
+  awayTemp?: number | null;
 }
 
 export const BLOCK_SHEET_TITLE_ID = 'hw-block-sheet-title';
@@ -63,6 +68,7 @@ export const BLOCK_SHEET_TITLE_ID = 'hw-block-sheet-title';
     SheetActionBarComponent,
     SheetHeaderComponent,
     StepperComponent,
+    ToggleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './block-sheet.component.html',
@@ -88,6 +94,19 @@ export class BlockSheetComponent {
 
   protected readonly view = computed(() => toBlockViews(this._blocks())[this.data.index] ?? null);
   protected readonly isOff = computed(() => this.view()?.target === 'off');
+  // Presence cannot change Off, and a room with presence disabled never goes Away: no option then.
+  protected readonly showPresence = computed(() => !this.isOff() && this.data.presenceEnabled !== false);
+  protected readonly respectPresence = computed(() => this.view()?.respectPresence !== false);
+  protected readonly moreOpen = signal(false);
+  protected readonly presenceHint = computed(() => {
+    if (!this.respectPresence())
+      return this.s.respectPresenceOff(this.targetText());
+
+    const away = this.data.awayTemp;
+    return this.s.respectPresenceOn(
+      typeof away === 'number' ? this._format.targetWithUnit(away, this.data.unit) : null,
+    );
+  });
   protected readonly mode = computed<OptionValue>(() => (this.isOff() ? 'off' : 'temperature'));
   protected readonly modeOptions: SegmentOption[] = [
     { value: 'temperature', label: this.s.modeTemperature },
@@ -175,6 +194,14 @@ export class BlockSheetComponent {
     const next = stepTarget(target, direction, this.data.min, this.data.max);
     this._lastNumeric.set(next);
     this.data.draft.setTarget(this.data.day, this.data.index, next);
+  }
+
+  protected toggleMore(): void {
+    this.moreOpen.update(open => !open);
+  }
+
+  protected setRespectPresence(respect: boolean): void {
+    this.data.draft.setRespectPresence(this.data.day, this.data.index, respect);
   }
 
   protected setStart(value: OptionValue): void {

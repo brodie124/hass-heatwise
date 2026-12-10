@@ -41,3 +41,32 @@
     outline: none;
   }
 }
+
+.options {
+  gap: var(--hw-space-2);
+}
+
+.options-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-3);
+}
+
+.presence-chip {
+  padding: var(--hw-space-1) var(--hw-space-2);
+  border: 1px solid var(--hw-border);
+  border-radius: var(--hw-radius-pill);
+  color: var(--hw-text-muted);
+  font-size: var(--hw-font-size-sm);
+}
+
+.more-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-2);
+
+  &[hidden] {
+    display: none;
+  }
+}

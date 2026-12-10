@@ -17,6 +17,8 @@ export interface BlockView {
   start: number;
   end: number;
   target: Target;
+  // False when the block heats to its target even while the house is Away.
+  respectPresence: boolean;
 }
 
 export function toBlockViews(blocks: readonly ScheduleBlock[]): BlockView[] {
@@ -24,6 +26,7 @@ export function toBlockViews(blocks: readonly ScheduleBlock[]): BlockView[] {
     start: parseTime(block.start),
     end: i + 1 < blocks.length ? parseTime(blocks[i + 1].start) : DAY_MINUTES,
     target: block.target,
+    respectPresence: block.respect_presence !== false,
   }));
 }
 
@@ -134,7 +137,8 @@ export function splitBlock(blocks: readonly ScheduleBlock[], index: number, at?:
 
   return [
     ...blocks.slice(0, index + 1),
-    { start: toWireTime(when), target: view.target },
+    // Both halves keep the block's target and its presence setting.
+    { start: toWireTime(when), target: view.target, ...presenceKey(blocks[index]) },
     ...blocks.slice(index + 1),
   ];
 }
@@ -168,7 +172,11 @@ export function mergeBlocks(
   if (index < 0 || index >= blocks.length || other < 0 || other >= blocks.length)
     return blocks;
 
-  if (!sameTarget(blocks[index].target, blocks[other].target))
+  // Blocks that differ in the presence setting do not merge: the surviving (earlier) block would silently win.
+  if (
+    !sameTarget(blocks[index].target, blocks[other].target)
+    || (blocks[index].respect_presence !== false) !== (blocks[other].respect_presence !== false)
+  )
     return blocks;
 
   return deleteBlock(blocks, Math.max(index, other));
@@ -176,6 +184,30 @@ export function mergeBlocks(
 
 export function canMerge(blocks: readonly ScheduleBlock[], index: number, direction: -1 | 1): boolean {
   return mergeBlocks(blocks, index, direction) !== blocks;
+}
+
+// The wire shape of the flag: the key is omitted when true (the default), `false` when the block ignores presence.
+function presenceKey(block: ScheduleBlock): { respect_presence?: false } {
+  return block.respect_presence === false ? { respect_presence: false } : {};
+}
+
+// Sets whether the block respects presence; true removes the key.
+export function setBlockRespectPresence(
+  blocks: readonly ScheduleBlock[],
+  index: number,
+  respect: boolean,
+): readonly ScheduleBlock[] {
+  if (index < 0 || index >= blocks.length || (blocks[index].respect_presence !== false) === respect)
+    return blocks;
+
+  return blocks.map((block, i) => {
+    if (i !== index)
+      return block;
+
+    const rest = { ...block };
+    delete rest.respect_presence;
+    return respect ? rest : { ...rest, respect_presence: false };
+  });
 }
 
 export function setBlockTarget(
@@ -219,7 +251,15 @@ export function copyDay(days: ScheduleDays, from: Weekday, to: readonly Weekday[
 }
 
 export function blocksEqual(a: readonly ScheduleBlock[], b: readonly ScheduleBlock[]): boolean {
-  return a.length === b.length && a.every((block, i) => block.start === b[i].start && block.target === b[i].target);
+  return (
+    a.length === b.length
+    && a.every(
+      (block, i) =>
+        block.start === b[i].start
+        && block.target === b[i].target
+        && (block.respect_presence !== false) === (b[i].respect_presence !== false),
+    )
+  );
 }
 
 export function daysEqual(a: ScheduleDays, b: ScheduleDays): boolean {
