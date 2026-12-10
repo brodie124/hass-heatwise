@@ -1,5 +1,12 @@
+// A row of a hw-list-group (design system "grouped list row"): 50 px, padding 0 16, body 17, divider above every row but
+// the first. Navigation rows: optional 20 px tertiary icon, label, value in tertiary, chevron in disabled colour.
 :host {
   display: block;
+  border-top: 1px solid var(--hw-sep-surface);
+}
+
+:host(:first-child) {
+  border-top: 0;
 }
 
 // The row wraps instead of squeezing its text (IR-25): when icon, text, value, badge and chevron do not fit one line (200 % text
@@ -12,22 +19,31 @@
   gap: var(--hw-space-3);
   width: 100%;
   min-width: 0;
-  min-height: var(--hw-tap);
-  padding: var(--hw-space-2) var(--hw-space-4);
+  min-height: max(var(--hw-tap), var(--hw-size-row));
+  padding: var(--hw-space-2) var(--hw-row-pad-x);
   border: 0;
   background: transparent;
-  color: var(--hw-text);
+  color: var(--hw-text-primary);
+  font: var(--hw-type-body);
   text-align: start;
   text-decoration: none;
 }
 
 a.row:hover,
 button.row:hover {
-  background: var(--hw-surface-2);
+  background: var(--hw-selected);
 }
 
 button.row:disabled {
   opacity: 0.55;
+}
+
+.kind-action {
+  color: var(--hw-action);
+}
+
+.kind-destructive {
+  color: var(--hw-destructive);
 }
 
 .texts {
@@ -41,14 +57,19 @@ button.row:disabled {
   overflow-wrap: anywhere;
 }
 
-.secondary,
-.value {
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
+// Two-line rows (56 px): the sub-line is a footnote in caption colour.
+.secondary {
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
   overflow-wrap: anywhere;
 }
 
-// Trailing value: never wider than a third of the row, wraps instead of pushing the text out (IR-25).
+.value {
+  color: var(--hw-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+// Trailing value: never wider than the row, wraps instead of pushing the text out (IR-25).
 .value {
   flex: 0 1 auto;
   max-width: 100%;
@@ -59,8 +80,30 @@ button.row:disabled {
 
 .row > hw-icon,
 .badge,
-.dot {
+.dot,
+.band {
   flex: none;
+}
+
+// Leading icon: 20 px, tertiary. The trailing chevron is smaller and in the disabled colour.
+.row > hw-icon:first-child {
+  --hw-icon-size: 1.25rem;
+  color: var(--hw-text-tertiary);
+}
+
+.row > hw-icon:last-child:not(:first-child) {
+  --hw-icon-size: 1.125rem;
+  color: var(--hw-text-disabled);
+}
+
+.kind-menu > hw-icon:last-child:not(:first-child) {
+  color: var(--hw-text-tertiary);
+}
+
+.band {
+  width: 10px;
+  height: 0.625rem;
+  border-radius: 50%;
 }
 
 .badge {
@@ -68,8 +111,7 @@ button.row:disabled {
   padding: 0 var(--hw-space-2);
   border-radius: var(--hw-radius-pill);
   background: var(--hw-alert-soft);
-  border: 1px solid var(--hw-alert);
-  font-size: var(--hw-font-size-sm);
+  font: var(--hw-type-chip);
   text-align: center;
 }
 
@@ -78,5 +120,9 @@ button.row:disabled {
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 50%;
-  background: var(--hw-alert);
+  background: var(--hw-destructive);
+}
+
+.row:has(.secondary) {
+  min-height: var(--hw-size-row-two-line);
 }

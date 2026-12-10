@@ -16,14 +16,36 @@
   border: 0;
   border-radius: var(--hw-radius-pill);
   background: transparent;
-  color: var(--hw-text);
+  color: var(--hw-text-primary);
+}
+
+.tone-action {
+  color: var(--hw-action);
+}
+
+.tone-muted {
+  color: var(--hw-text-tertiary);
+}
+
+.size-lg {
+  width: var(--hw-size-round-button);
+  height: var(--hw-size-round-button);
+}
+
+.variant-surface {
+  background: var(--hw-surface);
+}
+
+.variant-raised {
+  background: var(--hw-raised);
 }
 
 .icon-button[aria-pressed='true'] {
-  background: var(--hw-surface-2);
-  box-shadow: inset 0 0 0 2px var(--hw-text);
+  background: var(--hw-selected);
+  box-shadow: inset 0 0 0 2px var(--hw-inverse);
 }
 
 .icon-button:disabled {
   opacity: 0.55;
+  color: var(--hw-text-disabled);
 }

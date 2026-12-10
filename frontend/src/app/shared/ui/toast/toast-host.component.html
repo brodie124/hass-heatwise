@@ -17,21 +17,25 @@
       (focusin)="pause(toast)"
       (focusout)="resume(toast)"
     >
-      <hw-icon [name]="iconFor(toast.tone)" />
+      @if (toast.tone !== 'neutral') {
+        <hw-icon [name]="iconFor(toast.tone)" />
+      }
       <span class="message">{{ toast.message }}</span>
       @if (toast.action; as action) {
-        <hw-button
-          variant="text"
+        <button
+          type="button"
+          class="action"
           (click)="runAction(toast)"
         >
           {{ action.label }}
-        </hw-button>
+        </button>
+      } @else {
+        <hw-icon-button
+          icon="close"
+          [label]="strings.dismiss"
+          (click)="dismiss(toast)"
+        />
       }
-      <hw-icon-button
-        icon="close"
-        [label]="strings.dismiss"
-        (click)="dismiss(toast)"
-      />
     </div>
   }
 </div>

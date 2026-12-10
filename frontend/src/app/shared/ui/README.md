@@ -3,6 +3,78 @@
 Import from `shared/ui` (`import { … } from '../../../shared/ui'`). Strings come from `core/strings/en/kit.ts`.
 Wave-2 packages must not edit the kit, `styles/` or `core/state/`; everything below already exists.
 
+## 0. Redesign design system (v1.1, "Simple (iOS-style)")
+
+Source of truth: `docs/design/redesign/` (README rules, `tokens.json`, `screens/*.html`). Build screens **only from tokens and
+kit components**; never hard-code a hex value. `DesignSystem.html` is the visual reference, `redesign-kit.spec.ts` and
+`core/theme/design-tokens.spec.ts` are the living checks.
+
+### Tokens (`styles/_tokens.less`)
+
+Dark is the default; light (`data-theme="light"`, or a light system preference unless the user pinned dark) swaps **colour
+values only**. Same names in both themes.
+
+| Group | Custom properties |
+| --- | --- |
+| Background | `--hw-bg` (canvas), `--hw-surface`, `--hw-sheet`, `--hw-raised`, `--hw-selected`, `--hw-inverse`, `--hw-heating`, `--hw-manual-bg`, `--hw-chip-neutral`, `--hw-scrim`, `--hw-scrim-light` |
+| Separator | `--hw-sep-surface`, `--hw-sep-raised`, `--hw-sep-heating` |
+| Text | `--hw-text-primary`, `-secondary`, `-tertiary`, `-caption`, `-disabled`, `--hw-on-inverse` |
+| Accent | `--hw-action` (tappable text, switch on), `--hw-heating-text`, `--hw-manual` (amber, on `--hw-manual-bg`), `--hw-destructive`, `--hw-humidity`, `--hw-pending-dot` |
+| Control | `--hw-switch-off`, `--hw-switch-on`, `--hw-switch-knob` |
+| Temperature bands | `--hw-band-frost` (<=12), `--hw-band-eco` (12.5-18), `--hw-band-comfort` (18.5-21.5), `--hw-band-warm` (>=22); same in both themes, schedule periods only |
+| Type | `font: var(--hw-type-large-title \| display \| display-card \| headline \| body \| callout \| callout-strong \| footnote \| section-header \| chip \| axis)`. Add `letter-spacing: var(--hw-ls-large-title)` (-0.02em), `var(--hw-ls-display)` (-0.03em; display and display-card) and for section headers `var(--hw-ls-section-header)` + `text-transform: uppercase`. Classes `.hw-t-<style>` do all of that. Tabular numerals are on `body` already. |
+| Spacing | `--hw-inset-screen` 16, `--hw-inset-title` 20, `--hw-inset-section` 32, `--hw-row-pad-x` 16, `--hw-gap-cards` 12, `--hw-gap-sections` 20, `--hw-gap-large` 24, `--hw-gap-inline` 8, plus the 4 px grid `--hw-space-1..7` |
+| Sizes | `--hw-tap` 44 (minimum target), `--hw-size-nav-bar` 44, `--hw-size-row` 50, `-row-sheet` 52, `-row-two-line` 56, `-segmented` 36, `-chip` 26, `-round-button` 56, `-day-chip` 48, `-bar-24h` 40, `-dial` 270 |
+| Radius | `--hw-radius-md`/`-list` 12 (lists, buttons), `--hw-radius-lg` 16 (cards, sheet top), `--hw-radius-menu` 14 (menus, alerts, toasts), `--hw-radius-segmented` 10, `--hw-radius-xs` 8 (thumb), `--hw-radius-pill` |
+| Elevation | `--hw-elev-menu`, `--hw-elev-knob`. Everything else is flat. |
+
+**Contrast rule:** `--hw-text-caption` only on canvas, sheet or surface; on raised, heating or manual surfaces use
+`--hw-text-tertiary`. Light values the design file lacks: `--hw-chip-neutral` `#ECE7DF`, `--hw-pending-dot` `#B04A2A`.
+
+Legacy names (`--hw-surface-2`, `--hw-text`, `--hw-text-muted`, `--hw-border`, `--hw-border-soft`, `--hw-heat`, `--hw-cool`,
+`--hw-comfort`, `--hw-off`, `--hw-alert`, `--hw-stale`, `--hw-*-soft`, `--hw-tint-*`, `--hw-font-size-*`) still exist and map to
+the new palette, so unredesigned screens keep working. **Do not use them in new code.**
+
+### Components added or restyled
+
+All are standalone, exported from `shared/ui`, strings in `core/strings/en/kit.ts`. Real buttons/links/switches, targets >= 44 px.
+
+- **`hw-nav-bar`**: `[backLabel]` (previous screen title), `[backTo]` (route, makes a real link; without it a button emitting
+  `(back)`), `[title]`, `[actionLabel]` + `[actionDisabled]` + `(action)` (Save: action colour when enabled, disabled colour and
+  `disabled` otherwise). Projected content sits left of the action (Undo icon button: `<hw-icon-button tone="action" icon="undo" label="Undo" />`).
+- **`hw-large-title`**: `[title]` (the h1), `[settingsTo]` (gear link; name "Settings"), `[alert]` (red dot, name "Settings, 1 alert").
+- **`hw-segmented-control`**: new `[variant]="'primary' | 'secondary'"` (primary: selected thumb inverse; secondary: selected
+  thumb `--hw-selected`), `[caption]` (13 pt line under it), `[captionAction]` + `(captionActionClick)` ("Use automatic"), and
+  `SegmentOption.detail` ("Mon-Fri", lighter text). Check icons were dropped; the fill and `aria-checked` show the selection.
+- **`hw-list-group`**: `[header]` (section header, inset 32), `[footer]` (13 pt caption), `[raised]` (inside a sheet). Wrap rows in it.
+- **`hw-list-row`**: new `[kind]="'navigation' | 'menu' | 'action' | 'destructive'"` (menu = up/down chevron; action = coral
+  label; destructive = own group at the bottom), `[leadingDot]` (CSS colour, e.g. `var(--hw-band-comfort)`), `[secondary]`
+  gives the 56 px two-line row, `[value]` right-aligned tertiary. Use `routerLink` for navigation, `[interactive]="true"` + `(click)` for buttons.
+- **`hw-toggle`**: now the iOS switch (51x31). `role="switch"`, the whole row is the button. New `[row]="true"` draws it as a list
+  row inside `hw-list-group`. `[showState]` now defaults to **false** (no "On/Off" word); pass `[showState]="true"` to keep it.
+- **`hw-chip`**: 26 px pill. `tone="manual"` = amber Manual/Boost chip (`icon="hand"`), default neutral = presence chip
+  (`icon="house"`), `tone="heat"` = warm. Other tones keep the legacy soft tint.
+- **`hw-pending-dot`**: pulsing 8 px dot (static under reduced motion). Pair it with text ("Setting to 21.0°").
+- **`hw-icon-button`**: new `[variant]="'plain' | 'surface' | 'raised'"`, `[size]="'md' | 'lg'"` (lg = 56 px round, `raised` in
+  sheets), `[tone]="'default' | 'action' | 'muted'"`. `label` is still required.
+- **`hw-button`**: restyled (radius 12, 17/600, 50 px). `variant="secondary"` + `[fullWidth]="true"` is the Boost button;
+  `[heating]="true"` makes it the warm active state. `variant="text"` is action-coloured text, `primary` the coral call to action.
+- **`hw-humidity`**: `[value]="48"`; droplet + "48%", name "48 percent humidity".
+- **`hw-day-chip`**: `letter`, `day` (full name), `[selected]`, `[today]`; a button with `aria-pressed`; use `(click)`.
+- **Bottom sheet**: `BottomSheetService.open(Component, config)` as before; the panel now has the grabber, `--hw-sheet` background, top
+  radius 16. `hw-sheet-header` gains `[done]="true"` (centred title, **Done** on the end, optional `cancelLabel` on the start,
+  `(closeRequested)` / `(cancelRequested)`); without `done` it is still the old title + close icon. Tapping the scrim closes.
+- **`ActionSheetService.chooseAsync({ title, items: [{ value, label, detail? }], current?, cancelLabel? })`**: resolves
+  `{ value }` (so `null` is a valid choice) or `undefined` on Cancel/scrim/Escape/Back. The current item gets a coral check and `aria-checked`.
+- **`hw-popover-menu`**: `[origin]` (anchor element), `[items]` (`{ value, label, detail? }`), `[current]`, `[label]`,
+  `[(open)]`, `(chosen)`. 270 wide, over the light scrim; Arrow keys move, Escape/scrim close.
+- **Alert**: `DialogService.confirmAsync({ title, message, confirmLabel, cancelLabel, destructive })`, now laid out as the design's
+  alert: 270 wide, Cancel on the left (action colour), confirm on the right (destructive colour at 600 when `destructive`).
+- **Toast**: `ToastService.show({ message, action: { label: 'Undo', handler }, durationMs })` (5000 default; the Home "Heating off"
+  toast uses 8000). Raised, radius 14, message left and the action right; a toast without an action keeps a dismiss button.
+- **Icons** (`hw-icon [name]`): added `chevron-left`, `chevron-up-down`, `clock`, `undo`, `house`, `droplet`, `alert-circle`; redrawn to the
+  design: `settings` (gear), `hand`, `flame` (**filled**), `drop`, `warning`, `copy`, `chevron-up-double`. Size with `--hw-icon-size`.
+
 ## 1. Tile tint and tone (design decision "B Tint", IR-23)
 
 `<hw-tile [tone]="tone">` tints the **whole card** with the state colour at 13 % over the surface. There is no border

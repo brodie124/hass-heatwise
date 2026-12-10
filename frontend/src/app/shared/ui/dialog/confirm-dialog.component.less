@@ -1,26 +1,59 @@
 :host {
   display: block;
+  text-align: center;
 }
 
 .title {
-  font-size: var(--hw-font-size-lg);
-  font-weight: var(--hw-font-weight-bold);
-}
-
-.message {
-  margin-top: var(--hw-space-3);
+  margin: 0;
+  padding-inline: var(--hw-space-2);
+  font: var(--hw-type-headline);
   overflow-wrap: anywhere;
 }
 
-// The action row stays pinned to the bottom of the dialog while a long text scrolls (200 % text on a phone, IR-25), so
-// both answers are always reachable. Spacing: one space-5 between the text and the buttons (explicit padding, not a
-// margin that collapses through the wrapper), and below the buttons only the dialog pane's own space-5 padding. No
-// negative margin to reach the pane edge: in Chromium that adds space-5 of scrollable overflow and the sticky offset
-// then lifts the buttons, doubling the gap below them (seen in the visual e2e run).
+.message {
+  margin: var(--hw-space-1) 0 0;
+  padding-inline: var(--hw-space-2);
+  color: var(--hw-text-secondary);
+  font: var(--hw-type-footnote);
+  overflow-wrap: anywhere;
+}
+
+// Two buttons side by side, split by hairlines. The action row stays pinned to the bottom of the dialog while a long text
+// scrolls (200 % text on a phone, IR-25), so both answers are always reachable. At 200 % text on a narrow phone the buttons
+// wrap onto their own lines (flex-wrap) instead of squeezing a label.
 .actions {
-  --hw-action-bar-gap: 0;
   position: sticky;
   bottom: 0;
-  padding-block: var(--hw-space-5) 0;
-  background: var(--hw-surface);
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--hw-space-4) calc(var(--hw-space-4) * -1) calc(var(--hw-space-4) * -1);
+  border-top: 1px solid var(--hw-sep-raised);
+  background: var(--hw-raised);
+}
+
+.cancel {
+  display: flex;
+  flex: 1 1 7rem;
+  min-width: 0;
+  border-inline-end: 1px solid var(--hw-sep-raised);
+}
+
+.button {
+  flex: 1 1 7rem;
+  min-width: 0;
+  min-height: max(var(--hw-tap), var(--hw-size-row));
+  padding: var(--hw-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--hw-action);
+  font: var(--hw-type-body);
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  font: var(--hw-type-headline);
+}
+
+.confirm.destructive {
+  color: var(--hw-destructive);
 }

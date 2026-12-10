@@ -18,6 +18,7 @@
   pointer-events: none;
 }
 
+// Design system buttons: radius 12, 17/600, at least 50 px tall (never below the 44 px target).
 .button {
   display: inline-flex;
   align-items: center;
@@ -27,48 +28,61 @@
   width: var(--hw-button-width, auto);
   max-width: 100%;
   min-width: var(--hw-button-min-width, var(--hw-tap));
-  // The side padding stops growing with the text size: at 200 % text 1.5rem is 48 px a side, which left a 360 px phone about
-  // 100 px for a label ("Downloa/d", "thermosta/t"; settings KIT-BUG-1, IR-25).
   padding: var(--hw-space-2) min(var(--hw-space-5), 24px);
   text-align: center;
-  border: 2px solid transparent;
-  border-radius: var(--hw-radius-pill);
-  font-size: var(--hw-font-size-md);
-  font-weight: var(--hw-font-weight-medium);
-  line-height: var(--hw-line-height);
+  border: 0;
+  border-radius: var(--hw-radius-md);
+  font: var(--hw-type-headline);
   transition:
     background-color var(--hw-motion-fast),
-    border-color var(--hw-motion-fast);
+    box-shadow var(--hw-motion-fast);
+}
+
+.variant-primary,
+.variant-secondary,
+.variant-danger {
+  min-height: max(var(--hw-tap), var(--hw-size-row));
 }
 
 .label {
   overflow-wrap: anywhere;
 }
 
+// Primary: the call to action (Copy to N days): action fill, dark text.
 .variant-primary {
-  background: var(--hw-text);
-  color: var(--hw-bg);
+  background: var(--hw-action);
+  color: var(--hw-on-solid);
 }
 
+// Secondary: surface with headline text (Boost); `heating` switches it to the warm surface.
 .variant-secondary {
   background: var(--hw-surface);
-  border-color: var(--hw-border);
-  color: var(--hw-text);
+  color: var(--hw-text-primary);
 }
 
+.variant-secondary.heating {
+  background: var(--hw-heating);
+  box-shadow: inset 0 0 0 1px var(--hw-sep-heating);
+  color: var(--hw-heating-text);
+}
+
+// Text: tappable text in the action colour, no fill.
 .variant-text {
   background: transparent;
-  color: var(--hw-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  color: var(--hw-action);
 }
 
 .variant-danger {
-  background: var(--hw-alert);
+  background: var(--hw-destructive);
   color: var(--hw-on-solid);
 }
 
 .button:disabled,
 .button[aria-disabled='true'] {
   opacity: 0.55;
+}
+
+.variant-text:disabled {
+  opacity: 1;
+  color: var(--hw-text-disabled);
 }

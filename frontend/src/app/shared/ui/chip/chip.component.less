@@ -16,33 +16,32 @@
   color: inherit;
 }
 
+// Design system chip: 26 tall, padding 0 10, pill, 13/600, 14 px icon, gap 5. Neutral (presence: Arriving / Away) is
+// --hw-chip-neutral with secondary text; `manual` (Manual / Boost) is amber on its own background.
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--hw-space-1);
+  gap: 5px;
   min-width: 0;
   max-width: 100%;
-  padding: var(--hw-space-1) var(--hw-space-3);
+  min-height: var(--hw-size-chip);
+  padding: 0 10px;
   overflow-wrap: anywhere;
   text-align: start;
-  border: 1px solid var(--hw-border-soft);
   border-radius: var(--hw-radius-pill);
-  background: var(--hw-surface-2);
-  color: var(--hw-text);
-  font-size: var(--hw-font-size-sm);
-  font-weight: var(--hw-font-weight-medium);
+  background: var(--hw-chip-neutral);
+  color: var(--hw-text-secondary);
+  font: var(--hw-type-chip);
   transition:
     background-color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
-    border-color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
     color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 
   hw-icon {
-    transition: color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
     flex: none;
-    --hw-icon-size: 1.125rem;
+    --hw-icon-size: 0.875rem;
   }
 
-  // Projected text and icons (for example "Until 22:00" + chevron) centre on one axis instead of baseline-aligning.
+  // Projected text and icons centre on one axis instead of baseline-aligning.
   .content {
     display: inline-flex;
     flex-wrap: wrap;
@@ -54,21 +53,31 @@
 }
 
 .hit[aria-pressed='true'] .chip {
-  border-width: 2px;
-  border-color: var(--hw-text);
+  box-shadow: inset 0 0 0 2px var(--hw-inverse);
 }
 
 .hit:disabled {
   opacity: 0.55;
 }
 
-// Tint from the state token; text stays --hw-text, the icon carries the state colour.
-@tones: heat, cool, comfort, off, manual, alert, stale;
+// Manual / Boost: accent.manual on background.manual. `heat` (heating) uses the warm surface.
+.chip[data-tone='manual'] {
+  background: var(--hw-manual-bg);
+  color: var(--hw-manual);
+}
+
+.chip[data-tone='heat'] {
+  background: var(--hw-heating);
+  color: var(--hw-heating-text);
+}
+
+// Other state tones keep the soft tint with the state colour on it (legacy screens).
+@tones: cool, comfort, off, alert, stale;
 
 each(@tones, {
   .chip[data-tone='@{value}'] {
     background: ~'var(--hw-@{value}-soft)';
-    border-color: ~'var(--hw-@{value})';
+    color: var(--hw-text-primary);
 
     hw-icon {
       color: ~'var(--hw-@{value})';

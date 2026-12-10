@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, viewChild } from '@angular/core';
 import { STRINGS } from '../../../core/strings/strings';
-import { ButtonComponent } from '../button/button.component';
 import { IconButtonComponent } from '../button/icon-button.component';
 import { IconComponent } from '../icon/icon.component';
 import { IconName } from '../icon/icons';
@@ -17,7 +16,6 @@ export const TOAST_INSET_PROPERTY = '--hw-toast-inset';
 @Component({
   selector: 'hw-toast-host',
   imports: [
-    ButtonComponent,
     IconButtonComponent,
     IconComponent,
   ],

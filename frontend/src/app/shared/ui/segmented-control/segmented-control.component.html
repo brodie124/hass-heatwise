@@ -1,6 +1,7 @@
 <div
   class="group"
   role="radiogroup"
+  [class.secondary]="variant() === 'secondary'"
   [attr.aria-label]="label()"
   [attr.aria-labelledby]="labelledBy()"
 >
@@ -18,12 +19,29 @@
       (click)="select(option)"
       (keydown)="handleKeydown($event, i)"
     >
-      @if (option.value === value()) {
-        <hw-icon name="check" />
-      } @else if (option.icon; as iconName) {
+      @if (option.icon; as iconName) {
         <hw-icon [name]="iconName" />
       }
-      <span>{{ option.label }}</span>
+      <span class="text">
+        {{ option.label }}
+        @if (option.detail; as detail) {
+          <span class="detail">{{ detail }}</span>
+        }
+      </span>
     </button>
   }
 </div>
+@if (caption() !== null || captionAction() !== null) {
+  <div class="caption">
+    <span class="caption-text">{{ caption() }}</span>
+    @if (captionAction(); as action) {
+      <button
+        type="button"
+        class="caption-action"
+        (click)="captionActionClick.emit()"
+      >
+        {{ action }}
+      </button>
+    }
+  </div>
+}

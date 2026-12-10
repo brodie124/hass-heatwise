@@ -20,6 +20,13 @@ import { NavTarget } from '../ui-types';
 })
 export class ListRowComponent {
   public readonly text = input.required<string>();
+  // navigation (default): label, value, chevron. menu: label, value, up/down chevron (opens a popover or action sheet).
+  // action: label alone in the action colour. destructive: label in the destructive colour (own group at the bottom).
+  public readonly kind = input<'navigation' | 'menu' | 'action' | 'destructive'>('navigation');
+  // A 10 px dot before the text, any CSS colour (the temperature band colour of a period row). Decorative.
+  public readonly leadingDot = input<string | null>(null);
+  // Accessible name override for rows whose visible text is split over several elements.
+  public readonly ariaLabel = input<string | null>(null);
   public readonly secondary = input<string | null>(null);
   // Right-aligned current value, for example "System" or "v1.0.0".
   public readonly value = input<string | null>(null);
@@ -33,5 +40,10 @@ export class ListRowComponent {
   public readonly dot = input<boolean>(false);
   public readonly dotLabel = input<string | null>(null);
 
-  protected readonly showChevron = computed(() => this.chevron() ?? (this.routerLink() !== null || this.interactive()));
+  protected readonly showChevron = computed(() => {
+    if (this.kind() === 'action' || this.kind() === 'destructive')
+      return this.chevron() ?? false;
+
+    return this.chevron() ?? (this.kind() === 'menu' || this.routerLink() !== null || this.interactive());
+  });
 }

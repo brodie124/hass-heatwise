@@ -1,5 +1,5 @@
 // Public API of the shared UI kit. Screens import from here and never re-implement these pieces.
-export { ICON_NAMES, ICON_PATHS } from './icon/icons';
+export { FILLED_ICONS, ICON_NAMES, ICON_PATHS } from './icon/icons';
 export type { IconName } from './icon/icons';
 export { IconComponent } from './icon/icon.component';
 export { SpinnerComponent } from './spinner/spinner.component';
@@ -29,6 +29,18 @@ export {
   readoutTargetText,
 } from './temperature-readout/temperature-readout.component';
 export type { ReadoutTarget, ReadoutUnit } from './temperature-readout/temperature-readout.component';
+export { NavBarComponent } from './nav-bar/nav-bar.component';
+export { LargeTitleComponent } from './large-title/large-title.component';
+export { ListGroupComponent } from './list-group/list-group.component';
+export { HumidityComponent } from './humidity/humidity.component';
+export { DayChipComponent } from './day-chip/day-chip.component';
+export { PendingDotComponent } from './pending-dot/pending-dot.component';
+export { PopoverMenuComponent } from './popover-menu/popover-menu.component';
+export type { PopoverMenuItem } from './popover-menu/popover-menu.component';
+export { ActionSheetComponent } from './action-sheet/action-sheet.component';
+export type { ActionSheetData, ActionSheetItem } from './action-sheet/action-sheet.component';
+export { ActionSheetService } from './action-sheet/action-sheet.service';
+export type { ActionSheetOptions } from './action-sheet/action-sheet.service';
 export { PendingDirective } from './pending/pending.directive';
 export type { PendingValue } from './pending/pending.directive';
 export { FieldActionRowComponent } from './field-action-row/field-action-row.component';

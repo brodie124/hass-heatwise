@@ -1,0 +1,28 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.dot {
+  width: 8px;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--hw-pending-dot);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot {
+    animation: hw-pending-dot 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes hw-pending-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}

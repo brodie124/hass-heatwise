@@ -3,16 +3,16 @@
   min-width: 0;
 }
 
-// Segments are at least the 48 px target (IR-20) inside the group's border and padding. They share the row equally when
-// their labels fit; when the longest words do not (200 % text on a 360 px phone, IR-25) the row wraps and the segments
-// stack at full width, so a label never breaks inside a word.
+// Track: surface, radius 10, 2px padding. Segments are at least 36 px tall inside it and carry a 44 px target
+// (the track's own padding is part of the hit area of the outer buttons). They share the row equally when their labels
+// fit; when the longest words do not (200 % text on a 360 px phone, IR-25) the row wraps and the segments stack at full
+// width, so a label never breaks inside a word.
 .group {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
-  border: 2px solid var(--hw-border);
-  border-radius: var(--hw-radius-md);
+  border-radius: var(--hw-radius-segmented);
   background: var(--hw-surface);
 }
 
@@ -28,30 +28,51 @@
   padding: var(--hw-space-1) var(--hw-space-3);
   text-align: center;
   border: 0;
-  border-radius: calc(var(--hw-radius-md) - 2px);
+  border-radius: var(--hw-radius-xs);
   background: transparent;
-  color: var(--hw-text);
-  font-weight: var(--hw-font-weight-medium);
+  color: var(--hw-text-secondary);
+  font: var(--hw-type-callout-strong);
   transition:
     background-color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1)),
     color var(--hw-motion-fast) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
 
   hw-icon {
     flex: none;
-    --hw-icon-size: 1.25rem;
+    --hw-icon-size: 1.125rem;
   }
 
   // Labels wrap between words inside their segment; a single word breaks only when it is wider than the control.
-  span {
+  .text {
     min-width: 0;
     overflow-wrap: break-word;
   }
 }
 
-// The selected segment is shown by fill, a check mark and aria-checked: never colour alone (IR-23).
+.detail {
+  margin-inline-start: 0.25em;
+  font-weight: 400;
+}
+
+// Primary: the selected thumb is inverse with its own text colour.
 .segment.selected {
-  background: var(--hw-text);
-  color: var(--hw-bg);
+  background: var(--hw-inverse);
+  color: var(--hw-on-inverse);
+}
+
+// Secondary: selected thumb `selected` with primary text; unselected labels tertiary.
+.secondary {
+  .segment {
+    color: var(--hw-text-tertiary);
+  }
+
+  .segment.selected {
+    background: var(--hw-selected);
+    color: var(--hw-text-primary);
+  }
+
+  .segment:not(.selected) .detail {
+    color: var(--hw-text-caption);
+  }
 }
 
 // A disabled control (for example while a command is sent) keeps focus on its segment, so a keyboard user does not lose
@@ -63,4 +84,25 @@
 
 .segment[aria-disabled='true'] {
   cursor: not-allowed;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-1) var(--hw-space-3);
+  min-height: 2rem;
+  padding-inline: var(--hw-space-1);
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
+}
+
+.caption-action {
+  min-height: var(--hw-tap);
+  padding: 0 var(--hw-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--hw-action);
+  font: var(--hw-type-chip);
 }

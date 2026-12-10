@@ -1,0 +1,36 @@
+:host {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: var(--hw-size-day-chip);
+  height: var(--hw-size-day-chip);
+  padding: 0;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: transparent;
+  color: var(--hw-text-secondary);
+  font: var(--hw-type-callout-strong);
+}
+
+.chip.selected {
+  background: var(--hw-inverse);
+  color: var(--hw-on-inverse);
+}
+
+.dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.dot.on {
+  background: var(--hw-action);
+}

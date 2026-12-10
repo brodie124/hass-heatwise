@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { STRINGS } from '../../../core/strings/strings';
 import { ValueAccessorBase } from '../forms/value-accessor-base';
-import { IconComponent } from '../icon/icon.component';
 
-// Switch (role="switch"). The label is the projected content; the knob also shows a check mark when on, and the
-// state is spelled out as text, so the state is never colour alone (IR-23).
+// iOS-style switch (role="switch", 51x31). The whole button is the control: the projected label, an optional state word
+// and the track. With `row` it is drawn as a list row (50 px, inset 16, divider above when not first) for hw-list-group.
+// The knob moves and the track changes colour; set `showState` to also spell out On/Off (IR-23).
 @Component({
   selector: 'hw-toggle',
-  imports: [
-    IconComponent,
-  ],
+  host: {
+    '[class.row]': 'row()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './toggle.component.html',
   styleUrl: './toggle.component.less',
@@ -21,7 +21,8 @@ export class ToggleComponent extends ValueAccessorBase<boolean> {
   public readonly disabled = input<boolean>(false);
   // Use when there is no projected label.
   public readonly ariaLabel = input<string | null>(null);
-  public readonly showState = input<boolean>(true);
+  public readonly showState = input<boolean>(false);
+  public readonly row = input<boolean>(false);
 
   protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
 

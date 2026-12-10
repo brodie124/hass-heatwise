@@ -1,4 +1,11 @@
 <ng-template #body>
+  @if (leadingDot(); as dotColour) {
+    <span
+      class="band"
+      aria-hidden="true"
+      [style.background]="dotColour"
+    ></span>
+  }
   @if (icon(); as iconName) {
     <hw-icon [name]="iconName" />
   }
@@ -24,13 +31,14 @@
   }
   <ng-content />
   @if (showChevron()) {
-    <hw-icon name="chevron-right" />
+    <hw-icon [name]="kind() === 'menu' ? 'chevron-up-down' : 'chevron-right'" />
   }
 </ng-template>
 
 @if (routerLink(); as link) {
   <a
-    class="row"
+    [class]="'row kind-' + kind()"
+    [attr.aria-label]="ariaLabel()"
     [routerLink]="link"
   >
     <ng-container *ngTemplateOutlet="body" />
@@ -38,13 +46,17 @@
 } @else if (interactive()) {
   <button
     type="button"
-    class="row"
+    [class]="'row kind-' + kind()"
+    [attr.aria-label]="ariaLabel()"
     [disabled]="disabled()"
   >
     <ng-container *ngTemplateOutlet="body" />
   </button>
 } @else {
-  <div class="row">
+  <div
+    [class]="'row kind-' + kind()"
+    [attr.aria-label]="ariaLabel()"
+  >
     <ng-container *ngTemplateOutlet="body" />
   </div>
 }

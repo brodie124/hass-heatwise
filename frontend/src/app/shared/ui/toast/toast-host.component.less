@@ -21,8 +21,9 @@
   }
 }
 
-// A toast is a row that wraps (IR-25): at 200 % text the action and the dismiss button drop under the message instead
-// of squeezing it to one letter per line.
+// Toast (design system): `raised`, radius 14, at least 50 px tall, menu shadow; the message on the left and the action
+// (Undo, 15/600 action colour) on the right. A row that wraps (IR-25): at 200 % text the action drops under the message
+// instead of squeezing it to one letter per line.
 .toast {
   display: flex;
   flex-wrap: wrap;
@@ -30,13 +31,13 @@
   gap: var(--hw-space-2);
   width: 100%;
   max-width: var(--hw-content-max);
-  min-height: var(--hw-tap);
-  padding: var(--hw-space-1) var(--hw-space-2) var(--hw-space-1) var(--hw-space-4);
-  border: 2px solid var(--hw-text);
-  border-radius: var(--hw-radius-md);
-  background: var(--hw-surface);
-  box-shadow: var(--hw-shadow);
-  color: var(--hw-text);
+  min-height: max(var(--hw-tap), 50px);
+  padding: var(--hw-space-1) var(--hw-space-4);
+  border-radius: var(--hw-radius-menu);
+  background: var(--hw-raised);
+  box-shadow: var(--hw-elev-menu);
+  color: var(--hw-text-primary);
+  font: var(--hw-type-callout);
   pointer-events: auto;
 }
 
@@ -46,18 +47,25 @@
   overflow-wrap: break-word;
 }
 
-// The dismiss button stays at the end of whichever line it lands on.
+.action {
+  min-width: var(--hw-tap);
+  min-height: var(--hw-tap);
+  margin-inline-end: calc(var(--hw-space-2) * -1);
+  padding: 0 var(--hw-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--hw-action);
+  font: var(--hw-type-callout-strong);
+}
+
+// The dismiss button (only on toasts that stay until dismissed) stays at the end of whichever line it lands on.
 .toast > hw-icon-button {
   margin-inline-start: auto;
 }
 
 each(@tones, {
-  .toast[data-tone='@{value}'] {
-    border-color: ~'var(--hw-@{value})';
-
-    > hw-icon {
-      color: ~'var(--hw-@{value})';
-    }
+  .toast[data-tone='@{value}'] > hw-icon {
+    color: ~'var(--hw-@{value})';
   }
 });
 

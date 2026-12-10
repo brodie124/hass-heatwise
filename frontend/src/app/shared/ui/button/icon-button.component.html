@@ -1,5 +1,5 @@
 <button
-  class="icon-button"
+  [class]="'icon-button variant-' + variant() + ' size-' + size() + ' tone-' + tone()"
   [attr.type]="type()"
   [disabled]="disabled()"
   [attr.aria-label]="label()"

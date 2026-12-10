@@ -27,6 +27,40 @@ describe('FR-531 / NFR-509 hw-icon (bundled icon set, no icon fonts or CDN)', ()
       expect(ICON_NAMES).toContain(name);
   });
 
+  it('ships every icon of the redesign (design-spec.md "Icons")', () => {
+    const required: IconName[] = [
+      'chevron-left',
+      'chevron-right',
+      'chevron-up-down',
+      'settings',
+      'plus',
+      'minus',
+      'close',
+      'house',
+      'hand',
+      'flame',
+      'droplet',
+      'clock',
+      'chevron-up-double',
+      'undo',
+      'warning',
+      'check',
+      'copy',
+      'alert-circle',
+    ];
+    for (const name of required)
+      expect(ICON_NAMES).toContain(name);
+  });
+
+  it('draws the flame filled and every other icon as a 2px line', () => {
+    const flame = render('flame').querySelector('svg')!;
+    expect(flame.getAttribute('fill')).toBe('currentColor');
+    const clock = render('clock').querySelector('svg')!;
+    expect(clock.getAttribute('fill')).toBe('none');
+    expect(clock.getAttribute('stroke-width')).toBe('2');
+    expect(clock.getAttribute('stroke-linecap')).toBe('round');
+  });
+
   it('renders every icon from its path data as DOM elements, not markup', () => {
     for (const name of ICON_NAMES) {
       const host = render(name);

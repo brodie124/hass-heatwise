@@ -11,19 +11,24 @@
   {{ data.message }}
 </p>
 <div class="actions">
-  <hw-sheet-action-bar>
-    <hw-button
-      data-hw-initial-focus
-      variant="secondary"
+  <div
+    class="cancel"
+    data-hw-initial-focus
+  >
+    <button
+      type="button"
+      class="button"
       (click)="answer(false)"
     >
       {{ data.cancelLabel }}
-    </hw-button>
-    <hw-button
-      [variant]="data.destructive ? 'danger' : 'primary'"
-      (click)="answer(true)"
-    >
-      {{ data.confirmLabel }}
-    </hw-button>
-  </hw-sheet-action-bar>
+    </button>
+  </div>
+  <button
+    type="button"
+    class="button confirm"
+    [class.destructive]="data.destructive"
+    (click)="answer(true)"
+  >
+    {{ data.confirmLabel }}
+  </button>
 </div>

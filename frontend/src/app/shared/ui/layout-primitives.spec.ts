@@ -138,7 +138,7 @@ describe('IR-20 / IR-25 hw-sheet-action-bar', () => {
     expect(css).toMatch(/@container \(max-width: 26rem\)[\s\S]*column-reverse[\s\S]*--hw-button-width: 100%/);
   });
 
-  it('keeps buttons at the 48 px minimum height (IR-20)', () => {
+  it('keeps buttons at the 44 px minimum height (IR-20)', () => {
     expect(read('src/app/shared/ui/button/button.component.less')).toContain('min-height: var(--hw-tap)');
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, input, model, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, model, output, viewChildren } from '@angular/core';
 import { ValueAccessorBase } from '../forms/value-accessor-base';
 import { IconComponent } from '../icon/icon.component';
 import { OptionValue, SegmentOption } from '../ui-types';
@@ -21,6 +21,13 @@ export class SegmentedControlComponent extends ValueAccessorBase<OptionValue> {
   public readonly label = input<string | null>(null);
   public readonly labelledBy = input<string | null>(null);
   public readonly disabled = input<boolean>(false);
+  // primary: a global state (Home / Away / Off), selected thumb is the inverse colour.
+  // secondary: a filter or choice (Weekdays / Weekend), selected thumb is `selected` with primary text.
+  public readonly variant = input<'primary' | 'secondary'>('primary');
+  // 13 pt caption under the control saying where the state came from ("Set manually"), with an optional text action.
+  public readonly caption = input<string | null>(null);
+  public readonly captionAction = input<string | null>(null);
+  public readonly captionActionClick = output<void>();
 
   public readonly value = model<OptionValue>(null);
 

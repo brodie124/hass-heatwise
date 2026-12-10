@@ -8,7 +8,7 @@ import { ToggleComponent } from './toggle.component';
     ReactiveFormsModule,
     ToggleComponent,
   ],
-  template: '<hw-toggle [formControl]="control">Frost alerts</hw-toggle>',
+  template: '<hw-toggle [formControl]="control" [showState]="true">Frost alerts</hw-toggle>',
 })
 class HostComponent {
   public readonly control = new FormControl(false, { nonNullable: true });
@@ -45,7 +45,6 @@ describe('NFR-503 / IR-23 hw-toggle', () => {
     button().click();
     fixture.detectChanges();
     expect(button().textContent).toContain('On');
-    expect(button().querySelector('hw-icon')).not.toBeNull();
   });
 
   it('reflects the value written by the form and the disabled state', () => {

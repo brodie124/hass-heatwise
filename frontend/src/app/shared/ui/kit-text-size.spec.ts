@@ -86,8 +86,8 @@ describe('IR-25 select (settings KIT-BUG-2)', () => {
 });
 
 describe('IR-25 / IR-20 confirm dialog at 200 % text (auth KIT-02)', () => {
-  it('pins the action row to the bottom of the scrolling dialog and uses the kit action bar', () => {
+  it('pins the action row to the bottom of the scrolling dialog', () => {
     expect(read('dialog/confirm-dialog.component.less')).toMatch(/\.actions\s*\{[^}]*position: sticky[^}]*bottom: 0/);
-    expect(read('dialog/confirm-dialog.component.html')).toContain('<hw-sheet-action-bar>');
+    expect(read('dialog/confirm-dialog.component.html')).toContain('class="actions"');
   });
 });

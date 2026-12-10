@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.header {
+  margin: 0;
+  padding: 0 var(--hw-inset-section) var(--hw-space-2);
+  color: var(--hw-text-caption);
+  font: var(--hw-type-section-header);
+  letter-spacing: var(--hw-ls-section-header);
+  text-transform: uppercase;
+}
+
+.group {
+  overflow: hidden;
+  border-radius: var(--hw-radius-list);
+  background: var(--hw-surface);
+}
+
+:host(.raised) {
+  .group {
+    background: var(--hw-raised);
+  }
+
+  // Dividers on raised use their own separator.
+  ::ng-deep > .group > * {
+    border-top-color: var(--hw-sep-raised);
+  }
+}
+
+.footer {
+  margin: 0;
+  padding: var(--hw-space-2) var(--hw-inset-section) 0;
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
+}
+
+:host(.raised) .footer {
+  color: var(--hw-text-tertiary);
+}

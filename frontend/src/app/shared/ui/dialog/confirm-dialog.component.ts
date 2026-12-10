@@ -1,7 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ButtonComponent } from '../button/button.component';
-import { SheetActionBarComponent } from '../sheet-action-bar/sheet-action-bar.component';
 
 export interface ConfirmDialogData {
   title: string;
@@ -13,13 +11,12 @@ export interface ConfirmDialogData {
   messageId: string;
 }
 
+// Alert (design system): 270 wide, raised, radius 14, centred title (headline) and message (13 secondary); the two
+// buttons sit side by side: the safe action on the left in the action colour, the confirm action on the right (action
+// colour, or destructive colour at 600 for destructive confirmations).
 // Names the object and the consequence (IR-11). Title and message are bound as text only (AUTH-07, TC-05).
 @Component({
   selector: 'hw-confirm-dialog',
-  imports: [
-    ButtonComponent,
-    SheetActionBarComponent,
-  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './confirm-dialog.component.html',
   styleUrl: './confirm-dialog.component.less',

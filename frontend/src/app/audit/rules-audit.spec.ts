@@ -104,7 +104,7 @@ describe('TC-03 / NFR-509: no third-party network requests', () => {
   });
 
   it('declares font-family with the system stack only', () => {
-    expect(read('src/styles/_tokens.less')).toContain('--hw-font: system-ui');
+    expect(read('src/styles/_tokens.less')).toContain('--hw-font: -apple-system');
     expect(
       find(
         PRODUCTION.filter(path => path.endsWith('.less')),
@@ -198,12 +198,12 @@ describe('IR-25 / NFR-505: 200 % text size', () => {
     expect(fixed).toEqual([]);
   });
 
-  it('keeps the 48 px tap size a token in px (a target, not text)', () => {
-    expect(read('src/styles/_tokens.less')).toContain('--hw-tap: 48px;');
+  it('keeps the 44 px tap size a token in px (a target, not text)', () => {
+    expect(read('src/styles/_tokens.less')).toContain('--hw-tap: 44px;');
   });
 });
 
-describe('IR-20 / NFR-502: every kit control reserves a 48 px target', () => {
+describe('IR-20 / NFR-502: every kit control reserves a 44 px target', () => {
   const kitControls = [
     'button/button.component.less',
     'button/icon-button.component.less',

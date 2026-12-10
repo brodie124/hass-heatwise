@@ -1,0 +1,47 @@
+<div class="group">
+  <h2
+    class="title"
+    [id]="data.titleId"
+  >
+    {{ data.title }}
+  </h2>
+  <div
+    class="items"
+    role="radiogroup"
+    [attr.aria-labelledby]="data.titleId"
+  >
+    @for (item of data.items; track $index) {
+      <button
+        type="button"
+        role="radio"
+        class="item"
+        [attr.aria-checked]="item.value === data.current"
+        [disabled]="item.disabled"
+        [attr.data-current]="item.value === data.current ? 'true' : null"
+        (click)="choose(item)"
+      >
+        <span
+          class="check"
+          aria-hidden="true"
+        >
+          @if (item.value === data.current) {
+            <hw-icon name="check" />
+          }
+        </span>
+        <span class="label">{{ item.label }}</span>
+        @if (item.detail; as detail) {
+          <span class="detail">{{ detail }}</span>
+        }
+      </button>
+    }
+  </div>
+</div>
+<div class="group cancel-group">
+  <button
+    type="button"
+    class="item cancel"
+    (click)="cancel()"
+  >
+    {{ data.cancelLabel }}
+  </button>
+</div>

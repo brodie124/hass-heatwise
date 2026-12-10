@@ -17,6 +17,8 @@ export interface SegmentOption {
   label: string;
   icon?: IconName;
   disabled?: boolean;
+  // Lighter second part of the label ("Weekdays" + "Mon–Fri"). Part of the accessible name.
+  detail?: string;
 }
 
 export type NavTarget = string | string[];

@@ -11,8 +11,8 @@ export const THEME_PREFERENCES: readonly ThemePreference[] = [
   'dark',
 ];
 
-// Same values as the `--hw-bg` token and the two theme-color metas in index.html (PWA-03).
-export const THEME_COLORS = { light: '#F7F5F2', dark: '#16140F' } as const;
+// Same values as the `--hw-bg` (canvas) token and the two theme-color metas in index.html (PWA-03).
+export const THEME_COLORS = { light: '#F4F1EC', dark: '#14120F' } as const;
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === 'system' || value === 'light' || value === 'dark';

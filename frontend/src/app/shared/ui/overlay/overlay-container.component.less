@@ -5,22 +5,51 @@
   min-width: 0;
   overflow: auto;
   overflow-wrap: break-word;
-  background: var(--hw-surface);
-  color: var(--hw-text);
-  box-shadow: var(--hw-shadow);
+  background: var(--hw-raised);
+  color: var(--hw-text-primary);
   outline: none;
 }
 
-.hw-dialog-pane .hw-overlay-container {
-  padding: var(--hw-space-5);
-  border-radius: var(--hw-radius-lg);
+// Scrim behind sheets, action sheets and alerts (background.scrim).
+.cdk-overlay-dark-backdrop {
+  background: var(--hw-scrim);
 }
 
+// Alert: raised, radius 14, centred; 270 wide at the design's size, never wider than the screen.
+.hw-dialog-pane .hw-overlay-container {
+  padding: var(--hw-space-5) var(--hw-space-4) var(--hw-space-4);
+  border-radius: var(--hw-radius-menu);
+  box-shadow: var(--hw-elev-menu);
+}
+
+// Bottom sheet: `sheet` background, top radius 16, padding 8/16/34 and a 36x5 grabber.
 .hw-sheet-pane .hw-overlay-container {
   max-height: 85vh;
-  // 16 px side gutter (--hw-gutter on phones), clear of the home indicator.
-  padding: var(--hw-space-4) var(--hw-gutter) max(var(--hw-space-5), env(safe-area-inset-bottom));
+  padding: var(--hw-space-2) var(--hw-gutter) max(34px, env(safe-area-inset-bottom));
   border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
+  background: var(--hw-sheet);
+
+  &::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 0.3125rem;
+    margin: 0 auto var(--hw-space-2);
+    border-radius: 3px;
+    background: var(--hw-text-disabled);
+  }
+}
+
+// Action sheet: no sheet chrome of its own; the groups inside are `raised` cards with a gap, like iOS.
+.hw-action-sheet-pane .hw-overlay-container {
+  max-height: 90vh;
+  padding: 0 var(--hw-space-2) max(var(--hw-space-2), env(safe-area-inset-bottom));
+  border-radius: 0;
+  background: transparent;
+
+  &::before {
+    display: none;
+  }
 }
 
 // Motion: transform/opacity only. Exit classes are set by enableExitAnimation (overlay-exit.ts), which waits for
@@ -93,4 +122,9 @@
     opacity: 0;
     transform: scale(0.96);
   }
+}
+
+// Popover menu (hw-popover-menu): light scrim behind it.
+.cdk-overlay-container .cdk-overlay-backdrop.hw-popover-backdrop {
+  background: var(--hw-scrim-light);
 }

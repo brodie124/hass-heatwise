@@ -1,58 +1,140 @@
-// Design tokens (05 § Visual direction, IR-19..IR-25, FR-532, NFR-501).
-// Light values are the default; dark values apply with the system preference or an explicit
-// `data-theme="dark"` on <html> (ThemeService). `data-theme="light"` pins light against a dark system.
-// Contrast (checked by theme-contrast.spec.ts): text >= 4.5:1, state colours >= 4.5:1 on bg/surface,
-// control borders >= 3:1.
+// Design tokens: Heatwise "Simple (iOS-style)" design system v1.1 (docs/design/redesign/tokens.json).
+// Dark is the reference and the default. `.dark-tokens()` / `.light-tokens()` hold the COLOUR values only; light
+// applies with a light system preference (unless the user pinned dark) or an explicit `data-theme="light"` on <html>
+// (ThemeService). Everything else (type, spacing, sizes, radii, motion) is shared and lives on :root below.
+//
+// Two groups of colour names live in each mixin:
+//  1. The redesign tokens (use these in new code): --hw-bg (canvas), --hw-surface, --hw-sheet, --hw-raised,
+//     --hw-text-primary ... see shared/ui/README.md "Tokens".
+//  2. Legacy aliases (--hw-surface-2, --hw-text, --hw-text-muted, --hw-border, --hw-heat, --hw-cool, --hw-comfort,
+//     --hw-off, --hw-alert, --hw-stale ...) kept with the same value family so screens that wave 2 has not
+//     redesigned yet still build and look reasonable. They are plain hex values (theme-contrast.spec.ts reads them).
+// Contrast (theme-contrast.spec.ts + design-tokens.spec.ts): text pairs >= 4.5:1, control borders >= 3:1.
+
+.dark-tokens() {
+  color-scheme: dark;
+
+  // Backgrounds
+  --hw-bg: #14120f; // background.canvas
+  --hw-surface: #211e1a;
+  --hw-sheet: #1c1a17;
+  --hw-raised: #2a2723;
+  --hw-selected: #3a3631;
+  --hw-inverse: #f2eee8;
+  --hw-heating: #34221b;
+  --hw-manual-bg: #3a3326;
+  --hw-chip-neutral: #2e2a26;
+  --hw-scrim: rgb(0 0 0 / 50%);
+  --hw-scrim-light: rgb(0 0 0 / 35%);
+
+  // Separators
+  --hw-sep-surface: #2e2a26;
+  --hw-sep-raised: #36322d;
+  --hw-sep-heating: #4a2c21;
+
+  // Text
+  --hw-text-primary: #f2eee8;
+  --hw-text-secondary: #c9c2b8;
+  --hw-text-tertiary: #a39c92;
+  --hw-text-caption: #8e877e;
+  --hw-text-disabled: #5c564f;
+  --hw-on-inverse: #14120f;
+
+  // Accents
+  --hw-action: #e8896c;
+  --hw-heating-text: #f0a085;
+  --hw-manual: #ebc46a; // accent.manual (on --hw-manual-bg)
+  --hw-destructive: #ff7b6b;
+  --hw-humidity: #7fb3e0;
+  --hw-pending-dot: #e8896c;
+
+  // Controls
+  --hw-switch-off: #4a453f;
+  --hw-switch-on: #e8896c;
+  --hw-switch-knob: #ffffff;
+
+  --hw-elev-menu: 0 12px 40px rgb(0 0 0 / 50%);
+
+  // Legacy aliases (same family as the redesign values).
+  --hw-surface-2: #2a2723;
+  --hw-text: #f2eee8;
+  --hw-text-muted: #c9c2b8;
+  --hw-border: #8e877e;
+  --hw-border-soft: #36322d;
+  --hw-focus: #7fb0ff;
+  --hw-on-solid: #14120f;
+  --hw-shadow: 0 2px 10px rgb(0 0 0 / 50%);
+  --hw-heat: #f0a085;
+  --hw-cool: #7fb3e0;
+  --hw-comfort: #e8896c;
+  --hw-off: #a39c92;
+  --hw-alert: #ff7b6b;
+  --hw-stale: #a39c92;
+}
 
 .light-tokens() {
   color-scheme: light;
-  --hw-bg: #f7f5f2;
+
+  --hw-bg: #f4f1ec;
   --hw-surface: #ffffff;
-  --hw-surface-2: #efebe5;
-  --hw-text: #1c1a17;
-  --hw-text-muted: #5c574f;
+  --hw-sheet: #f4f1ec;
+  --hw-raised: #ffffff;
+  --hw-selected: #e6e1d9;
+  --hw-inverse: #1f1c18;
+  --hw-heating: #fbe6dd;
+  --hw-manual-bg: #faf0d2;
+  --hw-chip-neutral: #ece7df; // not in tokens.json: neutral chip fill, text secondary on it >= 4.5:1
+  --hw-scrim: rgb(0 0 0 / 30%);
+  --hw-scrim-light: rgb(0 0 0 / 20%);
+
+  --hw-sep-surface: #e6e1d9;
+  --hw-sep-raised: #e6e1d9;
+  --hw-sep-heating: #f0c7b6;
+
+  --hw-text-primary: #1f1c18;
+  --hw-text-secondary: #4a453f;
+  --hw-text-tertiary: #645d54;
+  --hw-text-caption: #6e675f;
+  --hw-text-disabled: #b5aea4;
+  --hw-on-inverse: #f4f1ec;
+
+  --hw-action: #b04a2a;
+  --hw-heating-text: #a3401c;
+  --hw-manual: #7a5a0c;
+  --hw-destructive: #c2352a;
+  --hw-humidity: #2f6fa8;
+  --hw-pending-dot: #b04a2a; // not in tokens.json: same as the action colour (>= 4.5:1 on canvas)
+
+  --hw-switch-off: #d9d3ca;
+  --hw-switch-on: #b04a2a;
+  --hw-switch-knob: #ffffff;
+
+  --hw-elev-menu: 0 12px 40px rgb(0 0 0 / 18%);
+
+  --hw-surface-2: #ece7df;
+  --hw-text: #1f1c18;
+  --hw-text-muted: #4a453f;
   --hw-border: #8a847a;
   --hw-border-soft: #d9d3c9;
   --hw-focus: #1d4ed8;
   --hw-on-solid: #ffffff;
-  --hw-scrim: rgb(28 26 23 / 48%);
   --hw-shadow: 0 2px 8px rgb(28 26 23 / 14%);
-
-  // State colours (05 § Visual direction).
-  --hw-heat: #a84a06;
-  --hw-cool: #0b6b83;
-  --hw-comfort: #c0360c;
+  --hw-heat: #a3401c;
+  --hw-cool: #2a679d;
+  --hw-comfort: #b04a2a;
   --hw-off: #55514b;
-  --hw-manual: #6a2bd1;
-  --hw-alert: #b3261e;
-  --hw-stale: #6b665d;
-}
-
-.dark-tokens() {
-  color-scheme: dark;
-  --hw-bg: #16140f;
-  --hw-surface: #201e19;
-  --hw-surface-2: #2b2823;
-  --hw-text: #f2efe9;
-  --hw-text-muted: #b8b2a7;
-  --hw-border: #8e897f;
-  --hw-border-soft: #3b3731;
-  --hw-focus: #7fb0ff;
-  --hw-on-solid: #16140f;
-  --hw-scrim: rgb(0 0 0 / 62%);
-  --hw-shadow: 0 2px 10px rgb(0 0 0 / 50%);
-
-  --hw-heat: #f5a524;
-  --hw-cool: #3cc4de;
-  --hw-comfort: #ff7a59;
-  --hw-off: #b0aaa0;
-  --hw-manual: #b197fc;
-  --hw-alert: #ff8a80;
-  --hw-stale: #a39e94;
+  --hw-alert: #c2352a;
+  --hw-stale: #645d54;
 }
 
 :root {
-  .light-tokens();
+  .dark-tokens();
+
+  // Temperature bands (schedule periods only; shared by both themes, always shown with the number).
+  --hw-band-frost: #7fb3e0; // <= 12
+  --hw-band-eco: #ebc46a; // 12.5 - 18
+  --hw-band-comfort: #e8896c; // 18.5 - 21.5
+  --hw-band-warm: #ee6b5c; // >= 22
 
   // Soft tints for backgrounds of chips, banners and tiles; text on them stays --hw-text.
   --hw-heat-soft: color-mix(in srgb, var(--hw-heat) 16%, var(--hw-surface));
@@ -63,9 +145,7 @@
   --hw-alert-soft: color-mix(in srgb, var(--hw-alert) 16%, var(--hw-surface));
   --hw-stale-soft: color-mix(in srgb, var(--hw-stale) 14%, var(--hw-surface));
 
-  // Whole-card tile tints (design decision "B Tint", IR-19/IR-23): the state colour at 13 % over the surface; the tile
-  // has no border accent. Text stays --hw-text, the temperature numeral and glyph use the solid state colour.
-  // neutral = no tint. Contrast (text 4.5:1, numeral 3:1) is checked by shared/ui/tint-contrast.spec.ts.
+  // Whole-card tile tints (legacy hw-tile): the state colour at 13 % over the surface. Checked by tint-contrast.spec.ts.
   --hw-tint-neutral: var(--hw-surface);
   --hw-tint-heat: color-mix(in srgb, var(--hw-heat) 13%, var(--hw-surface));
   --hw-tint-cool: color-mix(in srgb, var(--hw-cool) 13%, var(--hw-surface));
@@ -75,9 +155,7 @@
   --hw-tint-alert: color-mix(in srgb, var(--hw-alert) 13%, var(--hw-surface));
   --hw-tint-stale: color-mix(in srgb, var(--hw-stale) 13%, var(--hw-surface));
 
-  // Pending (command in flight, IR-06): the target state's colour dulled towards the stale grey. It tints the
-  // element at --hw-pending-mix (pulsing between --hw-pending-mix-low and -high, see _pending.less) and replaces
-  // the solid state colour of the numeral/glyph. Contrast is checked by shared/ui/tint-contrast.spec.ts.
+  // Pending (command in flight, IR-06): the target state's colour dulled towards the stale grey.
   --hw-pending-neutral: var(--hw-stale);
   --hw-pending-heat: color-mix(in srgb, var(--hw-heat) 60%, var(--hw-stale));
   --hw-pending-cool: color-mix(in srgb, var(--hw-cool) 60%, var(--hw-stale));
@@ -89,26 +167,42 @@
   --hw-pending-mix-low: 8%;
   --hw-pending-mix-high: 20%;
 
-  // Values shown in a non-live state (ST-03, IR-08). 0.85 is the lowest opacity at which dimmed muted text still
-  // has 4.5:1 in the light theme (IR-19, checked by theme-contrast.spec.ts); the banner, disabled controls and
-  // the timestamps carry the rest of the "not live" signal (IR-23).
+  // Values shown in a non-live state (ST-03, IR-08); see theme-contrast.spec.ts.
   --hw-stale-opacity: 0.85;
 
-  // Typography: system font stack only (TC-03, no web fonts).
-  --hw-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  // Typography: system font stack only (TC-03, no web fonts). Numbers are tabular everywhere (set on body).
+  --hw-font: -apple-system, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Inter, Arial, sans-serif;
+  // Type styles as `font` shorthands (weight size/line-height family): `font: var(--hw-type-headline)`. Sizes are rem so
+  // browser text scaling still works (IR-25). Letter-spacing / transform come as separate tokens where the style has them.
+  --hw-type-large-title: 700 2.125rem/1.15 var(--hw-font); // 34/700, ls -0.02em
+  --hw-type-display: 300 4rem/1.05 var(--hw-font); // 64/300, ls -0.03em: dial target
+  --hw-type-display-card: 300 3.5rem/1 var(--hw-font); // 56/300, ls -0.03em: card / sheet temperature
+  --hw-type-headline: 600 1.0625rem/1.3 var(--hw-font); // 17/600
+  --hw-type-body: 400 1.0625rem/1.3 var(--hw-font); // 17/400
+  --hw-type-callout: 400 0.9375rem/1.35 var(--hw-font); // 15/400
+  --hw-type-callout-strong: 600 0.9375rem/1.35 var(--hw-font); // 15/600
+  --hw-type-footnote: 400 0.8125rem/1.4 var(--hw-font); // 13/400
+  --hw-type-section-header: 400 0.8125rem/1.4 var(--hw-font); // 13, uppercase, ls 0.04em
+  --hw-type-chip: 600 0.8125rem/1 var(--hw-font); // 13/600
+  --hw-type-axis: 400 0.75rem/1.2 var(--hw-font); // 12/400
+  --hw-ls-large-title: -0.02em;
+  --hw-ls-display: -0.03em;
+  --hw-ls-section-header: 0.04em;
+
+  // Legacy type scale (existing screens).
   --hw-font-size-xs: 0.8125rem;
   --hw-font-size-sm: 0.9375rem;
-  --hw-font-size-md: 1rem;
+  --hw-font-size-md: 1.0625rem;
   --hw-font-size-lg: 1.25rem;
   --hw-font-size-xl: 1.625rem;
-  --hw-font-size-numeral: 3rem; // large current temperature on tiles
+  --hw-font-size-numeral: 3.5rem; // large current temperature on tiles
   --hw-font-size-dial: 4rem;
   --hw-font-weight-regular: 400;
   --hw-font-weight-medium: 500;
   --hw-font-weight-bold: 700;
-  --hw-line-height: 1.4;
+  --hw-line-height: 1.35;
 
-  // Spacing (4 px base), radii, sizes.
+  // Spacing (4 px base) and the design's named spacings.
   --hw-space-1: 0.25rem;
   --hw-space-2: 0.5rem;
   --hw-space-3: 0.75rem;
@@ -116,12 +210,40 @@
   --hw-space-5: 1.5rem;
   --hw-space-6: 2rem;
   --hw-space-7: 3rem;
-  --hw-radius-sm: 0.5rem;
-  --hw-radius-md: 0.875rem;
-  --hw-radius-lg: 1.5rem;
-  --hw-radius-pill: 999px;
-  --hw-tap: 48px; // IR-20 minimum interactive size
+  --hw-inset-screen: 1rem; // cards and lists from the screen edge
+  --hw-inset-title: 1.25rem; // large title, nav bar
+  --hw-inset-section: 2rem; // section headers and footers
+  --hw-row-pad-x: 1rem;
+  --hw-gap-cards: 0.75rem;
+  --hw-gap-sections: 1.25rem;
+  --hw-gap-large: 1.5rem;
+  --hw-gap-inline: 0.5rem;
+
+  // Sizes
+  --hw-tap: 44px; // size.touchMin: minimum interactive size
+  --hw-size-nav-bar: 44px;
+  --hw-size-row: 50px;
+  --hw-size-row-sheet: 52px;
+  --hw-size-row-two-line: 56px;
+  --hw-size-segmented: 36px;
+  --hw-size-chip: 26px;
+  --hw-size-round-button: 56px;
+  --hw-size-day-chip: 48px;
+  --hw-size-bar-24h: 40px;
+  --hw-size-dial: 270px;
   --hw-content-max: 40rem;
+
+  // Radii
+  --hw-radius-xs: 8px; // segmented thumb
+  --hw-radius-sm: 8px;
+  --hw-radius-segmented: 10px;
+  --hw-radius-md: 12px; // lists and buttons
+  --hw-radius-list: 12px;
+  --hw-radius-menu: 14px; // menus and alerts
+  --hw-radius-lg: 16px; // room cards, sheet top corners
+  --hw-radius-pill: 999px;
+
+  --hw-elev-knob: 0 2px 4px rgb(0 0 0 / 30%);
 
   // Mobile layout grid (IR-25): 16 px side gutter on phones, 24 px from tablet width; see _layout.less.
   --hw-gutter: var(--hw-space-4);
@@ -139,9 +261,9 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    .dark-tokens();
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    .light-tokens();
   }
 }
 

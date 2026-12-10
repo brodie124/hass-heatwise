@@ -22,6 +22,10 @@ export interface HwDialogConfig<D = unknown> {
   role?: 'dialog' | 'alertdialog';
   // CDK auto-focus target: 'first-tabbable' (default), 'dialog', 'first-heading' or a CSS selector.
   autoFocus?: string;
+  // Extra panel class (the bottom sheet service adds it next to hw-sheet-pane), for example 'hw-action-sheet-pane'.
+  panelClass?: string;
+  // Dialog width (CSS); default min(92vw, 28rem). The alert uses the design's 270 px.
+  width?: string;
 }
 
 export interface ConfirmOptions {
@@ -56,7 +60,7 @@ export class DialogService {
       restoreFocus: true,
       container: OverlayContainerComponent,
       panelClass: 'hw-dialog-pane',
-      width: 'min(92vw, 28rem)',
+      width: config.width ?? 'min(92vw, 28rem)',
       // The history entry (NAV-08) closes the dialog on Back; CDK's own close-on-navigation would double up.
       closeOnNavigation: false,
     });
@@ -85,6 +89,7 @@ export class DialogService {
     const ref = this.open<ConfirmDialogComponent, boolean, ConfirmDialogData>(ConfirmDialogComponent, {
       data,
       role: 'alertdialog',
+      width: 'min(92vw, 16.875rem)',
       ariaLabelledBy: data.titleId,
       ariaDescribedBy: data.messageId,
       // The cancel button takes focus, whatever the confirm button's style.

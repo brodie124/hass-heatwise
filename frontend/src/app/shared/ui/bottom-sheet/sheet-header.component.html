@@ -1,13 +1,44 @@
-<div class="header">
-  <h2
-    class="heading"
-    [attr.id]="headingId()"
-  >
-    {{ heading() }}
-  </h2>
-  <hw-icon-button
-    icon="close"
-    [label]="strings.close"
-    (click)="requestClose()"
-  />
-</div>
+@if (done()) {
+  <div class="header done-layout">
+    <div class="start">
+      @if (cancelLabel(); as cancel) {
+        <button
+          type="button"
+          class="text-button"
+          (click)="requestCancel()"
+        >
+          {{ cancel }}
+        </button>
+      }
+    </div>
+    <h2
+      class="heading centred"
+      [attr.id]="headingId()"
+    >
+      {{ heading() }}
+    </h2>
+    <div class="end">
+      <button
+        type="button"
+        class="text-button strong"
+        (click)="requestClose()"
+      >
+        {{ doneLabel() ?? strings.done }}
+      </button>
+    </div>
+  </div>
+} @else {
+  <div class="header">
+    <h2
+      class="heading"
+      [attr.id]="headingId()"
+    >
+      {{ heading() }}
+    </h2>
+    <hw-icon-button
+      icon="close"
+      [label]="strings.close"
+      (click)="requestClose()"
+    />
+  </div>
+}

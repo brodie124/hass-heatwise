@@ -1,0 +1,9 @@
+@if (header(); as headerText) {
+  <h2 class="header">{{ headerText }}</h2>
+}
+<div class="group">
+  <ng-content />
+</div>
+@if (footer(); as footerText) {
+  <p class="footer">{{ footerText }}</p>
+}

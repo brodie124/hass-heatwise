@@ -1,0 +1,46 @@
+<ng-template
+  cdkConnectedOverlay
+  cdkConnectedOverlayPanelClass="hw-popover"
+  cdkConnectedOverlayBackdropClass="hw-popover-backdrop"
+  [cdkConnectedOverlayOrigin]="origin()"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayPush]="true"
+  (backdropClick)="close()"
+  (detach)="close()"
+  (attach)="focusInitial(undefined)"
+>
+  <div
+    class="menu"
+    role="menu"
+    [attr.aria-label]="label()"
+  >
+    @for (item of items(); track $index) {
+      <button
+        type="button"
+        role="menuitemradio"
+        class="item"
+        [attr.aria-checked]="item.value === current()"
+        [disabled]="item.disabled"
+        (click)="choose(item)"
+        (keydown)="handleKeydown($event)"
+      >
+        <span
+          class="check"
+          aria-hidden="true"
+        >
+          @if (item.value === current()) {
+            <hw-icon name="check" />
+          }
+        </span>
+        <span class="texts">
+          <span class="label">{{ item.label }}</span>
+          @if (item.detail; as detail) {
+            <span class="detail">{{ detail }}</span>
+          }
+        </span>
+      </button>
+    }
+  </div>
+</ng-template>

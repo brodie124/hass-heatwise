@@ -78,21 +78,21 @@ describe('IR-11 / FR-517 DialogService.confirmAsync', () => {
   it('gives a destructive confirmation the danger style and puts the initial focus on Cancel, never on the destructive button', async () => {
     const pending = service.confirmAsync({ title: 'Revoke?', message: 'This cannot be undone.', destructive: true });
     await settle();
-    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-dialog-container hw-button button'));
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-dialog-container .actions button'));
     expect(buttons.length).toBe(2);
     expect(buttons[0].textContent).toContain('Cancel');
-    expect(buttons[1].classList.contains('variant-danger')).toBe(true);
+    expect(buttons[1].classList.contains('destructive')).toBe(true);
     expect(document.activeElement).toBe(buttons[0]);
     expect(document.activeElement).not.toBe(buttons[1]);
     buttons[0].click();
     expect(await pending).toBe(false);
   });
 
-  it('uses the primary style for a non-destructive confirmation and resolves true on confirm', async () => {
+  it('uses the action colour (no destructive class) for a non-destructive confirmation and resolves true on confirm', async () => {
     const pending = service.confirmAsync({ title: 'Sign out?', message: 'You will need to sign in again.' });
     await settle();
-    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-dialog-container hw-button button'));
-    expect(buttons[1].classList.contains('variant-primary')).toBe(true);
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-dialog-container .actions button'));
+    expect(buttons[1].classList.contains('destructive')).toBe(false);
     buttons[1].click();
     expect(await pending).toBe(true);
     await settle();

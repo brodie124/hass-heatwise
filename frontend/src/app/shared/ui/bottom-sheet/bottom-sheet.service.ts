@@ -29,7 +29,10 @@ export class BottomSheetService {
       autoFocus: config.autoFocus ?? 'first-tabbable',
       restoreFocus: true,
       container: OverlayContainerComponent,
-      panelClass: 'hw-sheet-pane',
+      panelClass: config.panelClass === undefined ? 'hw-sheet-pane' : [
+        'hw-sheet-pane',
+        config.panelClass,
+      ],
       width: '100%',
       maxWidth: '40rem',
       positionStrategy: this._overlay.position().global().bottom('0').centerHorizontally(),

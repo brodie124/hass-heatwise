@@ -1,0 +1,19 @@
+<div class="row">
+  <h1 class="title">{{ title() }}</h1>
+  <ng-content />
+  @if (settingsTo(); as target) {
+    <a
+      class="settings"
+      [routerLink]="target"
+      [attr.aria-label]="alert() ? strings.settingsWithAlert : strings.settings"
+    >
+      <hw-icon name="settings" />
+      @if (alert()) {
+        <span
+          class="alert-dot"
+          data-testid="settings-alert-dot"
+        ></span>
+      }
+    </a>
+  }
+</div>

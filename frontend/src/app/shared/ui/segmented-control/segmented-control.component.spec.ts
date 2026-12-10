@@ -88,9 +88,10 @@ describe('FR-510 / NFR-503 hw-segmented-control', () => {
     expect(segments()[0].getAttribute('aria-checked')).toBe('true');
   });
 
-  it('marks the selected segment with a check icon as well as the fill (IR-23)', () => {
+  it('marks the selected segment with the thumb fill and aria-checked, and every segment shows its text (IR-23)', () => {
     const { segments } = setup();
-    expect(segments()[0].querySelector('hw-icon')).not.toBeNull();
-    expect(segments()[2].querySelector('hw-icon')).toBeNull();
+    expect(segments()[0].classList.contains('selected')).toBe(true);
+    expect(segments()[2].classList.contains('selected')).toBe(false);
+    expect(segments()[0].getAttribute('aria-checked')).toBe('true');
   });
 });

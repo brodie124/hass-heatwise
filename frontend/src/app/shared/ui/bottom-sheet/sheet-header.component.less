@@ -11,7 +11,42 @@
 
 .heading {
   min-width: 0;
-  font-size: var(--hw-font-size-lg);
-  font-weight: var(--hw-font-weight-bold);
+  margin: 0;
+  font: var(--hw-type-headline);
   overflow-wrap: anywhere;
+}
+
+// Done layout: Cancel | centred title | Done.
+.done-layout {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: var(--hw-tap);
+}
+
+.centred {
+  text-align: center;
+}
+
+.start {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.text-button {
+  min-width: var(--hw-tap);
+  min-height: var(--hw-tap);
+  padding: 0 var(--hw-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--hw-action);
+  font: var(--hw-type-body);
+}
+
+.text-button.strong {
+  font: var(--hw-type-headline);
 }

@@ -57,7 +57,7 @@ describe('IR-21 / FR-517 hw-toast-host', () => {
     const undo = vi.fn();
     service.show({ message: 'Heating off', action: { label: 'Undo', handler: undo }, durationMs: 8000 });
     refresh();
-    const button = root.querySelector('.toast hw-button button') as HTMLButtonElement;
+    const button = root.querySelector('.toast button.action') as HTMLButtonElement;
     expect(button.textContent).toContain('Undo');
     button.click();
     refresh();

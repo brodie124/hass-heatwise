@@ -1,0 +1,46 @@
+<nav
+  class="bar"
+  [attr.aria-label]="title() ?? null"
+>
+  <div class="start">
+    @if (backLabel(); as label) {
+      @if (backTo(); as target) {
+        <a
+          class="back"
+          [routerLink]="target"
+          [attr.aria-label]="strings.backTo(label)"
+          (click)="back.emit()"
+        >
+          <hw-icon name="chevron-left" />
+          <span class="back-text">{{ label }}</span>
+        </a>
+      } @else {
+        <button
+          type="button"
+          class="back"
+          [attr.aria-label]="strings.backTo(label)"
+          (click)="back.emit()"
+        >
+          <hw-icon name="chevron-left" />
+          <span class="back-text">{{ label }}</span>
+        </button>
+      }
+    }
+  </div>
+  @if (title(); as titleText) {
+    <span class="title">{{ titleText }}</span>
+  }
+  <div class="end">
+    <ng-content />
+    @if (actionLabel(); as label) {
+      <button
+        type="button"
+        class="action"
+        [disabled]="actionDisabled()"
+        (click)="action.emit()"
+      >
+        {{ label }}
+      </button>
+    }
+  </div>
+</nav>

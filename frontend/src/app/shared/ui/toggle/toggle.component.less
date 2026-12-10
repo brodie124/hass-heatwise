@@ -2,6 +2,20 @@
   display: block;
 }
 
+// Row look inside a hw-list-group: 50 px, content inset 16, divider above every row but the first.
+:host(.row) {
+  border-top: 1px solid var(--hw-sep-surface);
+
+  .toggle {
+    min-height: var(--hw-size-row);
+    padding: var(--hw-space-1) var(--hw-row-pad-x);
+  }
+}
+
+:host(.row:first-child) {
+  border-top: 0;
+}
+
 // The label keeps at least 6rem; when the state and the switch do not fit beside it (200 % text on a 360 px phone, IR-25)
 // they wrap under it, the switch at the end, instead of squeezing the label to a few letters.
 .toggle {
@@ -14,6 +28,8 @@
   padding: var(--hw-space-1) 0;
   border: 0;
   background: transparent;
+  color: var(--hw-text-primary);
+  font: var(--hw-type-body);
   text-align: start;
 }
 
@@ -24,8 +40,8 @@
 }
 
 .state {
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-callout);
 }
 
 .track {
@@ -33,40 +49,30 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  width: 3.25rem;
-  height: 2rem;
-  padding: 0.125rem;
-  border: 2px solid var(--hw-border);
+  width: 3.1875rem;
+  height: 1.9375rem;
+  padding: 2px;
   border-radius: var(--hw-radius-pill);
-  background: var(--hw-surface-2);
+  background: var(--hw-switch-off);
   transition: background-color var(--hw-motion-fast);
 }
 
 .knob {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  display: block;
+  width: 1.6875rem;
+  height: 1.6875rem;
   border-radius: 50%;
-  background: var(--hw-text);
-  color: var(--hw-bg);
+  background: var(--hw-switch-knob);
+  box-shadow: var(--hw-elev-knob);
   transition: transform var(--hw-motion-fast);
-
-  hw-icon {
-    --hw-icon-size: 1rem;
-  }
 }
 
 .toggle[aria-checked='true'] {
   .track {
-    background: var(--hw-manual-soft);
-    border-color: var(--hw-manual);
+    background: var(--hw-switch-on);
   }
 
   .knob {
-    background: var(--hw-manual);
-    color: var(--hw-on-solid);
     transform: translateX(1.25rem);
   }
 }

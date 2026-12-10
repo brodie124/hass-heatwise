@@ -1,6 +1,7 @@
 <button
   class="button"
   [class]="'button variant-' + variant()"
+  [class.heating]="heating()"
   [attr.type]="type()"
   [disabled]="disabled()"
   [attr.aria-disabled]="loading() && !disabled() ? 'true' : null"

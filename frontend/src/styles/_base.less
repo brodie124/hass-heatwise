@@ -15,8 +15,9 @@ body {
   background: var(--hw-bg);
   color: var(--hw-text);
   font-family: var(--hw-font);
-  font-size: var(--hw-font-size-md);
-  line-height: var(--hw-line-height);
+  font: var(--hw-type-body);
+  // Every time, temperature and percentage uses tabular numerals.
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -51,6 +52,57 @@ a {
 :focus-visible {
   outline: 3px solid var(--hw-focus);
   outline-offset: 2px;
+}
+
+// Type styles of the design system as utility classes (tokens.json `type.*`). Components usually use the
+// `--hw-type-*` tokens directly: `font: var(--hw-type-headline)`.
+.hw-t-large-title {
+  font: var(--hw-type-large-title);
+  letter-spacing: var(--hw-ls-large-title);
+}
+
+.hw-t-display {
+  font: var(--hw-type-display);
+  letter-spacing: var(--hw-ls-display);
+}
+
+.hw-t-display-card {
+  font: var(--hw-type-display-card);
+  letter-spacing: var(--hw-ls-display);
+}
+
+.hw-t-headline {
+  font: var(--hw-type-headline);
+}
+
+.hw-t-body {
+  font: var(--hw-type-body);
+}
+
+.hw-t-callout {
+  font: var(--hw-type-callout);
+}
+
+.hw-t-callout-strong {
+  font: var(--hw-type-callout-strong);
+}
+
+.hw-t-footnote {
+  font: var(--hw-type-footnote);
+}
+
+.hw-t-section-header {
+  font: var(--hw-type-section-header);
+  letter-spacing: var(--hw-ls-section-header);
+  text-transform: uppercase;
+}
+
+.hw-t-chip {
+  font: var(--hw-type-chip);
+}
+
+.hw-t-axis {
+  font: var(--hw-type-axis);
 }
 
 // Visually hidden, still read by screen readers.
