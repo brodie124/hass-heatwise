@@ -143,3 +143,40 @@ describe('IR-21 / NFR-502 hw-icon-button', () => {
     expect(host.iconClicks()).toBe(1);
   });
 });
+
+describe('hw-button disclosure attributes', () => {
+  @Component({
+    imports: [
+      ButtonComponent,
+    ],
+    template: `
+      <hw-button
+        [ariaExpanded]="expanded()"
+        ariaControls="panel"
+      >
+        More
+      </hw-button>
+      <hw-button>Plain</hw-button>
+    `,
+  })
+  class DisclosureHost {
+    public readonly expanded = signal(false);
+  }
+
+  it('sets aria-expanded and aria-controls on the inner button, and leaves them off when not given', () => {
+    const fixture = TestBed.createComponent(DisclosureHost);
+    fixture.detectChanges();
+    const [
+      disclosure,
+      plain,
+    ] = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    expect(disclosure.getAttribute('aria-expanded')).toBe('false');
+    expect(disclosure.getAttribute('aria-controls')).toBe('panel');
+
+    fixture.componentInstance.expanded.set(true);
+    fixture.detectChanges();
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+    expect(plain.hasAttribute('aria-expanded')).toBe(false);
+    expect(plain.hasAttribute('aria-controls')).toBe(false);
+  });
+});

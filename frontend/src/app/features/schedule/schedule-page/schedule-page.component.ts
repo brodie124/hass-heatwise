@@ -103,6 +103,10 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   private readonly _invalid = signal<{ version: number; violations: ScheduleViolation[] } | null>(null);
   private readonly _conflict = signal<Schedule | null | undefined>(undefined);
   private readonly _selectedBlock = signal<number | null>(null);
+  // The room's presence settings for the block sheet; undefined until (or unless) the room could be read, which
+  // leaves the sheet's "More options" shown without a specific away temperature.
+  private readonly _presenceEnabled = signal<boolean | undefined>(undefined);
+  private readonly _awayTemp = signal<number | null>(null);
   private _loadedFor: string | null = null;
   // True while the day view sits on a history entry pushed by openDay (reset whenever the week view shows).
   private _dayPushed = false;
@@ -299,6 +303,8 @@ export class SchedulePageComponent implements HasUnsavedChanges {
       min: this.min(),
       max: this.max(),
       unit: this.unit(),
+      presenceEnabled: this._presenceEnabled(),
+      awayTemp: this._awayTemp(),
     };
     this._selectedBlock.set(index);
     const ref = this._sheets.open<BlockSheetComponent, void, BlockSheetData>(BlockSheetComponent, {
@@ -511,6 +517,31 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     this._invalid.set(null);
     this._conflict.set(undefined);
     this.applyLoaded(result.value.schedule);
+    void this.loadPresenceAsync(id);
+  }
+
+  // Quiet and best effort: a failure leaves the block sheet's presence option shown with the generic hint.
+  private async loadPresenceAsync(id: string): Promise<void> {
+    try {
+      const room = await this._api.getRoomAsync(id);
+      if (!room.ok || id !== this.id())
+        return;
+
+      let away = room.value.room.away_temp;
+      if (away === null) {
+        const settings = await this._api.getSettingsAsync();
+        if (settings.ok)
+          away = settings.value.settings.general.away_temp_default;
+      }
+
+      if (id !== this.id())
+        return;
+
+      this._presenceEnabled.set(room.value.room.presence_enabled);
+      this._awayTemp.set(away);
+    } catch {
+      // Keep the defaults.
+    }
   }
 
   private applyLoaded(schedule: Schedule): void {

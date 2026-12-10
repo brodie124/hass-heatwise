@@ -9,6 +9,7 @@ import { unsavedChangesGuard } from '../../../core/guards/unsaved-changes.guard'
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
+import { makeRoom } from '../../rooms/testing/room-fixtures';
 import { makeRoomState, makeSnapshot } from '../../../core/testing/fixtures';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import { BottomSheetService, DialogService, ToastService } from '../../../shared/ui';
@@ -53,6 +54,8 @@ describe('S-03 schedule editor page', () => {
   let root: HTMLElement;
   let page: SchedulePageComponent;
   let api: {
+    getRoomAsync: ReturnType<typeof vi.fn>;
+    getSettingsAsync: ReturnType<typeof vi.fn>;
     getScheduleAsync: ReturnType<typeof vi.fn<(roomId: string) => Promise<ApiResult<ScheduleResult>>>>;
     setScheduleAsync: ReturnType<
       typeof vi.fn<(roomId: string, days: ScheduleDaysInput, revision?: number) => Promise<ApiResult<ScheduleResult>>>
@@ -129,6 +132,8 @@ describe('S-03 schedule editor page', () => {
       getScheduleAsync: vi.fn<(roomId: string) => Promise<ApiResult<ScheduleResult>>>(() =>
         Promise.resolve(ok(makeSchedule(7))),
       ),
+      getRoomAsync: vi.fn((_roomId: string) => Promise.resolve(failure('home_assistant_error'))),
+      getSettingsAsync: vi.fn(() => Promise.resolve(failure('home_assistant_error'))),
       setScheduleAsync: vi.fn<
         (roomId: string, days: ScheduleDaysInput, revision?: number) => Promise<ApiResult<ScheduleResult>>
       >(() => Promise.resolve(ok(makeSchedule(8)))),
@@ -348,6 +353,49 @@ describe('S-03 schedule editor page', () => {
       ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
       expect(component).toBe(BlockSheetComponent);
       expect(config.data).toMatchObject({ day: 'mon', index: 1, min: 5, max: 25, unit: '°C' });
+    });
+
+    it('passes the room presence setting and away temperature to the block sheet', async () => {
+      api.getRoomAsync.mockResolvedValue(
+        success({ room: makeRoom('r1', 'Living room', { presence_enabled: true, away_temp: 16 }) }),
+      );
+      await create({ day: 'mon' });
+
+      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
+
+      const [
+        , config,
+      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
+      expect(config.data).toMatchObject({ presenceEnabled: true, awayTemp: 16 });
+      expect(api.getSettingsAsync).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the household away default, and reports presence disabled', async () => {
+      api.getRoomAsync.mockResolvedValue(
+        success({ room: makeRoom('r1', 'Living room', { presence_enabled: false, away_temp: null }) }),
+      );
+      api.getSettingsAsync.mockResolvedValue(
+        success({ settings: { general: { away_temp_default: 15 } } }),
+      );
+      await create({ day: 'mon' });
+
+      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
+
+      const [
+        , config,
+      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
+      expect(config.data).toMatchObject({ presenceEnabled: false, awayTemp: 15 });
+    });
+
+    it('leaves the presence data undefined when the room cannot be read', async () => {
+      await create({ day: 'mon' });
+
+      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
+
+      const [
+        , config,
+      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
+      expect(config.data['presenceEnabled']).toBeUndefined();
     });
 
     it('moves a boundary by the keyboard in 15-minute steps on the draft, nothing is sent (IR-22)', async () => {
