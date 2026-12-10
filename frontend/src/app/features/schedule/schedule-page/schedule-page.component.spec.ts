@@ -387,6 +387,46 @@ describe('S-03 schedule editor page', () => {
       expect(config.data).toMatchObject({ presenceEnabled: false, awayTemp: 15 });
     });
 
+    it('drops the previous room\'s presence data when the page moves to another room, and ignores a late answer', async () => {
+      api.getRoomAsync.mockResolvedValue(
+        success({ room: makeRoom('r1', 'Living room', { presence_enabled: false, away_temp: 16 }) }),
+      );
+      await create({ day: 'mon' });
+      TestBed.inject(HeatwiseStore).applySnapshot(
+        makeSnapshot({
+          user: { id: 'u1', is_admin: true, can_control: true },
+          rooms: [
+            makeRoomState('r1', 'Living room'),
+            makeRoomState('r2', 'Study'),
+          ],
+        }),
+      );
+
+      let answerLate: (value: unknown) => void = () => undefined;
+      api.getRoomAsync.mockReturnValue(new Promise(resolve => (answerLate = resolve)));
+      fixture.componentRef.setInput('id', 'r2');
+      await settle();
+
+      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
+      const [
+        , pending,
+      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
+      expect(pending.data['presenceEnabled']).toBeUndefined();
+      expect(pending.data['awayTemp']).toBeNull();
+
+      // A late answer for the room the page already left must not land.
+      fixture.componentRef.setInput('id', 'r1');
+      api.getRoomAsync.mockResolvedValue(failure('home_assistant_error'));
+      await settle();
+      answerLate(success({ room: makeRoom('r2', 'Study', { presence_enabled: false, away_temp: 12 }) }));
+      await settle();
+      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
+      const [
+        , after,
+      ] = sheets.open.mock.calls[1] as [unknown, { data: Record<string, unknown> }];
+      expect(after.data['presenceEnabled']).toBeUndefined();
+    });
+
     it('leaves the presence data undefined when the room cannot be read', async () => {
       await create({ day: 'mon' });
 

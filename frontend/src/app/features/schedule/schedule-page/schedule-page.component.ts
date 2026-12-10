@@ -497,6 +497,9 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   private async loadAsync(id: string): Promise<void> {
     this._loadedFor = id;
     this._loadState.set('loading');
+    // Never show another room's presence settings while this room's are unknown.
+    this._presenceEnabled.set(undefined);
+    this._awayTemp.set(null);
     const result = await this._api.getScheduleAsync(id);
     if (id !== this.id())
       return;
