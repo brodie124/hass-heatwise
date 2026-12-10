@@ -1,0 +1,199 @@
+<!-- Decoded from redesign.html v1.1 (nested bundler). @font-face rules (base64 Inter woff2) removed. -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Heatwise — home, edge cases</title>
+<!-- runtime/React script bundle omitted -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style></style>
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+.b:focus-visible{outline:2px solid #F2EEE8;outline-offset:2px}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.25}}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14120F; color: #F2EEE8; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 8px 0 20px; flex: none">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15">Heatwise</h1>
+<button class="b" aria-label="Settings, 1 alert" style="width: 44px; height: 44px; border: 0; background: transparent; color: #F2EEE8; display: flex; align-items: center; justify-content: center; position: relative">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+<span style="position: absolute; top: 9px; right: 8px; width: 9px; height: 9px; border-radius: 5px; background: #FF7B6B; border: 2px solid #14120F"></span>
+</button>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 40px">
+<div role="radiogroup" aria-label="Heating mode" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 16px 16px 0; padding: 2px; background: #211E1A; border-radius: 10px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+<button class="b" role="radio" aria-checked="{{m.on}}" sc-camel-on-click="{{m.pick}}" style="height: 36px; border: 0; border-radius: 8px; font-size: 15px; font-weight: 600; {{m.style}}">{{m.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 20px 0; min-height: 32px; font-size: 13px; color: #8E877E">
+<span>{{modeCaption}}</span>
+<sc-if value="{{manualMode}}" hint-placeholder-val="{{ true }}">
+<button class="b" sc-camel-on-click="{{goAuto}}" style="border: 0; background: transparent; color: #E8896C; font-size: 13px; font-weight: 600; padding: 8px 0">Use automatic</button>
+</sc-if>
+</div>
+
+<div style="margin: 16px 32px 8px; font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Rooms</div>
+<sc-if value="{{showResumeAll}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; margin: 0 16px 12px; height: 50px; padding: 0 6px 0 16px; background: #211E1A; border-radius: 12px; font-size: 15px">
+<span style="display: inline-flex; align-items: center; gap: 8px; color: #C9C2B8"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="#EBC46A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>{{manualCount}}</span>
+<button class="b" sc-camel-on-click="{{resumeAll}}" style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: #E8896C; font-size: 15px; font-weight: 600">Resume all</button>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 12px; margin: 0 16px">
+<sc-for list="{{rooms}}" as="r" hint-placeholder-count="2">
+<div style="border-radius: 16px; overflow: hidden; {{r.cardStyle}}">
+<a class="b" href="Room.dc.html" aria-label="{{r.aria}}" style="display: block; padding: 14px 16px 16px">
+<div style="display: flex; align-items: center; gap: 6px; min-height: 26px">
+<span style="flex: 1; min-width: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<sc-if value="{{r.hasPresence}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #2E2A26; color: #C9C2B8; font-size: 13px; font-weight: 600; white-space: nowrap; flex: none">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>{{r.presence}}</span>
+</sc-if>
+<sc-if value="{{r.manual}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600; white-space: nowrap; flex: none">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>{{r.manualLabel}}</span>
+</sc-if>
+<svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: 4px; flex: none"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg>
+</div>
+<div style="margin-top: 6px; font-size: 56px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; color: {{r.curColor}}">{{r.cur}}</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 15px">
+<span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0">
+<sc-if value="{{r.heating}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="#F0A085" stroke="#F0A085" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1.4 1.8 2.3 2.5 2.8z"></path></svg></sc-if>
+<sc-if value="{{r.pending}}" hint-placeholder-val="{{ false }}"><span class="pulse" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #E8896C; flex: none; margin: 0 2px"></span></sc-if>
+<sc-if value="{{r.unavailable}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="#EBC46A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3l10 18H2z"></path><path d="M12 10v4M12 17.5v.5"></path></svg></sc-if>
+<span><b style="font-weight: 600; color: {{r.leadColor}}">{{r.lead}}</b><span style="color: {{r.restColor}}">{{r.rest}}</span></span>
+</span>
+<sc-if value="{{r.showHum}}" hint-placeholder-val="{{ true }}">
+<span aria-label="{{r.humAria}}" style="display: inline-flex; align-items: center; gap: 4px; flex: none; color: #A39C92; font-variant-numeric: tabular-nums">
+<svg width="13" height="13" sc-camel-view-box="0 0 24 24" fill="none" stroke="#7FB3E0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg>{{r.hum}}</span>
+</sc-if>
+<sc-if value="{{r.stale}}" hint-placeholder-val="{{ false }}">
+<span aria-label="{{r.staleAria}}" style="display: inline-flex; align-items: center; gap: 4px; flex: none; color: #EBC46A; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums">
+<svg width="13" height="13" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{{r.staleText}}</span>
+</sc-if>
+</div>
+</a>
+<sc-if value="{{r.manual}}" hint-placeholder-val="{{ false }}">
+<button class="b" sc-camel-on-click="{{r.resume}}" style="width: 100%; height: 48px; border: 0; border-top: 1px solid {{r.divider}}; background: transparent; color: #E8896C; font-size: 15px; font-weight: 600; text-align: left; padding: 0 16px">Resume schedule</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 34px; height: 50px; background: #2A2723; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 16px; font-size: 15px">
+<span>{{toastText}}</span>
+<button class="b" sc-camel-on-click="{{undoMode}}" style="height: 44px; padding: 0 12px; border: 0; background: transparent; color: #E8896C; font-size: 15px; font-weight: 600">Undo</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;showHumidity&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true},&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;typical&quot;,&quot;edge cases&quot;],&quot;default&quot;:&quot;edge cases&quot;},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+var DEFAULT_SCENARIO = 'edge cases';
+var SCENARIOS = {
+  typical: [
+    { name: 'Downstairs', cur: 21.6, hum: 48, sched: { t: 21.5, until: '22:00', home: true }, manual: null },
+    { name: 'Upstairs', cur: 22.0, hum: 52, sched: { t: 18, until: '22:00', home: false }, manual: { t: 22.5, until: '22:00', src: 'app' } }
+  ],
+  'edge cases': [
+    { name: 'Living room', cur: 20.2, hum: 47, sched: { t: 19, until: '22:00', home: true }, manual: { t: 21, until: '22:00', src: 'device' } },
+    { name: 'Upstairs', cur: 22.0, hum: 52, sched: { t: 18, until: '22:00', home: false }, manual: { t: 22.5, until: '22:00', src: 'app' } },
+    { name: 'Kitchen', cur: null, hum: null, sched: { t: 19, until: '22:00', home: false }, manual: null, unavailable: '09:12' },
+    { name: 'Bedroom', cur: 18.4, hum: 55, sched: { t: 17, until: '22:30', home: false }, manual: { t: 19, until: '22:30', src: 'found' }, stale: 14 },
+    { name: 'Office', cur: 19.6, hum: 44, sched: { t: 21, until: '17:30', home: true }, manual: null, pending: 21, presence: 'Arriving' },
+    { name: 'Hallway', cur: 17.5, hum: 50, sched: { t: 16, until: '22:00', home: false }, manual: { t: 17, until: '22:00', src: 'ha' }, presence: 'Away' }
+  ]
+};
+var MANUAL_LABEL = { app: 'Manual', device: 'Manual on device', found: 'Found on device', ha: 'Manual in HA' };
+var MANUAL_ARIA = { app: 'manual', device: 'set manually on the thermostat', found: 'manual change found on the thermostat', ha: 'set manually in Home Assistant' };
+var MODES = [['home', 'Home'], ['away', 'Away'], ['off', 'Off']];
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { mode: 'home', prevMode: null, manualMode: true, resumed: {}, toast: false };
+  }
+  componentWillUnmount() { clearTimeout(this.toastTimer); }
+  renderVals() {
+    var self = this, st = this.state;
+    var list = SCENARIOS[this.props.scenario ?? DEFAULT_SCENARIO] || SCENARIOS.typical;
+    var showHumidity = this.props.showHumidity ?? true;
+    var manualNames = [];
+    var rooms = list.map(function (r) {
+      var unavailable = !!r.unavailable;
+      var manual = r.manual && !st.resumed[r.name] && st.mode !== 'off' ? r.manual : null;
+      if (manual) manualNames.push(r.name);
+      var target = null, line, until = null;
+      if (st.mode === 'off') { line = 'Heating off'; }
+      else if (manual) { target = manual.t; until = manual.until; }
+      else if (st.mode === 'away' && r.sched.home) { line = 'Off while everyone’s away'; }
+      else { target = r.sched.t; until = r.sched.until; }
+      var pending = !unavailable && r.pending && st.mode !== 'off' && !manual;
+      var heating = !unavailable && !pending && target !== null && r.cur < target;
+      var lead = line, rest = '', leadColor = '#A39C92';
+      if (unavailable) { lead = 'Unavailable'; rest = ' since ' + r.unavailable; leadColor = '#EBC46A'; }
+      else if (pending) { lead = 'Setting to ' + r.pending.toFixed(1) + '°'; rest = ' waiting for the thermostat'; leadColor = '#F2EEE8'; }
+      else if (target !== null) {
+        lead = (heating ? 'Heating to ' : 'Set to ') + target.toFixed(1) + '°';
+        rest = ' until ' + until;
+        leadColor = heating ? '#F0A085' : '#F2EEE8';
+      }
+      line = lead + rest;
+      var stale = !unavailable && !!r.stale;
+      return {
+        name: r.name, cur: unavailable ? '–' : r.cur.toFixed(1) + '°', hum: r.hum + '%',
+        curColor: unavailable || stale || target === null ? '#A39C92' : '#F2EEE8',
+        heating: heating, manual: !!manual && !unavailable,
+        manualLabel: manual ? MANUAL_LABEL[manual.src] : '',
+        hasPresence: !!r.presence && !unavailable, presence: r.presence || '',
+        pending: !!pending, unavailable: unavailable,
+        stale: stale, staleText: r.stale + ' min old', staleAria: 'Reading is ' + r.stale + ' minutes old',
+        showHum: showHumidity && !unavailable && !stale,
+        cardStyle: heating ? 'background:#34221B;box-shadow:inset 0 0 0 1px #4A2C21;' : 'background:#211E1A;',
+        divider: heating ? '#4A2C21' : '#2E2A26', line: line, lead: lead, rest: rest, leadColor: leadColor,
+        restColor: heating ? '#A39C92' : '#8E877E', humAria: r.hum + ' percent humidity',
+        aria: r.name + ', ' + (unavailable ? 'no reading' : r.cur.toFixed(1) + ' degrees') + (stale ? ', reading ' + r.stale + ' minutes old' : '') + ', ' + (manual ? MANUAL_ARIA[manual.src] + ', ' : '') + (r.presence ? r.presence + ', ' : '') + line + '. Open room',
+        resume: function () { var x = Object.assign({}, st.resumed); x[r.name] = true; self.setState({ resumed: x }); }
+      };
+    });
+    return {
+      modes: MODES.map(function (m) {
+        var on = st.mode === m[0];
+        return { label: m[1], on: on,
+          style: on ? 'background:#F2EEE8;color:#14120F;' : 'background:transparent;color:#C9C2B8;',
+          pick: function () {
+            if (on) return;
+            clearTimeout(self.toastTimer);
+            var turningOff = m[0] === 'off';
+            self.setState({ mode: m[0], prevMode: st.mode, manualMode: true, toast: turningOff });
+            if (turningOff) self.toastTimer = setTimeout(function () { self.setState({ toast: false }); }, 8000);
+          } };
+      }),
+      manualMode: st.manualMode,
+      modeCaption: st.manualMode ? 'Set manually' : 'Automatic, follows who’s home',
+      goAuto: function () { self.setState({ manualMode: false, mode: 'home' }); },
+      rooms: rooms,
+      showResumeAll: manualNames.length >= 2,
+      manualCount: manualNames.length + ' rooms on manual',
+      resumeAll: function () { var x = Object.assign({}, st.resumed); manualNames.forEach(function (n) { x[n] = true; }); self.setState({ resumed: x }); },
+      toastOn: st.toast,
+      toastText: 'Heating off',
+      undoMode: function () { clearTimeout(self.toastTimer); self.setState({ mode: st.prevMode || 'home', toast: false }); }
+    };
+  }
+}
+</script>
+
+
+</body></html>

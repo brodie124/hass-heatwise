@@ -1,0 +1,610 @@
+<!-- Decoded from redesign.html v1.1 (nested bundler). @font-face rules (base64 Inter woff2) removed. -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Downstairs schedule — weekdays and weekend</title>
+<!-- runtime/React script bundle omitted -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style></style>
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+.b:focus-visible{outline:2px solid #F2EEE8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14120F; color: #F2EEE8; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+<div style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 0 4px; height: 44px; flex: none">
+<sc-if value="{{dirty}}" hint-placeholder-val="{{ false }}">
+<button class="b" aria-label="Back" sc-camel-on-click="{{back}}" style="height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: #E8896C; display: flex; align-items: center; gap: 2px; font-size: 17px">
+<svg width="13" height="21" sc-camel-view-box="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2L2.5 10.5 11 19"></path></svg>
+<span style="margin-left: 4px">Downstairs</span>
+</button>
+</sc-if>
+<sc-if value="{{clean}}" hint-placeholder-val="{{ true }}">
+<a class="b" href="Room.dc.html" aria-label="Back to Downstairs" style="text-decoration: none; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: #E8896C; display: flex; align-items: center; gap: 2px; font-size: 17px">
+<svg width="13" height="21" sc-camel-view-box="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2L2.5 10.5 11 19"></path></svg>
+<span style="margin-left: 4px">Downstairs</span>
+</a>
+</sc-if>
+<div style="flex: 1"></div>
+<button class="b" aria-label="Undo" disabled="{{undoDisabled}}" sc-camel-on-click="{{undo}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: {{undoColor}}; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+</button>
+<button class="b" disabled="{{saveDisabled}}" sc-camel-on-click="{{save}}" style="height: 44px; padding: 0 12px; border: 0; background: transparent; font-size: 17px; font-weight: 600; color: {{saveColor}}">Save</button>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 40px">
+<div style="padding: 4px 20px 0">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15">Schedule</h1>
+<div style="font-size: 15px; color: {{statusColor}}; margin-top: 2px">{{status}}</div>
+</div>
+
+<div style="margin: 20px 16px 0; background: #211E1A; border-radius: 12px">
+<button class="b" sc-camel-on-click="{{openMenu}}" aria-haspopup="true" style="width: 100%; height: 50px; border: 0; background: transparent; color: #F2EEE8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 17px">
+<span>Repeat</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #A39C92">{{modeName}}
+<svg width="12" height="14" sc-camel-view-box="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5L6 1.5 9.5 5M2.5 9L6 12.5 9.5 9"></path></svg>
+</span>
+</button>
+</div>
+
+<sc-if value="{{isEach}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Day" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 20px 16px 0">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="7">
+<button class="b" aria-label="{{c.aria}}" aria-pressed="{{c.on}}" sc-camel-on-click="{{c.pick}}" style="height: 48px; border: 0; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; font-weight: 600; {{c.style}}">
+<span>{{c.letter}}</span>
+<span style="width: 4px; height: 4px; border-radius: 2px; background: {{c.dot}}"></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isSplit}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Days" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; margin: 20px 16px 0; padding: 2px; background: #211E1A; border-radius: 10px">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="2">
+<button class="b" aria-pressed="{{p.on}}" sc-camel-on-click="{{p.pick}}" style="height: 36px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; {{p.style}}">{{p.label}} <span style="font-weight: 400; color: {{p.subColor}}">{{p.sub}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="margin: 24px 16px 0">
+<div style="position: relative; height: 40px; border-radius: 10px; background: #211E1A; touch-action: none">
+<sc-for list="{{gapSegs}}" as="gp" hint-placeholder-count="2">
+<button class="b" aria-label="{{gp.aria}}" sc-camel-on-click="{{gp.add}}" style="position: absolute; top: 0; bottom: 0; border: 0; padding: 0; background: transparent; border-radius: 10px; cursor: copy; {{gp.style}}"></button>
+</sc-for>
+<sc-for list="{{barSegs}}" as="s" hint-placeholder-count="1">
+<button class="b" aria-label="{{s.aria}}" aria-pressed="{{s.on}}" sc-camel-on-click="{{s.pick}}" style="position: absolute; top: 0; bottom: 0; border: 0; padding: 0; border-radius: 6px; {{s.style}}"></button>
+</sc-for>
+<sc-if value="{{showNow}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #F2EEE8; pointer-events: none; left: {{nowLeft}}"></div>
+</sc-if>
+<sc-for list="{{handles}}" as="h" hint-placeholder-count="0">
+<div class="b" role="slider" tabindex="0" aria-label="{{h.label}}" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="{{h.now}}" aria-valuetext="{{h.text}}" sc-camel-on-pointer-down="{{h.down}}" sc-camel-on-pointer-move="{{h.move}}" sc-camel-on-pointer-up="{{h.up}}" sc-camel-on-pointer-cancel="{{h.up}}" sc-camel-on-key-down="{{h.key}}" style="position: absolute; top: -8px; bottom: -8px; width: 32px; margin-left: -16px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: ew-resize; left: {{h.left}}">
+<span style="width: 8px; height: 32px; border-radius: 4px; background: #F2EEE8; box-shadow: 0 0 0 2px #14120F"></span>
+</div>
+</sc-for>
+</div>
+<div style="position: relative; height: 18px; margin-top: 6px; font-size: 12px; color: #8E877E">
+<span style="position: absolute; left: 0">00</span>
+<span style="position: absolute; left: 25%; transform: translateX(-50%)">06</span>
+<span style="position: absolute; left: 50%; transform: translateX(-50%)">12</span>
+<span style="position: absolute; left: 75%; transform: translateX(-50%)">18</span>
+<span style="position: absolute; right: 0">24</span>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: 2px; font-size: 13px; color: #8E877E">
+<span style="font-variant-numeric: tabular-nums">{{barHint}}</span>
+<sc-if value="{{hasFocus}}" hint-placeholder-val="{{ false }}">
+<button class="b" sc-camel-on-click="{{openFocus}}" style="border: 0; background: transparent; color: #E8896C; font-size: 13px; font-weight: 600; padding: 8px 0">Edit period</button>
+</sc-if>
+</div>
+</div>
+
+<div style="margin: 14px 32px 8px; font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">{{listTitle}}</div>
+<div style="margin: 0 16px; background: #211E1A; border-radius: 12px; overflow: hidden">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="1">
+<button class="b" sc-camel-on-click="{{it.pick}}" aria-label="{{it.aria}}" style="width: 100%; height: 56px; border: 0; background: transparent; color: #F2EEE8; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; border-bottom: 1px solid #2E2A26">
+<span style="width: 10px; height: 10px; border-radius: 5px; flex: none; background: {{it.color}}"></span>
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 17px; font-variant-numeric: tabular-nums">{{it.range}}</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #8E877E; margin-top: 1px"><span>{{it.length}}</span>
+<sc-if value="{{it.home}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; color: #A39C92"><svg width="12" height="12" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>When home</span></sc-if>
+</span>
+</span>
+<span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">{{it.temp}}</span>
+<svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg>
+</button>
+</sc-for>
+<sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}">
+<div style="height: 56px; display: flex; align-items: center; padding: 0 16px; color: #8E877E; font-size: 17px; border-bottom: 1px solid #2E2A26">Off all day</div>
+</sc-if>
+<button class="b" sc-camel-on-click="{{add}}" style="width: 100%; height: 50px; border: 0; background: transparent; color: #E8896C; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 17px">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+Add heating period
+</button>
+<sc-if value="{{isEach}}" hint-placeholder-val="{{ true }}">
+<button class="b" sc-camel-on-click="{{openCopy}}" style="width: 100%; height: 50px; border: 0; border-top: 1px solid #2E2A26; background: transparent; color: #E8896C; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 17px">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+{{copyLabel}}
+</button>
+</sc-if>
+</div>
+<div style="margin: 8px 32px 0; font-size: 13px; color: #8E877E; line-height: 1.4">{{footer}}</div>
+
+<div style="margin: 24px 32px 8px; font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">This week</div>
+<div style="margin: 0 16px; background: #211E1A; border-radius: 12px; overflow: hidden; padding: 4px 0">
+<sc-for list="{{week}}" as="w" hint-placeholder-count="7">
+<button class="b" sc-camel-on-click="{{w.pick}}" aria-label="{{w.aria}}" style="width: 100%; height: 44px; border: 0; color: #F2EEE8; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; {{w.rowStyle}}">
+<span style="width: 34px; flex: none; font-size: 15px; font-weight: {{w.weight}}; color: {{w.labelColor}}">{{w.label}}</span>
+<span style="flex: 1; position: relative; height: 10px; border-radius: 5px; background: #14120F; overflow: hidden">
+<sc-for list="{{w.segs}}" as="ws" hint-placeholder-count="1">
+<span style="position: absolute; top: 0; bottom: 0; border-radius: 5px; {{ws.style}}"></span>
+</sc-for>
+</span>
+<span style="width: 80px; flex: none; text-align: right; font-size: 13px; font-weight: 600; color: #EBC46A">{{w.flag}}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 32px 0; font-size: 13px; color: #8E877E">
+<sc-for list="{{legend}}" as="lg" hint-placeholder-count="1">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{lg.color}}"></span>{{lg.label}}</span>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 34px; height: 50px; background: #2A2723; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 16px; font-size: 15px">
+<span>{{toastText}}</span>
+<button class="b" sc-camel-on-click="{{undo}}" style="height: 44px; padding: 0 12px; border: 0; background: transparent; color: #E8896C; font-size: 15px; font-weight: 600">Undo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close menu" sc-camel-on-click="{{closeMenu}}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.35)"></button>
+<div role="menu" style="position: absolute; top: 196px; right: 16px; width: 270px; background: #2A2723; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.5)">
+<sc-for list="{{modeOpts}}" as="o" hint-placeholder-count="3">
+<button class="b" role="menuitemradio" aria-checked="{{o.on}}" sc-camel-on-click="{{o.pick}}" style="width: 100%; border: 0; background: transparent; color: #F2EEE8; display: flex; align-items: center; gap: 10px; padding: 11px 16px; text-align: left; border-bottom: 1px solid #36322D">
+<span style="width: 16px; flex: none; color: #E8896C; font-weight: 700">{{o.check}}</span>
+<span style="flex: 1"><span style="display: block; font-size: 17px">{{o.label}}</span><span style="display: block; font-size: 13px; color: #A39C92; margin-top: 1px">{{o.sub}}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{copyOn}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close" sc-camel-on-click="{{closeCopy}}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.5)"></button>
+<div role="dialog" aria-label="{{copyTitle}}" style="position: absolute; left: 0; right: 0; bottom: 0; background: #1C1A17; border-radius: 16px 16px 0 0; padding: 8px 16px 34px">
+<div style="width: 36px; height: 5px; border-radius: 3px; background: #3A3631; margin: 0 auto"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px">
+<button class="b" sc-camel-on-click="{{closeCopy}}" style="width: 72px; height: 44px; border: 0; background: transparent; color: #E8896C; font-size: 17px; text-align: left; padding: 0">Cancel</button>
+<div style="font-size: 17px; font-weight: 600">{{copyTitle}}</div>
+<div style="width: 72px"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<sc-for list="{{copyShortcuts}}" as="cs" hint-placeholder-count="3">
+<button class="b" aria-pressed="{{cs.on}}" sc-camel-on-click="{{cs.pick}}" style="height: 36px; border: 0; border-radius: 18px; font-size: 15px; font-weight: 600; {{cs.style}}">{{cs.label}}</button>
+</sc-for>
+</div>
+<div style="margin-top: 16px; background: #2A2723; border-radius: 12px; overflow: hidden">
+<sc-for list="{{copyRows}}" as="cr" hint-placeholder-count="7">
+<button class="b" role="checkbox" aria-checked="{{cr.on}}" disabled="{{cr.disabled}}" sc-camel-on-click="{{cr.pick}}" style="width: 100%; height: 48px; border: 0; border-bottom: 1px solid #36322D; background: transparent; color: {{cr.color}}; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; font-size: 17px">
+<span style="width: 22px; height: 22px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center; {{cr.boxStyle}}"><svg width="12" height="12" sc-camel-view-box="0 0 24 24" fill="none" stroke="#14120F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{cr.tick}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="flex: 1">{{cr.label}}</span>
+<span style="font-size: 13px; color: #A39C92">{{cr.note}}</span>
+</button>
+</sc-for>
+</div>
+<button class="b" disabled="{{copyDisabled}}" sc-camel-on-click="{{doCopy}}" style="width: 100%; height: 50px; margin-top: 16px; border: 0; border-radius: 12px; font-size: 17px; font-weight: 600; {{copyBtnStyle}}">{{copyBtn}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close" sc-camel-on-click="{{closeSheet}}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.5)"></button>
+<div role="dialog" aria-label="Edit heating period" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 796px; overflow-y: auto; box-sizing: border-box; background: #1C1A17; border-radius: 16px 16px 0 0; padding: 8px 16px 34px">
+<div style="width: 36px; height: 5px; border-radius: 3px; background: #3A3631; margin: 0 auto"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px">
+<div style="width: 64px"></div>
+<div style="font-size: 17px; font-weight: 600">{{sheetDays}}</div>
+<button class="b" sc-camel-on-click="{{closeSheet}}" style="width: 64px; height: 44px; border: 0; background: transparent; color: #E8896C; font-size: 17px; font-weight: 600; text-align: right; padding: 0">Done</button>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 12px">
+<button class="b" aria-label="Lower temperature" sc-camel-on-click="{{tempDown}}" style="width: 56px; height: 56px; border: 0; border-radius: 28px; background: #2A2723; color: #F2EEE8; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+</button>
+<div style="text-align: center; width: 132px">
+<div style="font-size: 56px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; color: {{selColor}}; font-variant-numeric: tabular-nums">{{selTemp}}</div>
+<div style="font-size: 13px; color: #A39C92; margin-top: 6px">{{selBand}}</div>
+</div>
+<button class="b" aria-label="Raise temperature" sc-camel-on-click="{{tempUp}}" style="width: 56px; height: 56px; border: 0; border-radius: 28px; background: #2A2723; color: #F2EEE8; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+</div>
+
+<div style="margin-top: 16px; background: #2A2723; border-radius: 12px; overflow: hidden">
+<sc-for list="{{steppers}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 6px 0 16px; border-bottom: 1px solid #36322D">
+<span style="font-size: 17px">{{s.label}}</span>
+<span style="display: flex; align-items: center; gap: 2px">
+<button class="b" aria-label="{{s.decLabel}}" sc-camel-on-click="{{s.dec}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: #A39C92; font-size: 22px">−</button>
+<span style="min-width: 56px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">{{s.value}}</span>
+<button class="b" aria-label="{{s.incLabel}}" sc-camel-on-click="{{s.inc}}" style="width: 44px; height: 44px; border: 0; background: transparent; color: #A39C92; font-size: 22px">+</button>
+</span>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top: 12px; background: #2A2723; border-radius: 12px">
+<button class="b" role="switch" aria-checked="{{selHome}}" sc-camel-on-click="{{togglePresence}}" style="width: 100%; height: 52px; border: 0; background: transparent; color: #F2EEE8; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; font-size: 17px">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="#A39C92" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+<span style="flex: 1">Only when someone’s home</span>
+<span style="width: 51px; height: 31px; border-radius: 16px; flex: none; position: relative; background: {{switchBg}}">
+<span style="position: absolute; top: 2px; left: {{knobLeft}}; width: 27px; height: 27px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.3)"></span>
+</span>
+</button>
+</div>
+<div style="margin: 6px 16px 0; font-size: 13px; color: #8E877E; line-height: 1.4">{{presenceCaption}}</div>
+
+<div style="margin-top: 12px; background: #2A2723; border-radius: 12px; overflow: hidden">
+<div style="display: flex; align-items: center; height: 52px; padding: 0 6px 0 16px; border-bottom: 1px solid #36322D">
+<span style="flex: 1; font-size: 17px; color: {{splitLabelColor}}">Split at</span>
+<button class="b" aria-label="Split 15 minutes earlier" disabled="{{splitDisabled}}" sc-camel-on-click="{{splitEarlier}}" style="width: 40px; height: 44px; border: 0; background: transparent; color: #A39C92; font-size: 22px">−</button>
+<span style="min-width: 52px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{splitLabelColor}}">{{splitTime}}</span>
+<button class="b" aria-label="Split 15 minutes later" disabled="{{splitDisabled}}" sc-camel-on-click="{{splitLater}}" style="width: 40px; height: 44px; border: 0; background: transparent; color: #A39C92; font-size: 22px">+</button>
+<button class="b" disabled="{{splitDisabled}}" sc-camel-on-click="{{split}}" style="height: 44px; padding: 0 10px; border: 0; background: transparent; color: {{splitColor}}; font-size: 17px; font-weight: 600">Split</button>
+</div>
+<sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}">
+<button class="b" sc-camel-on-click="{{mergePrev}}" style="width: 100%; height: 52px; border: 0; border-bottom: 1px solid #36322D; background: transparent; color: #E8896C; display: flex; align-items: center; justify-content: space-between; font-size: 17px; text-align: left; padding: 0 16px">
+<span>Merge with previous</span>
+<span style="font-size: 15px; color: #A39C92; font-variant-numeric: tabular-nums">{{prevHint}}</span>
+</button>
+</sc-if>
+<sc-if value="{{hasNext}}" hint-placeholder-val="{{ false }}">
+<button class="b" sc-camel-on-click="{{mergeNext}}" style="width: 100%; height: 52px; border: 0; border-bottom: 1px solid #36322D; background: transparent; color: #E8896C; display: flex; align-items: center; justify-content: space-between; font-size: 17px; text-align: left; padding: 0 16px">
+<span>Merge with next</span>
+<span style="font-size: 15px; color: #A39C92; font-variant-numeric: tabular-nums">{{nextHint}}</span>
+</button>
+</sc-if>
+<button class="b" sc-camel-on-click="{{del}}" style="width: 100%; height: 52px; border: 0; background: transparent; color: #FF7B6B; font-size: 17px; text-align: left; padding: 0 16px">Delete period</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{dialog}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center">
+<div role="alertdialog" aria-label="Discard changes" style="width: 270px; background: #2A2723; border-radius: 14px; overflow: hidden; text-align: center">
+<div style="padding: 20px 16px 16px">
+<div style="font-size: 17px; font-weight: 600">Discard changes?</div>
+<div style="font-size: 13px; color: #C9C2B8; margin-top: 4px; line-height: 1.4">Your edits to the Downstairs schedule haven’t been saved.</div>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #36322D">
+<button class="b" sc-camel-on-click="{{keepEditing}}" style="height: 44px; border: 0; border-right: 1px solid #36322D; background: transparent; color: #E8896C; font-size: 17px">Keep editing</button>
+<button class="b" sc-camel-on-click="{{discard}}" style="height: 44px; border: 0; background: transparent; color: #FF7B6B; font-size: 17px; font-weight: 600">Discard</button>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var LONG = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+function initial() {
+  var o = {};
+  DAYS.forEach(function (d) { o[d] = [{ s: 450, e: 1320, t: 21.5, h: true }]; });
+  o.Sat = [{ s: 510, e: 1380, t: 21.5, h: true }];
+  o.Sun = [{ s: 510, e: 1380, t: 21.5, h: true }];
+  return o;
+}
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+function fmt(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
+function dur(m) { var h = Math.floor(m / 60), mm = m % 60; return (h ? h + ' h' : '') + (h && mm ? ' ' : '') + (mm ? mm + ' min' : ''); }
+function band(t) {
+  if (t <= 12) return { name: 'Frost protection', short: 'Frost', color: '#7FB3E0' };
+  if (t <= 18) return { name: 'Eco', short: 'Eco', color: '#EBC46A' };
+  if (t < 22) return { name: 'Comfort', short: 'Comfort', color: '#E8896C' };
+  return { name: 'Warm', short: 'Warm', color: '#EE6B5C' };
+}
+var GROUPS = {
+  all: [{ label: 'Every day', days: DAYS.slice() }],
+  split: [{ label: 'Weekdays', sub: 'Mon–Fri', days: DAYS.slice(0, 5) }, { label: 'Weekend', sub: 'Sat–Sun', days: ['Sat', 'Sun'] }],
+  each: DAYS.map(function (d) { return { label: LONG[d], days: [d] }; })
+};
+var MODES = [
+  ['all', 'Same every day', 'One schedule for the whole week', 'Every day'],
+  ['split', 'Weekdays & weekend', 'Mon–Fri, then Sat–Sun', 'Weekdays & weekend'],
+  ['each', 'Different each day', 'Set every day separately', 'Each day']
+];
+var TODAY = 'Tue', NOW = 13 * 60 + 14;
+function groupOf(mode, d) {
+  if (mode === 'each') return DAYS.indexOf(d);
+  if (mode === 'split') return DAYS.indexOf(d) < 5 ? 0 : 1;
+  return 0;
+}
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    var s = initial();
+    this.state = { sched: s, saved: JSON.stringify(s), mode: 'split', gi: 0, sel: null, focus: null, splitAt: null, menu: false, dialog: false, justSaved: false, history: [], copy: null, toast: null };
+  }
+  componentWillUnmount() { clearTimeout(this.toastTimer); }
+  showToast(text) {
+    var self = this;
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: text });
+    this.toastTimer = setTimeout(function () { self.setState({ toast: null }); }, 5000);
+  }
+  commit(next, extra) {
+    var st = this.state;
+    this.setState(Object.assign({ sched: next, history: st.history.concat([JSON.stringify(st.sched)]), justSaved: false }, extra || {}));
+  }
+  edit(fn, sel, noHistory) {
+    var st = this.state, g = GROUPS[st.mode][st.gi], next = clone(st.sched);
+    var blocks = clone(next[g.days[0]]);
+    var r = fn(blocks);
+    blocks.sort(function (a, b) { return a.s - b.s; });
+    g.days.forEach(function (d) { next[d] = clone(blocks); });
+    var extra = { sel: sel === undefined ? (typeof r === 'number' ? r : st.sel) : sel };
+    if (typeof r === 'number' && st.focus !== null) extra.focus = r;
+    if (noHistory) this.setState(Object.assign({ sched: next, justSaved: false }, extra));
+    else this.commit(next, extra);
+  }
+  minuteAt(e) {
+    var r = e.currentTarget.parentElement.getBoundingClientRect();
+    var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    return Math.round(f * 1440 / 15) * 15;
+  }
+  moveEdge(i, k, m) {
+    this.edit(function (bl) {
+      var x = bl[i]; if (!x) return;
+      if (k === 's') x.s = Math.max(i > 0 ? bl[i - 1].e : 0, Math.min(x.e - 15, m));
+      else x.e = Math.min(i < bl.length - 1 ? bl[i + 1].s : 1440, Math.max(x.s + 15, m));
+    }, undefined, true);
+  }
+  renderVals() {
+    var self = this, st = this.state, groups = GROUPS[st.mode], g = groups[st.gi] || groups[0];
+    var blocks = st.sched[g.days[0]];
+    var first = JSON.stringify(blocks);
+    var mixed = g.days.some(function (d) { return JSON.stringify(st.sched[d]) !== first; });
+    var dirty = JSON.stringify(st.sched) !== st.saved;
+    var b = st.sel !== null ? blocks[st.sel] || null : null;
+    var fb = st.focus !== null ? blocks[st.focus] || null : null;
+    var prevEnd = b && st.sel > 0 ? blocks[st.sel - 1].e : 0;
+    var nextStart = b && st.sel < blocks.length - 1 ? blocks[st.sel + 1].s : 1440;
+    function setB(fn) { self.edit(function (bl) { fn(bl[st.sel]); }); }
+    var modeName = MODES.filter(function (m) { return m[0] === st.mode; })[0][3];
+    var total = blocks.reduce(function (a, x) { return a + x.e - x.s; }, 0);
+
+    var gaps = [], cur = 0;
+    blocks.forEach(function (x) { if (x.s > cur) gaps.push([cur, x.s]); cur = x.e; });
+    if (cur < 1440) gaps.push([cur, 1440]);
+
+    var mid = b ? Math.round((b.s + b.e) / 2 / 15) * 15 : 0;
+    var canSplit = !!b && b.e - b.s >= 30;
+    var splitAt = b && st.splitAt !== null && st.splitAt >= b.s + 15 && st.splitAt <= b.e - 15 ? st.splitAt : mid;
+
+    var srcDay = g.days[0];
+    var copy = st.copy;
+    var copyCount = copy ? DAYS.filter(function (d) { return copy[d]; }).length : 0;
+    function setCopy(days) { var o = {}; days.forEach(function (d) { if (d !== srcDay) o[d] = true; }); self.setState({ copy: o }); }
+    function sameSet(days) { var want = days.filter(function (d) { return d !== srcDay; }); return copy && want.length === copyCount && want.every(function (d) { return copy[d]; }); }
+
+    var used = {};
+    var week = DAYS.map(function (d) {
+      var bl = st.sched[d];
+      bl.forEach(function (x) { var bd = band(x.t); used[bd.short] = bd.color; });
+      var gfirst = JSON.stringify(st.sched[groups[groupOf(st.mode, d)].days[0]]);
+      var flag = !bl.length ? 'No heating' : (st.mode !== 'each' && JSON.stringify(bl) !== gfirst ? 'Differs' : '');
+      var inGroup = g.days.indexOf(d) >= 0;
+      return { label: d, weight: d === TODAY ? 700 : 500, labelColor: inGroup ? '#F2EEE8' : '#A39C92', flag: flag,
+        rowStyle: inGroup ? 'background:#2A2723;' : 'background:transparent;',
+        aria: LONG[d] + ', ' + (bl.length ? bl.map(function (x) { return fmt(x.s) + ' to ' + fmt(x.e) + ' at ' + x.t + ' degrees'; }).join(', ') : 'no heating') + (flag ? ', ' + flag : '') + '. Open',
+        segs: bl.map(function (x) { return { style: 'left:' + (x.s / 14.4) + '%;width:' + ((x.e - x.s) / 14.4) + '%;background:' + band(x.t).color + ';' }; }),
+        pick: function () { self.setState({ gi: groupOf(st.mode, d), sel: null, focus: null }); } };
+    });
+
+    return {
+      dirty: dirty,
+      clean: !dirty,
+      status: dirty ? 'Unsaved changes' : (st.justSaved ? 'Schedule saved' : 'Downstairs'),
+      statusColor: dirty ? '#EBC46A' : '#A39C92',
+      saveDisabled: !dirty,
+      saveColor: dirty ? '#E8896C' : '#5C564F',
+      undoDisabled: st.history.length === 0,
+      undoColor: st.history.length ? '#E8896C' : '#5C564F',
+      undo: function () {
+        if (!st.history.length) return;
+        var h = st.history.slice(), prev = JSON.parse(h.pop());
+        clearTimeout(self.toastTimer);
+        self.setState({ sched: prev, history: h, sel: null, focus: null, toast: null });
+      },
+      save: function () { self.setState({ saved: JSON.stringify(st.sched), history: [], justSaved: true, toast: null }); },
+      back: function () { if (dirty) self.setState({ dialog: true }); },
+      keepEditing: function () { self.setState({ dialog: false }); },
+      discard: function () { self.setState({ sched: JSON.parse(st.saved), history: [], sel: null, focus: null, dialog: false }); },
+
+      modeName: modeName,
+      menu: st.menu,
+      openMenu: function () { self.setState({ menu: true }); },
+      closeMenu: function () { self.setState({ menu: false }); },
+      modeOpts: MODES.map(function (m) {
+        return { label: m[1], sub: m[2], on: st.mode === m[0], check: st.mode === m[0] ? '✓' : '',
+          pick: function () { self.setState({ mode: m[0], gi: groupOf(m[0], TODAY), sel: null, focus: null, menu: false }); } };
+      }),
+
+      isEach: st.mode === 'each',
+      isSplit: st.mode === 'split',
+      chips: DAYS.map(function (d, i) {
+        var on = st.gi === i;
+        return { letter: d[0], aria: LONG[d], on: on,
+          style: on ? 'background:#F2EEE8;color:#14120F;' : 'background:transparent;color:#C9C2B8;',
+          dot: d === TODAY ? '#E8896C' : 'transparent',
+          pick: function () { self.setState({ gi: i, sel: null, focus: null }); } };
+      }),
+      pills: GROUPS.split.map(function (p, i) {
+        var on = st.gi === i;
+        return { label: p.label, sub: p.sub, on: on,
+          style: on ? 'background:#3A3631;color:#F2EEE8;' : 'background:transparent;color:#A39C92;',
+          subColor: on ? '#A39C92' : '#8E877E',
+          pick: function () { self.setState({ gi: i, sel: null, focus: null }); } };
+      }),
+
+      gapSegs: gaps.map(function (gp) {
+        return { style: 'left:' + (gp[0] / 14.4) + '%;width:' + ((gp[1] - gp[0]) / 14.4) + '%;',
+          aria: 'Off ' + fmt(gp[0]) + ' to ' + fmt(gp[1]) + '. Add heating here',
+          add: function (e) {
+            var m = e && e.clientX ? self.minuteAt(e) : (gp[0] + gp[1]) / 2;
+            var len = Math.min(120, gp[1] - gp[0]);
+            if (len < 30) return;
+            var ns = Math.round((m - len / 2) / 15) * 15;
+            ns = Math.max(gp[0], Math.min(gp[1] - len, ns));
+            var ne = ns + len;
+            self.edit(function (bl) { bl.push({ s: ns, e: ne, t: 19, h: false }); bl.sort(function (a, c) { return a.s - c.s; }); return bl.findIndex(function (y) { return y.s === ns; }); }, null);
+            var idx = blocks.filter(function (x) { return x.s < ns; }).length;
+            self.setState({ focus: idx });
+          } };
+      }),
+      barSegs: blocks.map(function (x, i) {
+        var on = st.focus === i;
+        return { on: on, aria: fmt(x.s) + ' to ' + fmt(x.e) + ', ' + x.t + ' degrees. Adjust on the bar',
+          style: 'left:' + (x.s / 14.4) + '%;width:' + ((x.e - x.s) / 14.4) + '%;background:' + band(x.t).color + ';' + (on ? 'box-shadow:inset 0 0 0 2px #F2EEE8;' : ''),
+          pick: function () { self.setState({ focus: on ? null : i }); } };
+      }),
+      handles: fb ? ['s', 'e'].map(function (k) {
+        var i = st.focus, v = k === 's' ? fb.s : fb.e;
+        return { label: k === 's' ? 'Start time' : 'End time', now: v, text: fmt(v), left: (v / 14.4) + '%',
+          down: function (e) {
+            if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+            self.drag = { snap: JSON.stringify(self.state.sched) };
+          },
+          move: function (e) { if (self.drag) self.moveEdge(i, k, self.minuteAt(e)); },
+          up: function () {
+            var d = self.drag; self.drag = null;
+            if (d && d.snap !== JSON.stringify(self.state.sched)) self.setState({ history: self.state.history.concat([d.snap]) });
+          },
+          key: function (e) {
+            var step = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 15 : (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -15 : 0;
+            if (!step) return;
+            e.preventDefault();
+            self.edit(function (bl) {
+              var x = bl[i];
+              if (k === 's') x.s = Math.max(i > 0 ? bl[i - 1].e : 0, Math.min(x.e - 15, x.s + step));
+              else x.e = Math.min(i < bl.length - 1 ? bl[i + 1].s : 1440, Math.max(x.s + 15, x.e + step));
+            });
+          } };
+      }) : [],
+      showNow: g.days.indexOf(TODAY) >= 0,
+      nowLeft: (NOW / 14.4) + '%',
+      hasFocus: !!fb,
+      barHint: fb ? fmt(fb.s) + ' – ' + fmt(fb.e) + '  Drag the ends to adjust' : 'Tap a period to adjust it, or a gap to add one',
+      openFocus: function () { self.setState({ sel: st.focus, splitAt: null }); },
+
+      listTitle: g.label,
+      items: blocks.map(function (x, i) {
+        return { range: fmt(x.s) + ' – ' + fmt(x.e), length: dur(x.e - x.s), home: !!x.h, temp: x.t.toFixed(1) + '°', color: band(x.t).color,
+          aria: fmt(x.s) + ' to ' + fmt(x.e) + ', ' + x.t + ' degrees' + (x.h ? ', only when someone is home' : '') + '. Edit',
+          pick: function () { self.setState({ sel: i, focus: i, splitAt: null }); } };
+      }),
+      noItems: blocks.length === 0,
+      add: function () {
+        var best = [0, 0];
+        gaps.forEach(function (gp) { if (gp[1] - gp[0] > best[1] - best[0]) best = gp; });
+        if (best[1] - best[0] < 30) return;
+        var len = Math.min(120, best[1] - best[0]);
+        var ns = Math.ceil((best[0] + (best[1] - best[0] - len) / 2) / 15) * 15, ne = Math.min(best[1], ns + len);
+        self.edit(function (bl) { bl.push({ s: ns, e: ne, t: 19, h: false }); bl.sort(function (a, c) { return a.s - c.s; }); return bl.findIndex(function (y) { return y.s === ns; }); });
+      },
+      footer: (mixed ? 'These days currently differ. Editing here makes them all match. ' : '') + (blocks.length ? 'Heating is off outside these times, ' + dur(total) + ' a day.' : 'Add a period to heat this room.'),
+
+      copyLabel: 'Copy ' + LONG[srcDay] + ' to other days',
+      openCopy: function () { self.setState({ copy: {} }); },
+      copyOn: !!copy,
+      closeCopy: function () { self.setState({ copy: null }); },
+      copyTitle: 'Copy ' + LONG[srcDay] + ' to',
+      copyShortcuts: [['Weekdays', DAYS.slice(0, 5)], ['Weekend', ['Sat', 'Sun']], ['All days', DAYS.slice()]].map(function (c) {
+        var on = !!copy && sameSet(c[1]);
+        return { label: c[0], on: on, style: on ? 'background:#F2EEE8;color:#14120F;' : 'background:#2A2723;color:#F2EEE8;', pick: function () { setCopy(c[1]); } };
+      }),
+      copyRows: DAYS.map(function (d) {
+        var src = d === srcDay, on = src || (!!copy && !!copy[d]);
+        return { label: LONG[d], on: on, disabled: src, note: src ? 'Copying from' : '', tick: on ? 1 : 0,
+          color: src ? '#A39C92' : '#F2EEE8',
+          boxStyle: on ? 'background:' + (src ? '#5C564F' : '#E8896C') + ';' : 'box-shadow:inset 0 0 0 2px #5C564F;',
+          pick: function () { if (src) return; var o = Object.assign({}, copy); if (o[d]) delete o[d]; else o[d] = true; self.setState({ copy: o }); } };
+      }),
+      copyDisabled: copyCount === 0,
+      copyBtn: copyCount ? 'Copy to ' + copyCount + (copyCount === 1 ? ' day' : ' days') : 'Choose days',
+      copyBtnStyle: copyCount ? 'background:#E8896C;color:#14120F;' : 'background:#2A2723;color:#5C564F;',
+      doCopy: function () {
+        if (!copyCount) return;
+        var next = clone(st.sched);
+        DAYS.forEach(function (d) { if (copy[d]) next[d] = clone(blocks); });
+        self.commit(next, { copy: null });
+        self.showToast('Copied to ' + copyCount + (copyCount === 1 ? ' day' : ' days'));
+      },
+
+      week: week,
+      legend: Object.keys(used).map(function (k) { return { label: k, color: used[k] }; }),
+
+      toastOn: !!st.toast,
+      toastText: st.toast || '',
+
+      sheet: !!b,
+      closeSheet: function () { self.setState({ sel: null }); },
+      sheetDays: g.label,
+      selTemp: b ? b.t.toFixed(1) + '°' : '',
+      selBand: b ? band(b.t).name : '',
+      selColor: b ? band(b.t).color : '#F2EEE8',
+      tempDown: function () { setB(function (x) { x.t = Math.max(5, x.t - 0.5); }); },
+      tempUp: function () { setB(function (x) { x.t = Math.min(25, x.t + 0.5); }); },
+      steppers: b ? [
+        { label: 'Starts', value: fmt(b.s), decLabel: 'Start 15 minutes earlier', incLabel: 'Start 15 minutes later',
+          dec: function () { setB(function (x) { x.s = Math.max(prevEnd, x.s - 15); }); },
+          inc: function () { setB(function (x) { x.s = Math.min(x.e - 15, x.s + 15); }); } },
+        { label: 'Ends', value: fmt(b.e), decLabel: 'End 15 minutes earlier', incLabel: 'End 15 minutes later',
+          dec: function () { setB(function (x) { x.e = Math.max(x.s + 15, x.e - 15); }); },
+          inc: function () { setB(function (x) { x.e = Math.min(nextStart, x.e + 15); }); } }
+      ] : [],
+      selHome: b ? !!b.h : false,
+      switchBg: b && b.h ? '#E8896C' : '#4A453F',
+      knobLeft: b && b.h ? '22px' : '2px',
+      togglePresence: function () { setB(function (x) { x.h = !x.h; }); },
+      presenceCaption: b ? (b.h ? 'Turns off while everyone’s away. Heats to ' + b.t.toFixed(1) + '° when someone’s home.' : 'Heats to ' + b.t.toFixed(1) + '° even when everyone’s away.') : '',
+
+      splitDisabled: !canSplit,
+      splitColor: canSplit ? '#E8896C' : '#5C564F',
+      splitLabelColor: canSplit ? '#F2EEE8' : '#5C564F',
+      splitTime: canSplit ? fmt(splitAt) : '–',
+      splitEarlier: function () { if (canSplit) self.setState({ splitAt: Math.max(b.s + 15, splitAt - 15) }); },
+      splitLater: function () { if (canSplit) self.setState({ splitAt: Math.min(b.e - 15, splitAt + 15) }); },
+      split: function () {
+        if (!canSplit) return;
+        self.edit(function (bl) { var x = bl[st.sel]; bl.splice(st.sel + 1, 0, { s: splitAt, e: x.e, t: x.t, h: x.h }); x.e = splitAt; });
+        self.setState({ splitAt: null });
+      },
+      hasPrev: !!b && st.sel > 0,
+      hasNext: !!b && st.sel < blocks.length - 1,
+      prevHint: b && st.sel > 0 ? fmt(blocks[st.sel - 1].s) + ' – ' + fmt(b.e) : '',
+      nextHint: b && st.sel < blocks.length - 1 ? fmt(b.s) + ' – ' + fmt(blocks[st.sel + 1].e) : '',
+      mergePrev: function () {
+        self.edit(function (bl) { var i = st.sel, x = bl[i]; x.s = bl[i - 1].s; bl.splice(i - 1, 1); }, st.sel - 1);
+        self.setState({ focus: st.sel - 1 });
+      },
+      mergeNext: function () {
+        self.edit(function (bl) { var i = st.sel, x = bl[i]; x.e = bl[i + 1].e; bl.splice(i + 1, 1); });
+      },
+      del: function () { self.edit(function (bl) { bl.splice(st.sel, 1); }, null); self.setState({ focus: null }); self.showToast('Period deleted'); },
+      dialog: st.dialog
+    };
+  }
+}
+</script>
+
+
+</body></html>

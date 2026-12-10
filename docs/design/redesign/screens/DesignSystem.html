@@ -1,0 +1,388 @@
+<!-- Decoded from redesign.html v1.1 (nested bundler). @font-face rules (base64 Inter woff2) removed. -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Heatwise design system</title>
+<!-- runtime/React script bundle omitted -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style></style>
+<style>
+body{margin:0}
+button{font-family:inherit}
+a{color:#E8896C}a:hover{color:#F0A085}
+</style>
+</helmet>
+<div style="width: 1280px; height: 4150px; box-sizing: border-box; padding: 64px; background: #14120F; color: #F2EEE8; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 64px">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Heatwise · Simple (iOS-style) · dark</div>
+<h1 style="margin: 0; font-size: 56px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1">Design system</h1>
+<p style="margin: 0; max-width: 760px; font-size: 17px; line-height: 1.5; color: #C9C2B8">Native iOS patterns, one thing at a time, words before colour, and warm only when something is heating. Full rules for implementers: <b style="color: #F2EEE8">project/design-system/README.md</b>. Exact values: <b style="color: #F2EEE8">project/design-system/tokens.json</b>. Reference screens: Home, Room, Schedule.</p>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 700">Colour</h2>
+<sc-for list="{{palettes}}" as="p" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">{{p.title}}</div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{p.items}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 64px; border-radius: 12px; box-shadow: inset 0 0 0 1px #36322D; background: {{c.hex}}"></div>
+<div style="font-size: 13px; font-weight: 600">{{c.name}}</div>
+<div style="font-size: 12px; color: #A39C92; font-variant-numeric: tabular-nums">{{c.hex}}</div>
+<div style="font-size: 12px; color: #8E877E; line-height: 1.35">{{c.use}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #211E1A; border-radius: 12px; font-size: 15px; color: #C9C2B8; max-width: 900px">
+<svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="#EBC46A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg>
+<span>Contrast: caption #8E877E only on canvas, sheet or surface. On raised, heating or chip surfaces use tertiary #A39C92.</span>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 700">Type</h2>
+<div style="background: #211E1A; border-radius: 16px; overflow: hidden">
+<sc-for list="{{types}}" as="t" hint-placeholder-count="10">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #2E2A26">
+<span style="{{t.style}}">{{t.sample}}</span>
+<span style="flex: none; text-align: right; font-size: 12px; color: #A39C92; line-height: 1.4"><b style="color: #C9C2B8; font-weight: 600">{{t.name}}</b><br>{{t.spec}}</span>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; color: #8E877E; line-height: 1.4">System font (SF Pro) on device, Inter on web. Tabular numerals for every time, temperature and percentage.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 700">Space, size, radius</h2>
+<div style="background: #211E1A; border-radius: 16px; overflow: hidden">
+<sc-for list="{{metrics}}" as="m" hint-placeholder-count="12">
+<div style="display: flex; align-items: center; gap: 16px; height: 44px; padding: 0 20px; border-bottom: 1px solid #2E2A26; font-size: 15px">
+<span style="flex: 1; color: #C9C2B8">{{m.name}}</span>
+<span style="font-weight: 600; font-variant-numeric: tabular-nums">{{m.value}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-end">
+<sc-for list="{{radii}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: 64px; height: 64px; background: #2A2723; box-shadow: inset 0 0 0 1px #36322D; border-radius: {{r.css}}"></div>
+<div style="font-size: 12px; color: #A39C92">{{r.label}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 700">Components</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Room card · idle</div>
+<div style="background: #211E1A; border-radius: 16px; padding: 14px 16px 16px">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 26px"><span style="flex: 1; font-size: 17px; font-weight: 600">Downstairs</span><svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg></div>
+<div style="margin-top: 6px; font-size: 56px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums">21.6°</div>
+<div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 15px"><span><b style="font-weight: 600">Set to 21.5°</b><span style="color: #8E877E"> until 22:00</span></span><span style="display: inline-flex; align-items: center; gap: 4px; color: #A39C92"><svg width="13" height="13" sc-camel-view-box="0 0 24 24" fill="none" stroke="#7FB3E0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg>48%</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Room card · manual and heating</div>
+<div style="background: #34221B; box-shadow: inset 0 0 0 1px #4A2C21; border-radius: 16px; overflow: hidden">
+<div style="padding: 14px 16px 16px">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 26px"><span style="flex: 1; font-size: 17px; font-weight: 600">Upstairs</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>Manual</span>
+<svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg></div>
+<div style="margin-top: 6px; font-size: 56px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums">22.0°</div>
+<div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 15px"><span style="display: inline-flex; align-items: center; gap: 6px"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="#F0A085" stroke="#F0A085" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1.4 1.8 2.3 2.5 2.8z"></path></svg><span><b style="font-weight: 600; color: #F0A085">Heating to 22.5°</b><span style="color: #A39C92"> until 22:00</span></span></span><span style="display: inline-flex; align-items: center; gap: 4px; color: #A39C92"><svg width="13" height="13" sc-camel-view-box="0 0 24 24" fill="none" stroke="#7FB3E0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg>52%</span></div>
+</div>
+<div style="height: 48px; display: flex; align-items: center; padding: 0 16px; border-top: 1px solid #4A2C21; color: #E8896C; font-size: 15px; font-weight: 600">Resume schedule</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Status line · all states</div>
+<div style="background: #211E1A; border-radius: 16px; padding: 8px 16px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 6px; height: 44px; font-size: 15px; border-bottom: 1px solid #2E2A26"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="#F0A085" stroke="#F0A085" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1.4 1.8 2.3 2.5 2.8z"></path></svg><span><b style="font-weight: 600; color: #F0A085">Heating to 22.5°</b><span style="color: #8E877E"> until 22:00</span></span></div>
+<div style="display: flex; align-items: center; height: 44px; font-size: 15px; border-bottom: 1px solid #2E2A26"><span><b style="font-weight: 600">Set to 21.5°</b><span style="color: #8E877E"> until 22:00</span></span></div>
+<div style="display: flex; align-items: center; gap: 8px; height: 44px; font-size: 15px; border-bottom: 1px solid #2E2A26"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600">Boost</span><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="#F0A085" stroke="#F0A085" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1.4 1.8 2.3 2.5 2.8z"></path></svg><span><b style="font-weight: 600; color: #F0A085">Boosting</b><span style="color: #8E877E"> until 13:45</span></span></div>
+<div style="display: flex; align-items: center; height: 44px; font-size: 15px"><b style="font-weight: 600; color: #A39C92">Off while everyone’s away</b></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Segmented · primary and secondary</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; background: #211E1A; border-radius: 10px">
+<span style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #F2EEE8; color: #14120F; font-size: 15px; font-weight: 600">Home</span>
+<span style="height: 36px; display: flex; align-items: center; justify-content: center; color: #C9C2B8; font-size: 15px; font-weight: 600">Away</span>
+<span style="height: 36px; display: flex; align-items: center; justify-content: center; color: #C9C2B8; font-size: 15px; font-weight: 600">Off</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 2px; background: #211E1A; border-radius: 10px">
+<span style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #3A3631; color: #F2EEE8; font-size: 14px; font-weight: 600">Weekdays&nbsp;<span style="font-weight: 400; color: #A39C92">Mon–Fri</span></span>
+<span style="height: 36px; display: flex; align-items: center; justify-content: center; color: #A39C92; font-size: 14px; font-weight: 600">Weekend&nbsp;<span style="font-weight: 400; color: #8E877E">Sat–Sun</span></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<span style="height: 48px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; font-weight: 600; {{d.style}}"><span>{{d.l}}</span><span style="width: 4px; height: 4px; border-radius: 2px; background: {{d.dot}}"></span></span>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Grouped list · row types</div>
+<div style="background: #211E1A; border-radius: 12px; overflow: hidden; font-size: 17px">
+<div style="height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid #2E2A26"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="#A39C92" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">Schedule</span><span style="color: #A39C92">Each day</span><svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg></div>
+<div style="height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #2E2A26"><span>Repeat</span><span style="display: inline-flex; align-items: center; gap: 6px; color: #A39C92">Weekdays &amp; weekend<svg width="12" height="14" sc-camel-view-box="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5L6 1.5 9.5 5M2.5 9L6 12.5 9.5 9"></path></svg></span></div>
+<div style="height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid #2E2A26"><span style="width: 10px; height: 10px; border-radius: 5px; background: #E8896C"></span><span style="flex: 1"><span style="display: block; font-variant-numeric: tabular-nums">07:30 – 22:00</span><span style="display: block; font-size: 13px; color: #8E877E">14 h 30 min · When home</span></span><span style="font-weight: 600">21.5°</span><svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg></div>
+<div style="height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: #E8896C"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add heating period</div>
+</div>
+<div style="padding: 0 16px; font-size: 13px; color: #8E877E; line-height: 1.4">Footer: heating is off outside these times · 14 h 30 min a day.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Sheet content · switch, actions</div>
+<div style="background: #1C1A17; border-radius: 16px; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="width: 36px; height: 5px; border-radius: 3px; background: #3A3631; margin: 0 auto"></div>
+<div style="background: #2A2723; border-radius: 12px; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 17px"><span style="flex: 1">Only when someone’s home</span><span style="width: 51px; height: 31px; border-radius: 16px; background: #E8896C; position: relative; flex: none"><span style="position: absolute; top: 2px; left: 22px; width: 27px; height: 27px; border-radius: 14px; background: #FFFFFF"></span></span></div>
+<div style="background: #2A2723; border-radius: 12px; overflow: hidden; font-size: 17px">
+<div style="height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #36322D; color: #E8896C"><span>Split in two</span><span style="font-size: 15px; color: #A39C92">at 14:45</span></div>
+<div style="height: 52px; display: flex; align-items: center; padding: 0 16px; color: #FF7B6B">Delete period</div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Buttons · Boost idle and active</div>
+<div style="height: 50px; border-radius: 12px; background: #211E1A; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600"><svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"></path></svg>Boost for 30 min</div>
+<div style="height: 50px; border-radius: 12px; background: #34221B; box-shadow: inset 0 0 0 1px #4A2C21; color: #F0A085; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600"><svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"></path></svg>Stop boost</div>
+<div style="display: flex; gap: 16px; align-items: center">
+<span style="width: 56px; height: 56px; border-radius: 28px; background: #211E1A; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="#F2EEE8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></span>
+<span style="width: 56px; height: 56px; border-radius: 28px; background: #211E1A; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="#F2EEE8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+<span style="font-size: 17px; font-weight: 600; color: #E8896C">Save</span>
+<span style="font-size: 17px; font-weight: 600; color: #5C564F">Save</span>
+<span style="font-size: 13px; color: #8E877E">text actions: enabled / disabled</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Dial</div>
+<div style="position: relative; width: 216px; height: 216px; margin: 0 auto">
+<svg width="216" height="216" sc-camel-view-box="0 0 240 240" aria-hidden="true" style="position: absolute; inset: 0">
+<circle cx="120" cy="120" r="100" fill="none" stroke="#211E1A" stroke-width="14" stroke-linecap="round" stroke-dasharray="471.24 628.32" transform="rotate(135 120 120)"></circle>
+<circle cx="120" cy="120" r="100" fill="none" stroke="#E8896C" stroke-width="14" stroke-linecap="round" stroke-dasharray="413.78 628.32" transform="rotate(135 120 120)"></circle>
+<circle cx="217.8" cy="140.8" r="13" fill="#F2EEE8" stroke="#14120F" stroke-width="3"></circle>
+</svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<div style="font-size: 12px; color: #8E877E">Set to</div>
+<div style="font-size: 52px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; color: #F0A085; font-variant-numeric: tabular-nums">22.5°</div>
+<div style="font-size: 13px; color: #A39C92">21.6° now</div>
+</div>
+</div>
+<div style="font-size: 13px; color: #8E877E; line-height: 1.4; text-align: center">Drag the knob; − / + in the bottom gap; 0.5° steps, 5–25°, below 5° is Off.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">24-hour bar</div>
+<div style="position: relative; height: 40px; border-radius: 10px; background: #211E1A; overflow: hidden">
+<div style="position: absolute; top: 0; bottom: 0; left: 31.25%; width: 60.4%; border-radius: 6px; background: #E8896C"></div>
+<div style="position: absolute; top: 0; bottom: 0; left: 55.1%; width: 2px; background: #F2EEE8"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #8E877E"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: #C9C2B8">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="4">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{b.hex}}"></span>{{b.label}}</span>
+</sc-for>
+</div>
+</div>
+
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 700">States and extras</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Chips · manual source and presence</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>Manual</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>Manual on device</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>Found on device</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>Manual in HA</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #2E2A26; color: #C9C2B8; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Arriving</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #2E2A26; color: #C9C2B8; font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Away</span>
+</div>
+<div style="font-size: 13px; color: #8E877E; line-height: 1.4">Amber = where a manual setting came from. Neutral = who’s home. Chips never wrap; the room name truncates.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Status line · problem states</div>
+<div style="background: #211E1A; border-radius: 16px; padding: 8px 16px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 6px; height: 44px; font-size: 15px; border-bottom: 1px solid #2E2A26"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="#EBC46A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v4M12 17.5v.5"></path></svg><span><b style="font-weight: 600; color: #EBC46A">Unavailable</b><span style="color: #8E877E"> since 09:12</span></span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px; font-size: 15px; border-bottom: 1px solid #2E2A26"><span><b style="font-weight: 600">Set to 19.0°</b><span style="color: #8E877E"> until 22:30</span></span><span style="display: inline-flex; align-items: center; gap: 4px; color: #EBC46A; font-size: 13px; font-weight: 600"><svg width="13" height="13" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>14 min old</span></div>
+<div style="display: flex; align-items: center; gap: 8px; height: 44px; font-size: 15px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E8896C"></span><span><b style="font-weight: 600">Setting to 21.0°</b><span style="color: #8E877E"> waiting for the thermostat</span></span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Undo · nav button and toast</div>
+<div style="display: flex; align-items: center; gap: 16px; height: 44px">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="#E8896C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+<span style="font-size: 17px; font-weight: 600; color: #E8896C">Save</span>
+<span style="font-size: 13px; color: #8E877E">Undo sits left of Save</span>
+</div>
+<div style="height: 50px; background: #2A2723; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 15px"><span>Heating off</span><span style="color: #E8896C; font-weight: 600">Undo</span></div>
+<div style="height: 50px; background: #2A2723; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 15px"><span>Period deleted</span><span style="color: #E8896C; font-weight: 600">Undo</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Day bar · selected with handles</div>
+<div style="position: relative; height: 40px; border-radius: 10px; background: #211E1A; margin-top: 8px">
+<div style="position: absolute; top: 0; bottom: 0; left: 31.25%; width: 60.4%; border-radius: 6px; background: #E8896C; box-shadow: inset 0 0 0 2px #F2EEE8"></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: 31.25%; width: 32px; margin-left: -16px; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 32px; border-radius: 4px; background: #F2EEE8; box-shadow: 0 0 0 2px #14120F"></span></div>
+<div style="position: absolute; top: -8px; bottom: -8px; left: 91.65%; width: 32px; margin-left: -16px; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 32px; border-radius: 4px; background: #F2EEE8; box-shadow: 0 0 0 2px #14120F"></span></div>
+</div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: #8E877E"><span>07:30 – 22:00  Drag the ends to adjust</span><span style="color: #E8896C; font-weight: 600">Edit period</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">This week</div>
+<div style="background: #211E1A; border-radius: 12px; padding: 4px 0">
+<sc-for list="{{weekDemo}}" as="w" hint-placeholder-count="4">
+<div style="height: 36px; display: flex; align-items: center; gap: 12px; padding: 0 16px; {{w.row}}">
+<span style="width: 34px; font-size: 15px; font-weight: {{w.weight}}; color: {{w.color}}">{{w.d}}</span>
+<span style="flex: 1; position: relative; height: 10px; border-radius: 5px; background: #14120F; overflow: hidden"><span style="position: absolute; top: 0; bottom: 0; border-radius: 5px; background: #E8896C; {{w.seg}}"></span></span>
+<span style="width: 80px; text-align: right; font-size: 13px; font-weight: 600; color: #EBC46A">{{w.flag}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #8E877E; text-transform: uppercase; letter-spacing: 0.04em">Custom override and Boost countdown</div>
+<div style="background: #2A2723; border-radius: 14px; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 17px"><span style="color: #E8896C; font-weight: 700; width: 16px">✓</span><span style="flex: 1">Custom</span><span style="color: #A39C92; font-size: 22px">−</span><span style="font-size: 15px; font-weight: 600; min-width: 84px; text-align: center">2 h 30 min</span><span style="color: #A39C92; font-size: 22px">+</span></div>
+<div style="height: 50px; border-radius: 12px; background: #34221B; box-shadow: inset 0 0 0 1px #4A2C21; color: #F0A085; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600"><svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"></path></svg>Stop boost<span style="font-size: 15px; font-weight: 400; color: #A39C92">28 min left</span></div>
+</div>
+
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="background: #211E1A; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 17px; font-weight: 600">Do</h3>
+<div style="font-size: 15px; color: #C9C2B8; line-height: 1.5">Say the state in words: “Heating to 22.5° until 22:00”.<br>Spell days out: Weekdays, Weekend, Monday.<br>24-hour times, en dash ranges: 07:30 – 22:00.<br>One decimal, degree sign, no C: 21.5°.<br>Sentence case for every label.</div>
+</div>
+<div style="background: #211E1A; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 17px; font-weight: 600">Don’t</h3>
+<div style="font-size: 15px; color: #C9C2B8; line-height: 1.5">Wkday / Wkend, or other clipped words.<br>Warm colour on anything that isn’t heating.<br>Icons or colour without text.<br>Gradients, glows, emoji, left-border cards.<br>“Off” blocks in a schedule: off is the gap.</div>
+</div>
+<div style="background: #211E1A; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 17px; font-weight: 600">Always</h3>
+<div style="font-size: 15px; color: #C9C2B8; line-height: 1.5">Touch targets 44 px or more.<br>Text 4.5:1 or better.<br>Real buttons, links, switches, sliders.<br>Tabular numerals for numbers.<br>Back label = previous screen’s title.</div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:4150}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      palettes: [
+        { title: 'Backgrounds', items: [
+          { name: 'Canvas', hex: '#14120F', use: 'Screen' },
+          { name: 'Sheet', hex: '#1C1A17', use: 'Bottom sheet' },
+          { name: 'Surface', hex: '#211E1A', use: 'Lists, cards, tracks' },
+          { name: 'Raised', hex: '#2A2723', use: 'In sheets, menus, alerts' },
+          { name: 'Selected', hex: '#3A3631', use: 'Secondary segment thumb' },
+          { name: 'Inverse', hex: '#F2EEE8', use: 'Primary segment, day chip, knob' },
+          { name: 'Heating', hex: '#34221B', use: 'Heating card + #4A2C21 inset' },
+          { name: 'Manual chip', hex: '#3A3326', use: 'Manual / Boost chip' }
+        ] },
+        { title: 'Text and lines', items: [
+          { name: 'Primary', hex: '#F2EEE8', use: 'Titles, values' },
+          { name: 'Secondary', hex: '#C9C2B8', use: 'Supporting body' },
+          { name: 'Tertiary', hex: '#A39C92', use: 'Values, captions on raised' },
+          { name: 'Caption', hex: '#8E877E', use: 'Headers, footers, “until”' },
+          { name: 'Disabled', hex: '#5C564F', use: 'Disabled, chevrons' },
+          { name: 'Separator', hex: '#2E2A26', use: 'Dividers on surface' },
+          { name: 'Separator raised', hex: '#36322D', use: 'Dividers on raised' },
+          { name: 'Switch off', hex: '#4A453F', use: 'Switch track off' }
+        ] },
+        { title: 'Accents', items: [
+          { name: 'Action', hex: '#E8896C', use: 'Tappable text, switch on, arc' },
+          { name: 'Heating text', hex: '#F0A085', use: 'Flame, “Heating to”' },
+          { name: 'Manual', hex: '#EBC46A', use: 'Manual chip, unsaved' },
+          { name: 'Destructive', hex: '#FF7B6B', use: 'Delete, Discard, alert dot' },
+          { name: 'Humidity', hex: '#7FB3E0', use: 'Droplet icon only' }
+        ] },
+        { title: 'Temperature bands (schedule periods)', items: [
+          { name: 'Frost', hex: '#7FB3E0', use: '≤ 12.0°' },
+          { name: 'Eco', hex: '#EBC46A', use: '12.5 – 18.0°' },
+          { name: 'Comfort', hex: '#E8896C', use: '18.5 – 21.5°' },
+          { name: 'Warm', hex: '#EE6B5C', use: '≥ 22.0°' }
+        ] }
+      ],
+      types: [
+        { name: 'Large title', spec: '34 / 700 · −0.02em', sample: 'Downstairs', style: 'font-size:34px;font-weight:700;letter-spacing:-0.02em' },
+        { name: 'Display', spec: '64 / 300 · dial target', sample: '21.5°', style: 'font-size:64px;font-weight:300;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums' },
+        { name: 'Display card', spec: '56 / 300 · current temp', sample: '22.0°', style: 'font-size:56px;font-weight:300;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums' },
+        { name: 'Headline', spec: '17 / 600', sample: 'Upstairs', style: 'font-size:17px;font-weight:600' },
+        { name: 'Body', spec: '17 / 400', sample: 'Add heating period', style: 'font-size:17px' },
+        { name: 'Callout strong', spec: '15 / 600 · status lead', sample: 'Heating to 22.5°', style: 'font-size:15px;font-weight:600;color:#F0A085' },
+        { name: 'Callout', spec: '15 / 400', sample: 'until 22:00', style: 'font-size:15px;color:#8E877E' },
+        { name: 'Footnote', spec: '13 / 400 · lh 1.4', sample: 'Turns off while everyone’s away.', style: 'font-size:13px;color:#8E877E' },
+        { name: 'Section header', spec: '13 · uppercase · 0.04em', sample: 'ROOMS', style: 'font-size:13px;color:#8E877E;letter-spacing:0.04em' },
+        { name: 'Chip', spec: '13 / 600', sample: 'Manual', style: 'font-size:13px;font-weight:600;color:#EBC46A' }
+      ],
+      metrics: [
+        { name: 'Screen inset (cards, lists)', value: '16' },
+        { name: 'Title inset', value: '20' },
+        { name: 'Section header / footer inset', value: '32' },
+        { name: 'Gap between cards', value: '12' },
+        { name: 'Gap between sections', value: '20 – 24' },
+        { name: 'Touch target minimum', value: '44 × 44' },
+        { name: 'Row: standard / sheet / two-line', value: '50 / 52 / 56' },
+        { name: 'Segmented height', value: '36' },
+        { name: 'Chip height', value: '26' },
+        { name: 'Round button', value: '56' },
+        { name: 'Dial / stroke / knob r', value: '270 / 14 / 13' },
+        { name: 'Temperature step / range', value: '0.5° · 5–25°' },
+        { name: 'Time step / Boost', value: '15 min · 30 min at 25°' }
+      ],
+      radii: [
+        { css: '8px', label: '8 thumb' },
+        { css: '10px', label: '10 track' },
+        { css: '12px', label: '12 list' },
+        { css: '14px', label: '14 menu' },
+        { css: '16px', label: '16 card' },
+        { css: '32px', label: 'pill' }
+      ],
+      days: ['M','T','W','T','F','S','S'].map(function (l, i) {
+        return { l: l, style: i === 1 ? 'background:#F2EEE8;color:#14120F;' : 'color:#C9C2B8;', dot: i === 1 ? '#E8896C' : 'transparent' };
+      }),
+      weekDemo: [
+        { d: 'Mon', seg: 'left:31%;width:61%;', flag: '', weight: 500, color: '#A39C92', row: '' },
+        { d: 'Tue', seg: 'left:31%;width:61%;', flag: '', weight: 700, color: '#F2EEE8', row: 'background:#2A2723;' },
+        { d: 'Wed', seg: 'left:0;width:0;', flag: 'No heating', weight: 500, color: '#A39C92', row: '' },
+        { d: 'Thu', seg: 'left:12%;width:15%;', flag: 'Differs', weight: 500, color: '#A39C92', row: '' }
+      ],
+      bands: [
+        { hex: '#7FB3E0', label: 'Frost' }, { hex: '#EBC46A', label: 'Eco' },
+        { hex: '#E8896C', label: 'Comfort' }, { hex: '#EE6B5C', label: 'Warm' }
+      ]
+    };
+  }
+}
+</script>
+
+
+</body></html>

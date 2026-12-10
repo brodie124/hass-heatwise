@@ -1,0 +1,242 @@
+<!-- Decoded from redesign.html v1.1 (nested bundler). @font-face rules (base64 Inter woff2) removed. -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Heatwise — Downstairs</title>
+<!-- runtime/React script bundle omitted -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style></style>
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+.b:focus-visible{outline:2px solid #F2EEE8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14120F; color: #F2EEE8; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 0 4px; height: 44px">
+<a class="b" href="Home.dc.html" aria-label="Back to Heatwise" style="height: 44px; min-width: 44px; padding: 0 8px; color: #E8896C; display: flex; align-items: center; gap: 2px; font-size: 17px; box-sizing: border-box">
+<svg width="13" height="21" sc-camel-view-box="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2L2.5 10.5 11 19"></path></svg>
+<span style="margin-left: 4px">Heatwise</span>
+</a>
+<button class="b" aria-label="Room settings" style="width: 44px; height: 44px; border: 0; background: transparent; color: #F2EEE8; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+</button>
+</div>
+
+<div style="padding: 4px 20px 0">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15">Downstairs</h1>
+</div>
+
+<div style="position: relative; width: 270px; height: 270px; margin: 12px auto 0">
+<svg width="270" height="270" sc-camel-view-box="0 0 240 240" aria-hidden="true" style="position: absolute; inset: 0">
+<circle cx="120" cy="120" r="100" fill="none" stroke="#211E1A" stroke-width="14" stroke-linecap="round" stroke-dasharray="471.24 628.32" transform="rotate(135 120 120)"></circle>
+<circle cx="120" cy="120" r="100" fill="none" stroke="{{arcColor}}" stroke-opacity="{{arcOpacity}}" stroke-width="14" stroke-linecap="round" stroke-dasharray="{{arcDash}}" transform="rotate(135 120 120)"></circle>
+<circle cx="{{knobX}}" cy="{{knobY}}" r="13" fill="#F2EEE8" stroke="#14120F" stroke-width="3"></circle>
+</svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none">
+<div style="font-size: 13px; color: #8E877E; min-height: 16px">{{dialLabel}}</div>
+<div style="font-size: 64px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; color: {{dialColor}}">{{dialValue}}</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; color: #A39C92; font-variant-numeric: tabular-nums">
+<span>{{cur}} now</span>
+<span style="display: inline-flex; align-items: center; gap: 3px"><svg width="12" height="12" sc-camel-view-box="0 0 24 24" fill="none" stroke="#7FB3E0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg>48%</span>
+</div>
+</div>
+<div class="b" role="slider" tabindex="0" aria-label="Target temperature" aria-valuemin="4.5" aria-valuemax="25" aria-valuenow="{{sliderNow}}" aria-valuetext="{{sliderText}}" sc-camel-on-pointer-down="{{dragStart}}" sc-camel-on-pointer-move="{{dragMove}}" sc-camel-on-pointer-up="{{dragEnd}}" sc-camel-on-pointer-cancel="{{dragEnd}}" sc-camel-on-key-down="{{key}}" style="position: absolute; inset: 0; border-radius: 50%; touch-action: none; cursor: grab"></div>
+<button class="b" aria-label="Lower temperature" sc-camel-on-click="{{down}}" style="position: absolute; left: 76px; top: 222px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #A39C92; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+</button>
+<button class="b" aria-label="Raise temperature" sc-camel-on-click="{{up}}" style="position: absolute; right: 76px; top: 222px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #A39C92; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 20px 0; min-height: 28px; font-size: 15px">
+<sc-if value="{{showChip}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: #3A3326; color: #EBC46A; font-size: 13px; font-weight: 600">
+<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path></svg>
+{{chipLabel}}</span>
+</sc-if>
+<sc-if value="{{heating}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="#F0A085" stroke="#F0A085" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1.4 1.8 2.3 2.5 2.8z"></path></svg></sc-if>
+<span><b style="font-weight: 600; color: {{leadColor}}">{{lead}}</b><span style="color: #8E877E">{{rest}}</span></span>
+</div>
+
+<sc-if value="{{showOverride}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 20px 16px 0; background: #211E1A; border-radius: 12px; overflow: hidden">
+<button class="b" sc-camel-on-click="{{openKeep}}" aria-haspopup="true" style="width: 100%; height: 50px; border: 0; border-bottom: 1px solid #2E2A26; background: transparent; color: #F2EEE8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 17px">
+<span>Keep this until</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #A39C92">{{keepName}}
+<svg width="12" height="14" sc-camel-view-box="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5L6 1.5 9.5 5M2.5 9L6 12.5 9.5 9"></path></svg>
+</span>
+</button>
+<button class="b" sc-camel-on-click="{{resume}}" style="width: 100%; height: 50px; border: 0; background: transparent; color: #E8896C; font-size: 17px; text-align: left; padding: 0 16px">Resume schedule</button>
+</div>
+</sc-if>
+
+<button class="b" sc-camel-on-click="{{boost}}" aria-label="{{boostAria}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: 20px 16px 0; height: 50px; border: 0; border-radius: 12px; font-size: 17px; font-weight: 600; {{boostStyle}}">
+<svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"></path></svg>
+<span>{{boostLabel}}</span>
+<sc-if value="{{boosting}}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; font-weight: 400; color: #A39C92; font-variant-numeric: tabular-nums">{{boostLeft}}</span></sc-if>
+</button>
+
+<div style="margin: 20px 16px 0; background: #211E1A; border-radius: 12px; overflow: hidden">
+<a class="b" href="Simple.dc.html" style="height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 17px; box-sizing: border-box">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="#A39C92" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<span style="flex: 1">Schedule</span>
+<span style="color: #A39C92">Each day</span>
+<svg width="8" height="14" sc-camel-view-box="0 0 8 14" fill="none" stroke="#5C564F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"></path></svg>
+</a>
+</div>
+
+<sc-if value="{{keepMenu}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close" sc-camel-on-click="{{closeKeep}}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.5)"></button>
+<div role="menu" aria-label="Keep this until" style="position: absolute; left: 8px; right: 8px; bottom: 34px; display: flex; flex-direction: column; gap: 8px">
+<div style="background: #2A2723; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 16px; text-align: center; font-size: 13px; color: #A39C92; border-bottom: 1px solid #36322D">Keep {{keepTarget}} until</div>
+<sc-for list="{{keepOpts}}" as="o" hint-placeholder-count="4">
+<button class="b" role="menuitemradio" aria-checked="{{o.on}}" sc-camel-on-click="{{o.pick}}" style="width: 100%; height: 56px; border: 0; border-bottom: 1px solid #36322D; background: transparent; color: #F2EEE8; display: flex; align-items: center; gap: 10px; padding: 0 16px; text-align: left">
+<span style="width: 16px; flex: none; color: #E8896C; font-weight: 700">{{o.check}}</span>
+<span style="flex: 1; font-size: 17px">{{o.label}}</span>
+<span style="font-size: 15px; color: #A39C92; font-variant-numeric: tabular-nums">{{o.when}}</span>
+</button>
+</sc-for>
+<div style="display: flex; align-items: center; height: 56px; padding: 0 6px 0 16px; gap: 10px">
+<span style="width: 16px; flex: none; color: #E8896C; font-weight: 700">{{customCheck}}</span>
+<button class="b" role="menuitemradio" aria-checked="{{customOn}}" sc-camel-on-click="{{pickCustom}}" style="flex: 1; height: 44px; border: 0; background: transparent; color: #F2EEE8; font-size: 17px; text-align: left; padding: 0">Custom</button>
+<button class="b" aria-label="Shorter" sc-camel-on-click="{{customLess}}" style="width: 40px; height: 44px; border: 0; background: transparent; color: #A39C92; font-size: 22px">−</button>
+<span style="min-width: 84px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{customText}}</span>
+<button class="b" aria-label="Longer" sc-camel-on-click="{{customMore}}" style="width: 40px; height: 44px; border: 0; background: transparent; color: #A39C92; font-size: 22px">+</button>
+</div>
+</div>
+<button class="b" sc-camel-on-click="{{closeKeep}}" style="height: 56px; border: 0; border-radius: 14px; background: #2A2723; color: #E8896C; font-size: 17px; font-weight: 600">Cancel</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+var NOW = 13 * 60 + 14, CUR = 21.6, SCHED = { t: 21.5, until: '22:00' };
+var BOOST_MIN = 30; // from Settings › Boost length
+function durText(m) { var h = Math.floor(m / 60), mm = m % 60; return (h ? h + ' h' : '') + (h && mm ? ' ' : '') + (mm ? mm + ' min' : ''); }
+var C = 628.32, ARC = 471.24;
+function fmt(m) { m = m % 1440; var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
+var KEEPS = [
+  ['next', 'Next schedule change', function () { return SCHED.until; }],
+  ['1h', 'For 1 hour', function () { return fmt(NOW + 60); }],
+  ['2h', 'For 2 hours', function () { return fmt(NOW + 120); }],
+  ['ever', 'I change it', function () { return ''; }]
+];
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { target: SCHED.t, source: 'schedule', keep: 'next', keepMenu: false, customMin: 150, boostStart: 0 };
+  }
+  componentDidMount() { var self = this; this.tick = setInterval(function () { if (self.state.source === 'boost') self.forceUpdate(); }, 15000); }
+  componentWillUnmount() { clearInterval(this.tick); }
+  set(t) {
+    var st = this.state;
+    if (st.source === 'manual' && st.target === t) return;
+    this.setState({ target: t, source: 'manual' });
+  }
+  step(dir) {
+    var st = this.state, cur = st.source === 'boost' ? 25 : st.target;
+    if (dir > 0) this.set(cur === null ? 5 : Math.min(25, cur + 0.5));
+    else if (cur !== null) this.set(cur <= 5 ? null : cur - 0.5);
+  }
+  fromPointer(e) {
+    var r = e.currentTarget.getBoundingClientRect();
+    var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (dx * dx + dy * dy < 400) return;
+    var deg = Math.atan2(dy, dx) * 180 / Math.PI;
+    var a = (deg - 135 + 720) % 360;
+    if (a > 270) a = a > 315 ? 0 : 270;
+    var t = Math.round((4.5 + 20.5 * a / 270) * 2) / 2;
+    this.set(t < 5 ? null : Math.min(25, t));
+  }
+  renderVals() {
+    var self = this, st = this.state;
+    var boosting = st.source === 'boost';
+    var t = boosting ? 25 : st.target;
+    var off = t === null;
+    var heating = !off && CUR < t;
+    var f = off ? 0 : (t - 4.5) / 20.5;
+    var a = (135 + 270 * f) * Math.PI / 180;
+    var keepDef = KEEPS.filter(function (k) { return k[0] === st.keep; })[0] || KEEPS[0];
+    var left = Math.max(1, BOOST_MIN - Math.floor((Date.now() - st.boostStart) / 60000));
+    function stepCustom(m, dir) { var step = (dir > 0 ? m < 60 : m <= 60) ? 5 : 15; return Math.max(5, Math.min(720, m + dir * step)); }
+    var until = st.source === 'schedule' ? ' until ' + SCHED.until
+      : boosting ? ' until ' + fmt(NOW + BOOST_MIN)
+      : st.keep === 'custom' ? ' until ' + fmt(NOW + st.customMin)
+      : (keepDef[0] === 'ever' ? ' until you change it' : ' until ' + keepDef[2]());
+    var lead = boosting ? 'Boosting' : off ? 'Off' : (heating ? 'Heating to ' : 'Set to ') + t.toFixed(1) + '°';
+    var warm = heating ? '#E8896C' : '#C9C2B8';
+    return {
+      dialLabel: boosting ? 'Boost' : (off ? '' : 'Set to'),
+      dialValue: off ? 'Off' : t.toFixed(1) + '°',
+      dialColor: off ? '#A39C92' : (heating ? '#F0A085' : '#F2EEE8'),
+      cur: CUR.toFixed(1) + '°',
+      arcDash: (ARC * f).toFixed(2) + ' ' + C,
+      arcColor: warm,
+      arcOpacity: off ? 0 : 1,
+      knobX: (120 + 100 * Math.cos(a)).toFixed(2),
+      knobY: (120 + 100 * Math.sin(a)).toFixed(2),
+      knobStroke: off ? '#5C564F' : warm,
+      heating: heating,
+      showChip: st.source !== 'schedule',
+      chipLabel: boosting ? 'Boost' : 'Manual',
+      lead: lead,
+      rest: until,
+      leadColor: heating ? '#F0A085' : (off ? '#A39C92' : '#F2EEE8'),
+      sliderNow: off ? 4.5 : t,
+      sliderText: off ? 'Off' : t.toFixed(1) + ' degrees',
+      dragStart: function (e) {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        self.dragging = true; self.fromPointer(e);
+      },
+      dragMove: function (e) { if (self.dragging) self.fromPointer(e); },
+      dragEnd: function () { self.dragging = false; },
+      key: function (e) {
+        var k = e.key;
+        if (k === 'ArrowUp' || k === 'ArrowRight') { e.preventDefault(); self.step(1); }
+        if (k === 'ArrowDown' || k === 'ArrowLeft') { e.preventDefault(); self.step(-1); }
+      },
+      down: function () { self.step(-1); },
+      up: function () { self.step(1); },
+      showOverride: st.source === 'manual',
+      keepName: st.keep === 'custom' ? 'For ' + durText(st.customMin) : (keepDef[0] === 'next' ? 'Next change' : keepDef[1]),
+      customOn: st.keep === 'custom',
+      customCheck: st.keep === 'custom' ? '✓' : '',
+      customText: durText(st.customMin),
+      pickCustom: function () { self.setState({ keep: 'custom', keepMenu: false }); },
+      customLess: function () { self.setState({ customMin: stepCustom(st.customMin, -1), keep: 'custom' }); },
+      customMore: function () { self.setState({ customMin: stepCustom(st.customMin, 1), keep: 'custom' }); },
+      keepTarget: off ? 'Off' : (t.toFixed(1) + '°'),
+      keepMenu: st.keepMenu,
+      openKeep: function () { self.setState({ keepMenu: true }); },
+      closeKeep: function () { self.setState({ keepMenu: false }); },
+      keepOpts: KEEPS.map(function (k) {
+        return { label: k[1], when: k[2](), on: st.keep === k[0], check: st.keep === k[0] ? '✓' : '',
+          pick: function () { self.setState({ keep: k[0], keepMenu: false }); } };
+      }),
+      resume: function () { self.setState({ target: SCHED.t, source: 'schedule', keep: 'next' }); },
+      boost: function () {
+        if (boosting) self.setState({ target: SCHED.t, source: 'schedule' });
+        else self.setState({ source: 'boost', boostStart: Date.now() });
+      },
+      boosting: boosting,
+      boostLeft: left + ' min left',
+      boostAria: boosting ? 'Stop boost, ' + left + ' minutes left' : 'Boost for ' + BOOST_MIN + ' minutes',
+      boostLabel: boosting ? 'Stop boost' : 'Boost for ' + BOOST_MIN + ' min',
+      boostStyle: boosting ? 'background:#34221B;color:#F0A085;box-shadow:inset 0 0 0 1px #4A2C21;' : 'background:#211E1A;color:#F2EEE8;'
+    };
+  }
+}
+</script>
+
+
+</body></html>
