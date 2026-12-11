@@ -113,7 +113,7 @@ export const SCHEDULE_STRINGS = {
   conflictOverwrite: 'Overwrite',
   conflictKeep: 'Keep editing',
   reloaded: 'Showing the current schedule',
-  // Redesigned screen (v1.1): nav, Repeat, day picker, 24-hour bar, periods list, week overview
+  // Redesigned screen (v1.1): nav, Repeat, day picker, 24-hour bar, periods list
   backFallback: 'Back',
   repeat: 'Repeat',
   repeatMenu: 'Repeat',

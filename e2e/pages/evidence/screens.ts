@@ -26,7 +26,7 @@ export class RoutePage extends BasePage {
   }
 }
 
-/** S-03 schedule editor reached from a room (week overview -> day editor -> block sheet). */
+/** S-03 schedule editor reached from a room (day editor -> block sheet). */
 export class SchedulePage extends BasePage {
   constructor(
     page: Page,

@@ -100,7 +100,7 @@ test.describe('axe on every screen', { tag: '@e2e' }, () => {
     await probe(adminPage).expectAxeClean();
   });
 
-  test('Schedule editor: week overview (IR-19, IR-21, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
+  test('Schedule editor (IR-19, IR-21, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
     await new SchedulePage(adminPage, ids.Study, 'Study').open();
     await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });
   });

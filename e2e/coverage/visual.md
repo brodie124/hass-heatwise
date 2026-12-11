@@ -34,7 +34,7 @@ Not pictured (by design): the dark/light switch itself (each colour scheme is it
 | What drifts | What the suite does |
 |---|---|
 | time of day on the server decides the scheduled target (20 °C from 06:30 to 22:30, else 17 °C), "until 22:30, then 17°", the current block | the worker fixture `flatWeek` (auto, worker scope) gives every room ONE all-day block at 20 °C for the visual run and puts the original schedules back at the end. The schedule tests set their own five-block week with `look.standardWeek()` |
-| the browser's clock and weekday (today in the week overview, "Last updated", relative text) | `page.clock.setFixedTime(2026-01-14T12:00Z)` (a Wednesday, 12:00 in Europe/London); timers keep running, so the app's own timeouts and the WebSocket still work |
+| the browser's clock and weekday (today in the schedule, "Last updated", relative text) | `page.clock.setFixedTime(2026-01-14T12:00Z)` (a Wednesday, 12:00 in Europe/London); timers keep running, so the app's own timeouts and the WebSocket still work |
 | text derived from a server timestamp ("until Tue 0:00", "Until 13:05") | masked with a flat colour (`mask`, the status line and the end chip) |
 | "Boost · NN min left" (issue 2 must stay visible) | the page clock is set to `ends_at − 28 min` (`look.nowFor`), so the text is "28 min left" in every run |
 | simulated temperatures, humidity, valves | fixed through `ha.rest` (`look.neutral()`: Lounge 20.5, Study 21, Bathroom 21.5, humidity 45) and the scene helpers of the a11y fixtures (cold room → valve on) |

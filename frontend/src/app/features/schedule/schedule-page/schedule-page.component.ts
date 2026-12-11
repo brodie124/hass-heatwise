@@ -83,7 +83,7 @@ interface ViolationLine {
 }
 
 // S-03 Schedule editor, redesigned (design system v1.1): Repeat, day/group picker, 24-hour bar with day-bar editing,
-// periods list, copy, week overview, undo. The canonical state stays `ScheduleDays` (blocks) in a local draft; every
+// periods list, copy, undo. The canonical state stays `ScheduleDays` (blocks) in a local draft; every
 // edit is a period operation applied to the shown day or Repeat group (`editGroup`), recorded in an undo history, and
 // Save sends the whole week with `expected_revision`. Non-admins see everything read-only and nothing is ever sent for
 // them (DF-03). Only `kind=room` schedules are edited.
