@@ -57,6 +57,15 @@ button.row:disabled {
   overflow-wrap: anywhere;
 }
 
+a.row:hover,
+button.row:hover,
+button.row[aria-current='true'] {
+  .secondary,
+  .value {
+    color: var(--hw-text-secondary);
+  }
+}
+
 // Two-line rows (56 px): the sub-line is a footnote in caption colour.
 .secondary {
   color: var(--hw-text-caption);

@@ -99,9 +99,9 @@
 }
 
 // The pending pulse tints the whole control, caption row included: caption text is for canvas, sheet and surface only,
-// so on the tint it takes the tertiary text colour (4.5:1, IR-19).
+// so on the tint it takes the tertiary text colour in light and secondary in dark (4.5:1, IR-19).
 :host(.hw-pending) .caption {
-  color: var(--hw-text-tertiary);
+  color: var(--hw-pending-caption);
 }
 
 .caption-action {
