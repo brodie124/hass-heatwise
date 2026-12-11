@@ -33,6 +33,8 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 
 - The room card on Home said "Setting to" the old target while a new one was being sent. It now names the target being sent.
 - The back arrow on a screen went forward in the browser history instead of back.
+- Room cards, schedule rows and the "Keep this until" choices are now announced by the text you see, and text on screens that are not live is no longer faded, so contrast stays above 4.5 to 1.
+- Chips, "Resume all", status lines, week flags, the dial temperature and long room names no longer break or leave the screen at 200 % text size.
 - The schedule's day-bar handles are now 44 pixels wide, and Home temperatures, the schedule title and the "Keep this until" custom row no longer break or overflow at 200 % text size.
 
 ### Removed

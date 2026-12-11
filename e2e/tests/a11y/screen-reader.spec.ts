@@ -42,17 +42,17 @@ test.describe('Screen reader names and live regions', { tag: '@e2e' }, () => {
    * @then each tile is one link whose name starts with what it shows and says what the numbers are and the state; the status
    *       glyphs and the flame are images with labels
    */
-  test('Tiles: one announcement each with the numbers named, the state glyph and "heating" (IR-21, NFR-503)', { tag: '@critical' }, async ({ adminPage, scene }) => {
+  test('Tiles: one link each named by its visible text, the state glyph and "heating" (IR-21, NFR-503)', { tag: '@critical' }, async ({ adminPage, scene }) => {
     await scene.heating('Study');
     await scene.manual('Lounge', 22);
     await scene.disabled('Bathroom');
     const home = await new HomeScreen(adminPage).goto();
     await home.expectTone('Study', 'heat');
-    await expect(home.tile('Study')).toHaveAccessibleName(/^Study, \d+\.\d degrees, Heating to \d+\.\d° until .*\. Open room$/);
+    await expect(home.tile('Study')).toHaveAccessibleName(/^Study\s*\d+\.\d°\s*Heating to \d+\.\d° until/);
     await expect(home.flame('Study')).toBeVisible();
-    await expect(home.tile('Lounge')).toHaveAccessibleName(/^Lounge, \d+\.\d degrees, manual, .*22\.0°.*\. Open room$/);
+    await expect(home.tile('Lounge')).toHaveAccessibleName(/^Lounge\s*Manual\s*\d+\.\d°.*22\.0°/);
     await expect(home.glyph('Lounge', 'Manual')).toBeVisible();
-    await expect(home.tile('Bathroom')).toHaveAccessibleName(/^Bathroom, .*Disabled.*\. Open room$/);
+    await expect(home.tile('Bathroom')).toHaveAccessibleName(/^Bathroom.*Disabled/);
   });
 
   /**

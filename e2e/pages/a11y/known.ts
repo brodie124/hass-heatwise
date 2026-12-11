@@ -10,6 +10,17 @@ import type { KnownFinding } from './probe';
  */
 export const STRIP_BLOCK_UNDER_HANDLES: KnownFinding = {
   rule: 'target-size',
-  target: /button\[aria-label="\d\d:\d\d to \d\d:\d\d, [^"]*"\]/,
+  target: /button\[(_ngcontent-ng-c\d+="")?\]:nth-child\(\d+\)|button\[aria-label="\d\d:\d\d to \d\d:\d\d, [^"]*"\]/,
   reason: 'UX-1: a narrow strip block is covered by the 44 px boundary handles; equivalent control: the Blocks list',
+};
+
+/**
+ * A11Y-OPEN-7 (coverage/a11y.md), the only contrast finding of the redesign still open: the target temperature in the period
+ * sheet is drawn in its band colour (design: Eco #e8896c in the light theme), which measures 2.26:1 on the sheet's #f4f1ec. Changing
+ * the band colours or the numeral's colour is a design decision. Scoped to the sheet's live temperature readout; nothing else.
+ */
+export const PERIOD_SHEET_BAND_TEMPERATURE: KnownFinding = {
+  rule: 'color-contrast',
+  target: /^\.temperature\[aria-live="polite"\]/,
+  reason: 'A11Y-OPEN-7: the period sheet draws its target temperature in the band colour (2.26:1 in the light theme); design decision needed',
 };

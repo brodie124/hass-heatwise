@@ -278,9 +278,9 @@ export class SchedulePage extends BasePage {
     return this.page.locator('hw-week-overview');
   }
 
-  /** The row of a day in "This week" (its name starts with the full day name). */
+  /** The row of a day in "This week" (its name has the short day and flag first, then "Monday: ..."). */
   weekRow(day: DayKey): Locator {
-    return this.weekOverview.getByRole('button', { name: new RegExp(`^${DAY_NAMES[day]},`) });
+    return this.weekOverview.getByRole('button', { name: new RegExp(`, ${DAY_NAMES[day]}:`) });
   }
 
   dayStrip(day: DayKey): Locator {
@@ -390,6 +390,8 @@ export class SchedulePage extends BasePage {
   }
 
   async trackBox(): Promise<{ x: number; y: number; width: number; height: number }> {
+    // the mouse does not scroll: at 200 % text the bar can start below the fold
+    await this.track.scrollIntoViewIfNeeded();
     const box = await this.track.boundingBox();
     if (box === null) throw new Error('The bar is not laid out');
     return box;
@@ -428,7 +430,7 @@ export class SchedulePage extends BasePage {
 
   /** The row of a period in the periods list (the route to a period too narrow to tap on the bar). */
   blockRow(from: string, to: string): Locator {
-    return this.page.locator('hw-period-list').getByRole('button', { name: new RegExp(`^${from} to ${to},`) });
+    return this.page.locator('hw-period-list').getByRole('button', { name: new RegExp(`^${from} \u2013 ${to}`) });
   }
 
   /** Opens the period sheet of "from"-"to" through its list row and waits for it. */

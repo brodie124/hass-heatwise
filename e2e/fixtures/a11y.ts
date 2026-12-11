@@ -44,6 +44,11 @@ export class Scene {
     await this._poll(async () => (await this._ha.rest.requireState(zone.valve)).state === 'on', `${name} valve on`);
     // and Heatwise has seen it: the card's flame follows the server's `heating`, which can trail the valve right after a restart
     await this._poll(async () => (await this._world.room(name)).heating, `${name} heating in Heatwise`);
+    // and the thermostats hold the target Heatwise wants: until they do the card says "Setting to X waiting for the thermostat"
+    await this._poll(async () => {
+      const room = await this._world.room(name);
+      return room.zones.length > 0 && room.zones.every((zone) => zone.target === room.effective_target && zone.write_state !== 'pending');
+    }, `${name} thermostats on the target`);
   }
 
   /** An override with an end: manual tint and the Manual glyph. */

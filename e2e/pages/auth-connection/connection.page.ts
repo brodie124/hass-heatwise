@@ -46,11 +46,9 @@ export class ConnectionView {
   /** Values are dimmed while the data is not live: the main region's opacity drops below 1 (05 UI states). */
   async expectDimmed(dimmed: boolean): Promise<void> {
     const main = this.shell.main;
-    if (dimmed) {
-      await expect.poll(async () => Number(await main.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
-    } else {
-      await expect.poll(async () => Number(await main.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
-    }
+    // The screen is marked, not faded: faded text broke 4.5:1 (IR-19); the banner and the status texts carry the state.
+    if (dimmed) await expect(main).toHaveClass(/\bdimmed\b/);
+    else await expect(main).not.toHaveClass(/\bdimmed\b/);
   }
 
   /**

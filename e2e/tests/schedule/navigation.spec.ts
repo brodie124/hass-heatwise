@@ -2,8 +2,8 @@ import { DAYS, expect, FLAT_DAY, STANDARD_DAY, test, week } from '../../fixtures
 
 /**
  * @feature S-03 navigation: Repeat views, the week overview, history and back behaviour (05 § URL routes, NAV-07..NAV-10)
- * The redesigned screen is one route: the Repeat view, the day and the selected period are local state, so there is no
- * `?day=` and no history entry per day.
+ * The redesigned screen is one route: the Repeat view, the day and the selected period are local state (no history entry
+ * per day). The optional `?day=` deep link only chooses the day whose group is shown when the screen first loads.
  */
 test.describe('S-03 navigation', { tag: '@e2e' }, () => {
   test.beforeEach(async ({ serverSchedule }) => {
@@ -85,6 +85,25 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
     await expect(schedule.blocks).toHaveCount(5);
     await expect(page).toHaveURL(/\/schedule$/);
     expect(await page.evaluate(() => history.length)).toBe(before);
+  });
+
+  /**
+   * @scenario The ?day= deep link opens that day
+   * @given a week whose Sunday differs (Different each day)
+   * @when the admin opens the schedule with ?day=sun, ?day=wed, and ?day=nonsense
+   * @then the screen opens on Sunday, on Wednesday, and on the default day (today), and shows no history entry for it
+   */
+  test('The ?day= deep link opens on that day; an unknown value is ignored (S-03, NAV-10)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
+    await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
+    await schedule.open('sun');
+    await expect(schedule.dayChip('sun')).toHaveAttribute('aria-pressed', 'true');
+    await expect(schedule.dayTitle).toHaveText('Sunday');
+    await schedule.open('wed');
+    await expect(schedule.dayChip('wed')).toHaveAttribute('aria-pressed', 'true');
+    await expect(schedule.dayTitle).toHaveText('Wednesday');
+    await schedule.page.goto(`/heatwise/${schedule.path}?day=nonsense`);
+    await schedule.waitUntilReady();
+    await expect(schedule.page.getByRole('group', { name: 'Day', exact: true }).locator('[aria-pressed="true"]')).toHaveCount(1);
   });
 
   /**

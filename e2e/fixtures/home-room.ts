@@ -34,7 +34,7 @@ export interface RoomStateLite {
   heating: boolean;
   min_target: number;
   max_target: number;
-  zones: { entity_id: string; available: boolean; hvac_mode: string; target: number | null }[];
+  zones: { entity_id: string; available: boolean; hvac_mode: string; target: number | null; write_state?: string }[];
 }
 
 interface SnapshotLite {

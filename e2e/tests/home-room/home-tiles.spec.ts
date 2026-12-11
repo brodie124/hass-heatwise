@@ -33,7 +33,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
       await expect(home.flame('Study')).toHaveCount(0);
       await expect(home.readoutCurrent('Study')).toHaveText('21.0°');
       await expect(home.readoutTarget('Study')).toHaveText(new RegExp(`^Set to ${(target as number).toFixed(1)}° until \\d\\d:\\d\\d$`));
-      await expect(home.tile('Study')).toHaveAccessibleName(new RegExp(`^Study, 21\\.0 degrees, Set to ${(target as number).toFixed(1)}° until .*Open room$`)); // starts with the visible name (WCAG 2.5.3)
+      await expect(home.tile('Study')).toHaveAccessibleName(new RegExp(`^Study 21\\.0° Set to ${(target as number).toFixed(1)}° until`)); // starts with the visible name (WCAG 2.5.3)
 
       // the current temperature is large, the status line smaller, in one card (the design's room card, 56/300 vs 15)
       const fontSize = (loc: Locator) => loc.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -63,7 +63,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
 
       await home.expectTone('Study', 'heat');
       await expect(home.flame('Study')).toBeVisible();
-      await expect(home.tile('Study')).toHaveAccessibleName(/Heating to \d+\.\d° .*Open room$/);
+      await expect(home.tile('Study')).toHaveAccessibleName(/Heating to \d+\.\d° /);
       await expect(home.readoutTarget('Study')).toHaveText(/^Heating to /);
       await expect(home.readoutCurrent('Study')).toHaveText('14.0°');
     },
@@ -85,7 +85,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
 
       await expect(home.glyph('Study', 'Manual')).toBeVisible();
       await expect(home.readoutTarget('Study')).toHaveText(/^(Heating to|Set to) 22\.0° until /);
-      await expect(home.tile('Study')).toHaveAccessibleName(/, manual, .*Open room$/);
+      await expect(home.tile('Study')).toHaveAccessibleName(/Manual/);
       await expect(home.resumeSchedule('Study')).toBeVisible();
       // "N rooms on manual" with Resume all needs two manual rooms (05 § S-01)
       await expect(home.resumeAll).toBeHidden();
@@ -108,7 +108,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
 
       await expect(home.glyph('Study', 'Boost')).toBeVisible();
       await expect(home.readoutTarget('Study')).toHaveText(/^Boosting until /);
-      await expect(home.tile('Study')).toHaveAccessibleName(/, boost, .*Open room$/);
+      await expect(home.tile('Study')).toHaveAccessibleName(/Boost/);
       await world.expectZonesHeat('Study', 25);
     },
   );
@@ -130,7 +130,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
       await expect(home.readoutTarget('Study')).toHaveText(/^Off/);
       await expect(home.readoutCurrent('Study')).toHaveClass(/muted/);
       await expect(home.glyph('Study', 'Manual')).toBeVisible();
-      await expect(home.tile('Study')).toHaveAccessibleName(/, manual, .*Open room$/);
+      await expect(home.tile('Study')).toHaveAccessibleName(/Manual/);
       await world.expectZonesOff('Study');
     },
   );
@@ -242,7 +242,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
       await home.goto();
       await expect(home.readoutCurrent('Study')).toHaveClass(/muted/);
       await expect(home.tileHost('Study').locator('.stale')).toContainText(/1 h \d+ min old/);
-      await expect(home.tile('Study')).toHaveAccessibleName(/1 h \d+ min.*Open room$/);
+      await expect(home.tile('Study')).toHaveAccessibleName(/1 h \d+ min/);
     },
   );
 
@@ -262,7 +262,7 @@ test.describe('S-01 Home tiles', { tag: '@e2e' }, () => {
         await expect(home.readoutTarget('Bathroom')).toHaveText('Disabled');
         await home.expectTone('Bathroom', 'neutral');
         await expect(home.statusGlyphs('Bathroom')).toHaveCount(0);
-        await expect(home.tile('Bathroom')).toHaveAccessibleName(/Disabled.*Open room$/);
+        await expect(home.tile('Bathroom')).toHaveAccessibleName(/Disabled/);
       } finally {
         await ha.ws.heatwise('rooms/update', { room_id: id, enabled: true });
       }

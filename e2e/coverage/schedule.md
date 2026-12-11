@@ -56,7 +56,7 @@ All specs run in all nine projects (desktop-light/dark, m360/m390/m412 light/dar
 | | Copy-to sheet fits | IR-25, IR-20, issue 1 |
 
 The redesign (design system v1.1) replaced the old drag strip, the boundary handles, the "Split at" marker, the block sheet's Off toggle and
-the `?day=` deep links; the tests for those were rewritten for the day bar, the period sheet and the Repeat views, or removed with the behaviour
+the day-editor history entry (the `?day=` deep link stays, see "The ?day= deep link opens on that day"); the tests for those were rewritten for the day bar, the period sheet and the Repeat views, or removed with the behaviour
 (the `hoverSplitAt`, `splitAt`, `splitControl`, `splitMarker`, `readout` and `allDaysButton` stubs are gone from the page object).
 
 Unit specs (Vitest, beside the code, see `frontend/TRACEABILITY.md` "Redesign"): `split-control.spec.ts` (split time and 24-period cap),

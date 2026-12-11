@@ -49,7 +49,7 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
           expect(Math.abs(box.width - first.width), 'width').toBeLessThanOrEqual(1);
         }
         // the long name truncates with an ellipsis inside its card (the design) and stays whole in the accessible name
-        await expect(home.tile(LONG_NAME)).toHaveAccessibleName(new RegExp(`^${LONG_NAME}, `));
+        await expect(home.tile(LONG_NAME)).toHaveAccessibleName(new RegExp(`^${LONG_NAME} `));
         const nameBox = await boxOf(home.tileHost(LONG_NAME).locator('.name'));
         const cardBox = await boxOf(home.tileHost(LONG_NAME));
         expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);

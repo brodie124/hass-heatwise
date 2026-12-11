@@ -465,7 +465,7 @@ All routes live under `/heatwise/`. The integration serves `index.html` for ever
 |---|---|---|
 | `/heatwise/` | S-01 Home | `start_url` of the PWA |
 | `/heatwise/room/<uuid>` | S-02 Room detail | `<uuid>` is the room UUID ([ADR-005](adr/ADR-005-stable-uuid-identity-and-soft-delete.md)); stable across renames, safe for bookmarks, widgets and notifications |
-| `/heatwise/room/<uuid>/schedule` | S-03 Schedule | One screen; the Repeat view and the day shown are local state (no `?day=`) |
+| `/heatwise/room/<uuid>/schedule` | S-03 Schedule | One screen; the Repeat view and the day shown are local state. The optional `?day=mon…sun` only chooses the day whose group is shown when the screen first loads (an unknown value is ignored; later changes add no history entry) |
 | `/heatwise/room/<uuid>/history` | S-04 History | Optional `?range=24h|7d|30d|1y` |
 | `/heatwise/settings` | S-05 Settings | |
 | `/heatwise/settings/general` | S-05a | |
@@ -496,7 +496,7 @@ All routes live under `/heatwise/`. The integration serves `index.html` for ever
 - **NAV-07** The header back arrow goes to the **logical parent** (Room detail → Home; Schedule → Room detail; Settings sub-page → Settings). When the user arrived by in-app navigation it uses `history.back()`, so the browser history stays consistent. When the user arrived by deep link (no in-app history), it replaces the current entry with the parent.
 - **NAV-08** Sheets and dialogs (period sheet, confirmations, day picker) push a history entry so that the browser, PWA or Android **Back** closes the sheet instead of leaving the screen.
 - **NAV-09** Back from S-03 with unsaved changes triggers the "Discard changes?" dialog. The same guard must run on `beforeunload` for a reload or tab close. With the redesigned screen the nav-bar back arrow is a link to the room only while the draft is clean; with unsaved changes it opens the dialog, and **Discard restores the saved schedule and stays on the screen** (the design prototype does not navigate after Discard, `design-spec.md` open point 3), after which the arrow leaves. The router guard still asks for any other way out (browser Back, a link).
-- **NAV-10** Switching history ranges uses `replaceState`, not new history entries. Switching the day, the Repeat view or the selected period on S-03 is local state and adds no history entry; tapping a row of the week overview selects that day or group on the same screen. (Retired with the redesign: the day-editor history entry and the `?day=` deep link.)
+- **NAV-10** Switching history ranges uses `replaceState`, not new history entries. Switching the day, the Repeat view or the selected period on S-03 is local state and adds no history entry; tapping a row of the week overview selects that day or group on the same screen. (Retired with the redesign: the day-editor history entry. The `?day=` deep link stays and only sets the day shown on first load.)
 - **NAV-11** After login, the pages of the OAuth round trip (`/auth/authorize`, Authentik, `/auth/oidc/*`) remain in the browser's history. Back from Home must not re-enter the login. The UI cannot remove those entries. In the Android wrapper the OAuth round trip runs in the browser, not the WebView ([WA-1](#android-webview)), so this applies only to standalone mode; as a safeguard, [06 – Wrapper architecture](06-android-app.md#wrapper-architecture) should clear WebView history once `/heatwise/` has loaded after a login, and should map system Back to WebView history (and close the app at Home).
 
 ### Host-specific navigation
@@ -556,7 +556,7 @@ Rules are numbered (`IR-xx`) so requirements and tests can cite them. All numeri
 - **IR-20 Touch targets.** Every interactive element must be at least 44 × 44 CSS px (design system v1.1; was 48), including − / +, the period handles on the day bar (enlarged invisible hit area), and dialog buttons.
 - **IR-21 Screen readers.** The dial is a slider with an accessible name ("Living room target temperature") and a value text ("23 degrees, manual until 22:00"). Status glyphs carry the labels in the S-01 table. Heating indicators announce "heating". Toasts and banners use polite live regions; the "Home Assistant unreachable" banner uses an assertive one once.
 - **IR-22 Keyboard.** All functions are reachable by keyboard: arrow keys change the dial by one step (debounced per IR-03), Page Up/Down by 1 °C, Home/End to minimum/maximum; the period handles on the day bar are moved with arrow keys in 15-minute steps; focus is visible and trapped in dialogs.
-- **IR-23 Not by colour alone.** Every state shown by colour also has an icon or text.
+- **IR-23 Not by colour alone.** Every state shown by colour also has an icon or text. The selected segment of a segmented control and the pressed day chip are the exception the redesign leaves open: the design shows them only as an inverse fill (a luminance change, with `aria-checked` / `aria-pressed` for assistive technology) and adds no icon, weight or border (open design item, `e2e/coverage/a11y.md` A11Y-OPEN-9).
 - **IR-24 Reduced motion.** With `prefers-reduced-motion: reduce`, the dial, sheets and transitions do not animate, and the heating indicator does not pulse.
 - **IR-25 Text scaling.** Layouts must work at 200 % text size without loss of content (tiles wrap; the dial value stays inside the dial).
 

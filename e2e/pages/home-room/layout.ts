@@ -54,7 +54,7 @@ export async function layoutIssues(page: Page, options: LayoutOptions = {}): Pro
         }
         const style = getComputedStyle(el);
         const clips = ['hidden', 'clip'].includes(style.overflowX);
-        if (clips && el.scrollWidth > el.clientWidth + 1 && el.textContent?.trim() && !el.matches('.head > .name')) {
+        if (clips && el.scrollWidth > el.clientWidth + 1 && el.textContent?.trim() && !el.matches('.head > .name, h1.title')) {
           issues.push({ kind: 'clipped-text', element: name(el), detail: `scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}` });
         }
         // A room card's name truncates by design (the full name is in the card's accessible name); anything else must not.

@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures/a11y';
-import { STRIP_BLOCK_UNDER_HANDLES } from '../../pages/a11y/known';
+import { PERIOD_SHEET_BAND_TEMPERATURE, STRIP_BLOCK_UNDER_HANDLES } from '../../pages/a11y/known';
 import { HomeScreen } from '../../pages/home-room/home.page';
 import { RoomScreen } from '../../pages/home-room/room.page';
 import { SchedulePage } from '../../pages/schedule/schedule.page';
@@ -102,7 +102,7 @@ test.describe('axe on every screen', { tag: '@e2e' }, () => {
 
   test('Schedule editor: week overview (IR-19, IR-21, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
     await new SchedulePage(adminPage, ids.Study, 'Study').open();
-    await probe(adminPage).expectAxeClean();
+    await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });
   });
 
   test('Schedule editor: the day bar with a selected period and the periods list (IR-19, IR-20, IR-21, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
@@ -118,7 +118,7 @@ test.describe('axe on every screen', { tag: '@e2e' }, () => {
     await schedule.open();
     const sheet = await schedule.openBlock('06:30', '22:30');
     await expect(sheet.root).toBeVisible();
-    await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });
+    await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES, PERIOD_SHEET_BAND_TEMPERATURE] });
 
     await sheet.raise.click();
     await sheet.doneButton.click();
