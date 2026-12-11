@@ -6,7 +6,6 @@
 >
   <hw-tile
     [routerLink]="link()"
-    [ariaLabel]="accessibleName()"
     [dimmed]="disabled() || unavailable()"
   >
     <span class="head">
@@ -34,7 +33,6 @@
     <span
       class="current"
       [class.muted]="currentMuted()"
-      aria-hidden="true"
       >{{ current() }}</span
     >
     <span class="line">

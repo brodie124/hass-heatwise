@@ -167,8 +167,9 @@
   --hw-pending-mix-low: 8%;
   --hw-pending-mix-high: 20%;
 
-  // Values shown in a non-live state (ST-03, IR-08); see theme-contrast.spec.ts.
-  --hw-stale-opacity: 0.85;
+  // Values shown in a non-live state (ST-03, IR-08): not faded (the design has no fade; fading text broke 4.5:1, IR-19). The
+  // banner and the status text carry the state; see theme-contrast.spec.ts.
+  --hw-stale-opacity: 1;
 
   // Typography: system font stack only (TC-03, no web fonts). Numbers are tabular everywhere (set on body).
   --hw-font: -apple-system, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Inter, Arial, sans-serif;

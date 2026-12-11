@@ -10,6 +10,7 @@
   max-width: 100%;
   aspect-ratio: 1;
   margin: 0 auto;
+  container-type: inline-size;
   --dial-arc: var(--hw-text-secondary);
   --dial-number: var(--hw-text-primary);
 }
@@ -106,6 +107,8 @@
 .number {
   color: var(--dial-number);
   font: var(--hw-type-display);
+  // At large text sizes the numeral shrinks with the dial instead of leaving it (IR-25).
+  font-size: min(4rem, 26cqw);
   letter-spacing: var(--hw-ls-display);
 }
 

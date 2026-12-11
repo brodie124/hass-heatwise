@@ -155,8 +155,6 @@ export const SCHEDULE_STRINGS = {
     `${start} to ${end}, ${temperature} degrees. Adjust on the bar`,
   barGap: (start: string, end: string) => `Off ${start} to ${end}. Add heating here`,
   nowLine: 'Now',
-  periodRow: (start: string, end: string, temperature: string, homeOnly: boolean) =>
-    `${start} to ${end}, ${temperature} degrees${homeOnly ? ', only when someone is home' : ''}. Edit`,
   periodRange: (start: string, end: string) => `${start} \u2013 ${end}`,
   whenHome: 'When home',
   offAllDay: 'Off all day',
@@ -169,8 +167,9 @@ export const SCHEDULE_STRINGS = {
   weekNoHeating: 'No heating',
   weekDiffers: 'Differs',
   weekProblem: 'Has a problem',
-  weekRow: (dayName: string, summary: string, flag: string | null) =>
-    `${dayName}, ${summary}${flag === null ? '' : `, ${flag}`}. Open`,
+  // Starts with the visible text (short day, flag) so the name contains it (WCAG 2.5.3).
+  weekRow: (shortDay: string, dayName: string, summary: string, flag: string | null) =>
+    `${shortDay}${flag === null ? '' : ` ${flag}`}, ${dayName}: ${summary}. Open`,
   weekPeriod: (start: string, end: string, temperature: string) => `${start} to ${end} at ${temperature} degrees`,
   weekNone: 'no heating',
   bandNames: { frost: 'Frost', eco: 'Eco', comfort: 'Comfort', warm: 'Warm' },

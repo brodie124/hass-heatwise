@@ -30,7 +30,6 @@
     <button
       type="button"
       class="row tap"
-      [attr.aria-label]="row.label"
       (click)="periodSelected.emit(row.index)"
     >
       <ng-container *ngTemplateOutlet="body; context: { $implicit: row }" />

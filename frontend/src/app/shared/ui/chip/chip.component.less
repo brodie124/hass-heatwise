@@ -44,6 +44,8 @@
   // Projected text and icons centre on one axis instead of baseline-aligning.
   .content {
     display: inline-flex;
+    // A chip label is a short word or two: it never breaks inside a word, whatever the text size (IR-25).
+    white-space: nowrap;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;

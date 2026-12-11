@@ -44,6 +44,11 @@ hw-tile {
 }
 
 // Same layout on every card: the room choices share one wrapping row, Ignore always sits alone on the row below.
+.ignore {
+  // On the alert tint the action colour measures 4.47:1; the heating text colour is the darker accent (IR-19).
+  --hw-button-text-color: var(--hw-heating-text);
+}
+
 .actions {
   display: flex;
   flex-direction: column;

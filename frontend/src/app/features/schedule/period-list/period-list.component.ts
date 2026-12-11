@@ -12,7 +12,6 @@ interface PeriodRow {
   temperature: string;
   band: string;
   homeOnly: boolean;
-  label: string;
 }
 
 // The rows of the periods list (README §Two-line period row): 56 tall, a 10 px band dot, "07:30 – 22:00" with the
@@ -51,7 +50,6 @@ export class PeriodListComponent {
         temperature: `${temperature}°`,
         band: `var(--hw-band-${temperatureBand(period.target)})`,
         homeOnly: period.respectPresence,
-        label: this.s.periodRow(start, end, String(period.target), period.respectPresence),
       };
     }),
   );

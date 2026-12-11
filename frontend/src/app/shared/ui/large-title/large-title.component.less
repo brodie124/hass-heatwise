@@ -13,7 +13,14 @@
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  overflow-wrap: anywhere;
+  // At large text sizes a long name keeps two lines and is cut at the end, never broken inside a word (IR-25); the whole
+  // name stays in the document for screen readers.
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font: var(--hw-type-large-title);
   letter-spacing: var(--hw-ls-large-title);
 }

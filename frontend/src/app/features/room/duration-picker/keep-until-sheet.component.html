@@ -11,7 +11,7 @@
         [text]="item.label"
         [value]="detail(item.option) || null"
         [icon]="current === item.option ? 'check' : null"
-        [ariaLabel]="nameOf(item)"
+        [current]="current === item.option"
         [class.current]="current === item.option"
         [interactive]="true"
         (click)="choose(item.option)"

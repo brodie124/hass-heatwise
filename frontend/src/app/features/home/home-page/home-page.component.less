@@ -25,6 +25,7 @@ hw-segmented-control {
 // "N rooms on manual" + Resume all: between the section header and the cards (Home.html).
 .resume-all {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--hw-gap-inline);
@@ -35,6 +36,11 @@ hw-segmented-control {
   border-radius: var(--hw-radius-list);
   background: var(--hw-surface);
   font: var(--hw-type-callout);
+}
+
+.resume-all-button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .count {

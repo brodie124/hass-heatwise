@@ -104,30 +104,8 @@ export class RoomTileComponent {
   // it is the only way to resume a room whose chip is hidden.
   protected readonly showResume = computed(() => hasResumableOverride(this.room()));
 
-  // IR-21: one announcement per card, starting with the room name (the visible text), ending with the action.
-  protected readonly accessibleName = computed(() => {
-    const room = this.room();
-    const status = this.status();
-    const parts: string[] = [
-      room.name,
-      this.unavailable() || room.current_temperature === null
-        ? this.s.home.noReading
-        : this.s.home.currentDegrees(formatTarget(room.current_temperature, this.unit(), this.s, 'fixed').replace('°', '')),
-    ];
-    if (this.stale())
-      parts.push(this.s.home.readingOldLabel(this.staleAge()));
-
-    const chip = this.chip();
-    if (chip !== null)
-      parts.push(chip.spoken);
-
-    const presence = room.reason === 'arriving' ? this.s.home.spokenPresenceArriving : this.s.home.spokenPresenceAway;
-    if (this.presence() !== null)
-      parts.push(presence);
-
-    parts.push(`${status.lead}${status.rest}`);
-    return `${this.s.home.tileLabel(parts)}. ${this.s.home.openRoom}`;
-  });
+  // IR-21 and WCAG 2.5.3: the card has no aria-label. Its name is its own visible text in reading order (name, chips,
+  // temperature, status line, humidity), which a screen reader announces as one link; nothing is said that is not shown.
 
   protected onResume(): void {
     this.resumeSchedule.emit();

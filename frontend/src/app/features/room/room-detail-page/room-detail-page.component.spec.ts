@@ -303,7 +303,7 @@ describe('IR-26 keep this until sends the chosen end', () => {
     expect(plain.el.querySelector('hw-duration-picker')).toBeNull();
     TestBed.resetTestingModule();
     const s = await setup(manual());
-    expect(row(s.el)).toBe('Keep this untilNext change');
+    expect(row(s.el)).toBe('Keep this until Next change');
   });
 
   it('a first change from the schedule omits `end` so the room policy applies', async () => {

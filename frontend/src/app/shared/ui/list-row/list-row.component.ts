@@ -27,6 +27,8 @@ export class ListRowComponent {
   public readonly leadingDot = input<string | null>(null);
   // Accessible name override for rows whose visible text is split over several elements.
   public readonly ariaLabel = input<string | null>(null);
+  // The chosen row of a list of choices: announced as current, next to the visible check mark.
+  public readonly current = input<boolean>(false);
   public readonly secondary = input<string | null>(null);
   // Right-aligned current value, for example "System" or "v1.0.0".
   public readonly value = input<string | null>(null);

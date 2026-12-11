@@ -376,9 +376,9 @@ describe('room cards (Home.html)', () => {
       expect(tile.querySelector('hw-humidity')).toBeNull();
       expect(chips(tile)).toEqual([]);
       expect(tile.querySelector('.resume')).not.toBeNull();
-      expect(tile.querySelector('a')?.getAttribute('aria-label')).toBe(
-        'Kitchen, no reading, Unavailable since 09:12. Open room',
-      );
+      // no aria-label: the name is the visible text (WCAG 2.5.3)
+      expect(tile.querySelector('a')?.getAttribute('aria-label')).toBeNull();
+      expect(tile.querySelector('a')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Kitchen–Unavailable since 09:12');
     });
 
     it('an unknown reading on an available room shows an en dash in tertiary', async () => {
@@ -405,7 +405,7 @@ describe('room cards (Home.html)', () => {
       expect(text(tile, '.stale')).toBe('1 h 14 min old');
       expect(tile.querySelector('.stale')?.getAttribute('aria-label')).toBe('Reading is 1 h 14 min old');
       expect(tile.querySelector('hw-humidity')).toBeNull();
-      expect(tile.querySelector('a')?.getAttribute('aria-label')).toContain('Reading is 1 h 14 min old');
+      expect(tile.querySelector('a')?.textContent).toContain('1 h 14 min old');
     });
 
     it('a fresh reading shows the humidity with a screen-reader label', async () => {
@@ -501,7 +501,7 @@ describe('room cards (Home.html)', () => {
         'Away',
       ]);
       expect(chips(tileOf(el, 'Normal'))).toEqual([]);
-      expect(tileOf(el, 'Study').querySelector('a')?.getAttribute('aria-label')).toContain('away');
+      expect(tileOf(el, 'Study').querySelector('a')?.textContent).toContain('Away');
     });
 
     it('lets the name truncate with an ellipsis', async () => {
@@ -562,7 +562,7 @@ describe('room cards (Home.html)', () => {
     });
   });
 
-  it('IR-21: one announcement that starts with the room name and ends with the action', async () => {
+  it('IR-21: one link per card whose name is its visible text, starting with the room name', async () => {
     const { el } = await setup(
       rooms(
         makeRoomState('a', 'Living room', {
@@ -574,9 +574,9 @@ describe('room cards (Home.html)', () => {
         }),
       ),
     );
-    expect(tileOf(el, 'Living room').querySelector('a')?.getAttribute('aria-label')).toBe(
-      'Living room, 20.2 degrees, set manually on the thermostat, Heating to 21.0° until 22:00. Open room',
-    );
+    const link = tileOf(el, 'Living room').querySelector('a');
+    expect(link?.getAttribute('aria-label')).toBeNull();
+    expect(link?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Living roomManual on device20.2°Heating to 21.0° until 22:0048%');
   });
 });
 

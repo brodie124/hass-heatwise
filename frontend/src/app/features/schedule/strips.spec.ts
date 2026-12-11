@@ -231,9 +231,9 @@ describe('periods list rows', () => {
   });
 
   it('is a named button that reports the row index', () => {
-    expect(rows()[0].getAttribute('aria-label')).toBe(
-      '07:30 to 22:00, 21.5 degrees, only when someone is home. Edit',
-    );
+    // no aria-label: the name is the visible text (WCAG 2.5.3)
+    expect(rows()[0].getAttribute('aria-label')).toBeNull();
+    expect(rows()[0].textContent?.replace(/\s+/g, ' ').trim()).toContain('07:30 – 22:00');
     rows()[1].click();
     expect(fixture.componentInstance.selected).toEqual([
       1,
@@ -338,7 +338,7 @@ describe('week overview ("This week")', () => {
       '',
       '',
     ]);
-    expect(rows()[3].getAttribute('aria-label')).toBe('Thursday, 07:30 to 10:00 at 21.5 degrees, Differs. Open');
+    expect(rows()[3].getAttribute('aria-label')).toBe('Thu Differs, Thursday: 07:30 to 10:00 at 21.5 degrees. Open');
   });
 
   it('never says "Differs" for Each day', () => {

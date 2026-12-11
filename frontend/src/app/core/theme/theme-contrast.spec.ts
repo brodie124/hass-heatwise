@@ -198,10 +198,10 @@ describe.each([
     expect(contrast(t['focus'], t['surface-2'])).toBeGreaterThanOrEqual(3);
   });
 
-  it('keeps dimmed (stale / not live) text at 4.5:1: both the text and its background are blended with the page', () => {
+  it('keeps dimmed (stale / not live) text at 4.5:1: the design has no fade, and any fade must stay above 4.5:1', () => {
     const opacity = readStaleOpacity();
     expect(opacity).toBeGreaterThan(0);
-    expect(opacity).toBeLessThan(1);
+    expect(opacity).toBeLessThanOrEqual(1);
     for (const background of [
       'bg',
       'surface',

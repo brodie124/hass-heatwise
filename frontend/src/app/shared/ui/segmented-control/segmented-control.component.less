@@ -98,6 +98,12 @@
   font: var(--hw-type-footnote);
 }
 
+// The pending pulse tints the whole control, caption row included: caption text is for canvas, sheet and surface only,
+// so on the tint it takes the tertiary text colour (4.5:1, IR-19).
+:host(.hw-pending) .caption {
+  color: var(--hw-text-tertiary);
+}
+
 .caption-action {
   min-height: var(--hw-tap);
   padding: 0 var(--hw-space-1);

@@ -41,6 +41,10 @@
 .listbox {
   // At most 18rem, and never more than the room the overlay gets: at 200 % text the list scrolls inside the viewport.
   max-height: min(18rem, calc(100dvh - 4rem));
+  // Never wider than the screen; long options wrap inside it (200 % text on 360 px).
+  box-sizing: border-box;
+  max-width: calc(100vw - 1rem);
+  overflow-wrap: anywhere;
   margin: 0;
   padding: var(--hw-space-1);
   overflow-y: auto;

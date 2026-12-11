@@ -67,9 +67,10 @@
 }
 
 // Text: tappable text in the action colour, no fill.
+// A host may set --hw-button-text-color where the action colour is too light for its surface (IR-19).
 .variant-text {
   background: transparent;
-  color: var(--hw-action);
+  color: var(--hw-button-text-color, var(--hw-action));
 }
 
 .variant-danger {

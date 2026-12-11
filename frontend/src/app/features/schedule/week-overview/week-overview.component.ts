@@ -77,7 +77,7 @@ export class WeekOverviewComponent {
           width: (period.end - period.start) * PERCENT_PER_MINUTE,
           band: `var(--hw-band-${temperatureBand(period.target)})`,
         })),
-        aria: this.s.weekRow(this._format.dayLong(day), this.summary(periods), flag),
+        aria: this.s.weekRow(this._format.dayShort(day), this._format.dayLong(day), this.summary(periods), flag),
       };
     });
   });

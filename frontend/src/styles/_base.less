@@ -129,9 +129,3 @@ a {
     scroll-behavior: auto !important;
   }
 }
-
-// A dimmed screen (not live, 05 UI states) is dimmed once: the screens inside must not dim their own tiles or
-// readings a second time, because two layers of --hw-stale-opacity would drop muted text below 4.5:1 (IR-19).
-.hw-dimmed-root > * {
-  --hw-stale-opacity: 1;
-}

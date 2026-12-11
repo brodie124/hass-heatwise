@@ -9,6 +9,7 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--hw-space-3);
   width: 100%;
@@ -44,7 +45,7 @@
 // Mini bar: 10 tall, canvas track, band-coloured segments.
 .mini {
   position: relative;
-  flex: 1;
+  flex: 1 1 6rem;
   height: 0.625rem;
   min-width: 0;
   overflow: hidden;
@@ -61,7 +62,9 @@
 
 .flag {
   flex: none;
-  width: 5.5rem;
+  width: auto;
+  min-width: 5.5rem;
+  white-space: nowrap;
   color: var(--hw-manual);
   font: var(--hw-type-chip);
   text-align: end;

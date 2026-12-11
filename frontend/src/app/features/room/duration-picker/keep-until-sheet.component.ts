@@ -61,16 +61,6 @@ export class KeepUntilSheetComponent {
     return option === 'ever' ? '' : this.data.details[option];
   }
 
-  // The accessible name of a choice: its label, when it ends, and whether it is the current one.
-  protected nameOf(item: Item): string {
-    const parts = [
-      item.label,
-      this.detail(item.option),
-      this.current === item.option ? this.s.room.keepSelected : '',
-    ];
-    return parts.filter(part => part !== '').join(', ');
-  }
-
   protected choose(option: KeepOption): void {
     this._ref.close(endOf(option, this.customMin()));
   }

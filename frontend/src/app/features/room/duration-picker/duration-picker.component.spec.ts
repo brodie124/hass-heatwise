@@ -60,7 +60,7 @@ describe('Keep this until row and action sheet', () => {
       const { fixture } = setup(choice);
       return row(fixture).textContent?.replace(/\s+/g, ' ').trim();
     };
-    expect(value({ type: 'until_next_block' })).toContain('Keep this untilNext change');
+    expect(value({ type: 'until_next_block' })).toContain('Keep this until Next change');
     expect(value({ type: 'until_resumed' })).toContain('I change it');
     expect(value({ type: 'fixed_duration', duration_min: 60 })).toContain('For 1 hour');
     expect(value({ type: 'fixed_duration', duration_min: 120 })).toContain('For 2 hours');
@@ -71,13 +71,15 @@ describe('Keep this until row and action sheet', () => {
     const { fixture } = setup();
     await open(fixture);
     expect(sheet()?.querySelector('.title')?.textContent?.trim()).toBe('Keep 22.0\u00b0 until');
-    expect(choices().map(item => item.getAttribute('aria-label') ?? item.textContent?.trim())).toEqual([
-      'Next schedule change, 22:00, selected',
-      'For 1 hour, 14:14',
-      'For 2 hours, 15:14',
+    // the names are the visible text (WCAG 2.5.3); the chosen row says so with aria-current
+    expect(choices().map(item => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Next schedule change 22:00',
+      'For 1 hour 14:14',
+      'For 2 hours 15:14',
       'I change it',
       'Custom',
     ]);
+    expect(choices()[0].getAttribute('aria-current')).toBe('true');
     const text = sheet()?.textContent ?? '';
     expect(text).toContain('Next schedule change');
     expect(text).toContain('22:00');

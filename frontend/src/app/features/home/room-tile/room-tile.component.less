@@ -89,6 +89,8 @@ hw-tile {
 }
 
 .status {
+  // break-word, not the inherited anywhere: anywhere lets the line shrink to one letter and break inside a word.
+  overflow-wrap: break-word;
   display: inline-flex;
   align-items: center;
   gap: @gap-name-row;
