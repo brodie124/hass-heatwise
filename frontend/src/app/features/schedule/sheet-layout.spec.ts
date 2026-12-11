@@ -2,30 +2,25 @@ import { readFileSync } from 'node:fs';
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 
-describe('IR-25 / IR-23 strips: labels hide by container width, the day picker wraps (issue 1)', () => {
-  it('hides a block label with a container query instead of clipping it (strip and week strip)', () => {
-    for (const file of [
-      'src/app/features/schedule/boundary-strip/boundary-strip.component.less',
-      'src/app/features/schedule/day-strip/day-strip.component.less',
-    ]) {
-      const css = read(file);
-      expect(css).toContain('container-type: inline-size');
-      expect(css).toMatch(/@container \(max-width: [\d.]+rem\)\s*\{\s*\.value\s*\{\s*display: none/);
-    }
-  });
-
-  it('lays the seven day chips out at natural width and wraps them onto rows: no overflow, no squeezed label ("Mo/n" at 360 px)', () => {
+describe('IR-25 / IR-20 schedule page layout (redesign v1.1)', () => {
+  it('lays the seven day chips out as one equal-width row (no overflow, no squeezed label)', () => {
     const css = read('src/app/features/schedule/schedule-page/schedule-page.component.less');
-    expect(css).toMatch(/\.day-picker\s*\{[^}]*display: flex[^}]*flex-wrap: wrap/);
-    expect(css).not.toMatch(/\.day-picker\s*\{[^}]*grid-template-columns/);
+    expect(css).toMatch(/\.day-picker\s*\{[^}]*grid-template-columns: repeat\(7, minmax\(0, 1fr\)\)/);
   });
 
-  it('shifts the time flag by its own percentage and caps its width, so it cannot clip at the strip ends', () => {
-    const css = read('src/app/features/schedule/boundary-strip/boundary-strip.component.less');
-    expect(css).toMatch(/\.readout\s*\{[^}]*max-width: 100%/);
-    expect(css).not.toMatch(/\.readout\s*\{[^}]*transform: translateX\(-50%\)/);
-    expect(read('src/app/features/schedule/boundary-strip/boundary-strip.component.html')).toContain(
-      "'translateX(-' + readout.percent + '%)'",
+  it('gives the bar handles a 32 px hit area around the 8 px pill and keeps the bar unclipped so they can overhang', () => {
+    const css = read('src/app/features/schedule/day-bar/day-bar.component.less');
+    expect(css).toMatch(/\.handle\s*\{[^}]*width: 32px/);
+    expect(css).toMatch(/\.grip\s*\{[^}]*width: 0.5rem/);
+    expect(css).not.toMatch(/\.track\s*\{[^}]*overflow: hidden/);
+  });
+
+  it('makes the week rows and the periods rows at least a touch target tall', () => {
+    expect(read('src/app/features/schedule/week-overview/week-overview.component.less')).toMatch(
+      /\.row\s*\{[^}]*min-height: var\(--hw-tap\)/,
+    );
+    expect(read('src/app/features/schedule/period-list/period-list.component.less')).toMatch(
+      /\.row\s*\{[^}]*min-height: var\(--hw-size-row-two-line\)/,
     );
   });
 });

@@ -1,19 +1,34 @@
-<hw-page-header
-  [heading]="heading()"
-  [subtitle]="s.subtitle"
-  [backUrl]="backUrl()"
+<hw-nav-bar
+  [backLabel]="backLabel()"
+  [backTo]="isDirty() ? null : backUrl()"
+  [actionLabel]="isAdmin() && loadState() === 'ready' ? s.save : null"
+  [actionDisabled]="!canSave()"
+  (back)="backAsync()"
+  (action)="saveAsync()"
 >
   @if (isAdmin() && loadState() === 'ready') {
-    <hw-button
-      variant="primary"
-      [disabled]="!canSave()"
-      [loading]="saving()"
-      (click)="saveAsync()"
-    >
-      {{ s.save }}
-    </hw-button>
+    <hw-icon-button
+      icon="undo"
+      tone="action"
+      [label]="s.undoLabel"
+      [disabled]="!canUndo()"
+      (click)="undo()"
+    />
   }
-</hw-page-header>
+</hw-nav-bar>
+
+<div class="hw-screen titles">
+  <hw-large-title [title]="s.title" />
+  @if (loadState() === 'ready') {
+    <p
+      class="subtitle"
+      role="status"
+      [class.unsaved]="subtitle().unsaved"
+    >
+      {{ subtitle().text }}
+    </p>
+  }
+</div>
 
 @switch (loadState()) {
   @case ('loading') {
@@ -69,8 +84,108 @@
           </hw-banner>
         }
 
-        <!-- In the day view this banner sits below the strip: it clears itself on the first edit, which would shift the strip mid-drag. -->
-        @if (invalid() !== null && activeDay() === null) {
+        <hw-list-group>
+          <div #repeatAnchor>
+            <hw-list-row
+              kind="menu"
+              [text]="s.repeat"
+              [value]="repeatValue()"
+              [interactive]="true"
+              (click)="menuOpen.set(true)"
+            />
+          </div>
+        </hw-list-group>
+        <hw-popover-menu
+          [origin]="repeatAnchor"
+          [items]="repeatItems()"
+          [current]="repeat()"
+          [label]="s.repeatMenu"
+          [(open)]="menuOpen"
+          (chosen)="chooseRepeat($event)"
+        />
+
+        @if (repeat() === 'each') {
+          <div
+            class="day-picker"
+            role="group"
+            [attr.aria-label]="s.dayPicker"
+          >
+            @for (chip of dayChips(); track chip.day) {
+              <hw-day-chip
+                [letter]="chip.letter"
+                [day]="chip.name"
+                [selected]="chip.selected"
+                [today]="chip.today"
+                (click)="pickDay(chip.day)"
+              />
+            }
+          </div>
+        } @else if (repeat() === 'split') {
+          <hw-segmented-control
+            variant="secondary"
+            [label]="s.daysGroup"
+            [options]="splitOptions()"
+            [value]="group().id"
+            (valueChange)="pickGroup($event)"
+          />
+        }
+
+        <section class="bar-section">
+          <hw-day-bar
+            [periods]="periods()"
+            [selectedIndex]="focus()"
+            [nowMinutes]="barNow()"
+            [editable]="canEdit()"
+            (periodToggled)="toggleFocus($event)"
+            (gapTapped)="tapGap($event)"
+            (edgeDragStarted)="onEdgeStarted()"
+            (edgeMoved)="onEdgeMoved($event)"
+            (edgeDragEnded)="onEdgeEnded()"
+            (edgeNudged)="onEdgeNudged($event)"
+          />
+          <div class="bar-caption">
+            <span class="caption-text">{{ barHint() }}</span>
+            @if (focusedPeriod() !== null && canEdit()) {
+              <hw-button
+                variant="text"
+                (click)="editFocused()"
+              >
+                {{ s.editPeriod }}
+              </hw-button>
+            }
+          </div>
+        </section>
+
+        <hw-list-group
+          [header]="groupLabel()"
+          [footer]="footer()"
+        >
+          <hw-period-list
+            [periods]="periods()"
+            [interactive]="canEdit()"
+            (periodSelected)="selectPeriod($event)"
+          />
+          @if (canEdit()) {
+            <hw-list-row
+              kind="action"
+              icon="plus"
+              [text]="s.addPeriod"
+              [interactive]="true"
+              (click)="addPeriod()"
+            />
+            @if (repeat() === 'each') {
+              <hw-list-row
+                kind="action"
+                icon="copy"
+                [text]="copyLabel()"
+                [interactive]="true"
+                (click)="copyAsync()"
+              />
+            }
+          }
+        </hw-list-group>
+
+        @if (invalid() !== null) {
           <hw-banner
             severity="error"
             [heading]="s.invalidTitle"
@@ -79,144 +194,21 @@
           </hw-banner>
         }
 
-        @if (isAdmin()) {
-          <div class="toolbar">
-            <!-- Always rendered: the slot keeps its size so the dirty state never changes the height above the strip. -->
-            <span
-              class="dirty-slot"
-              [class.clean]="!isDirty()"
-              [attr.aria-hidden]="!isDirty()"
-            >
-              <hw-chip icon="edit">{{ s.unsavedBadge }}</hw-chip>
-            </span>
-            <span class="spacer"></span>
-            <div class="toolbar-actions">
-              <hw-button
-                variant="text"
-                [disabled]="!canUndo()"
-                [ariaLabel]="s.undoLabel"
-                (click)="undo()"
-              >
-                {{ s.undo }}
-              </hw-button>
-              <hw-button
-                variant="text"
-                [disabled]="!isDirty() || saving()"
-                (click)="cancelAsync()"
-              >
-                {{ s.cancel }}
-              </hw-button>
-            </div>
-          </div>
-        }
-
-        @if (activeDay(); as dayKey) {
-          <section
-            class="day-editor"
-            [attr.aria-label]="s.dayView(activeDayName())"
-          >
-            <div class="day-nav">
-              <hw-button
-                variant="text"
-                icon="back"
-                (click)="showWeek()"
-              >
-                {{ s.allDays }}
-              </hw-button>
-              @if (canEdit()) {
-                <hw-button
-                  icon="copy"
-                  (click)="copyAsync()"
-                >
-                  {{ s.copyTo }}
-                </hw-button>
-              }
-            </div>
-
-            <h2 class="day-title">{{ activeDayName() }}</h2>
-
-            <div
-              class="day-picker"
-              role="group"
-              [attr.aria-label]="s.dayPicker"
-            >
-              @for (option of dayOptions(); track option.value) {
-                <hw-chip
-                  [interactive]="true"
-                  [pressed]="option.value === dayKey"
-                  [icon]="option.value === dayKey ? 'check' : null"
-                  (click)="switchDay(option.value)"
-                >
-                  {{ option.label }}
-                </hw-chip>
-              }
-            </div>
-
-            @if (activeBlocks(); as blocks) {
-              <hw-boundary-strip
-                [blocks]="blocks"
-                [min]="min()"
-                [max]="max()"
-                [editable]="canEdit()"
-                [selectedIndex]="selectedBlock()"
-                [nowMinutes]="today() === dayKey ? nowMinutes() : null"
-                (boundaryMoveStarted)="onBoundaryStarted()"
-                (boundaryMoved)="onBoundaryMoved($event)"
-                (blockSelected)="openBlock($event)"
-                (addRequested)="addBoundaryAt($event)"
-              />
-            }
-
-            @if (invalid() !== null) {
-              <hw-banner
-                severity="error"
-                [heading]="s.invalidTitle"
-              >
-                {{ s.invalidMessage }}
-              </hw-banner>
-            }
-
-            <p class="hint">{{ canEdit() ? s.editHint : s.readOnlyHint }}</p>
-
-            @for (line of dayViolationLines(); track $index) {
-              <hw-list-row
-                icon="warning"
-                [text]="line.text"
-              />
-            }
-
-            <h2 class="section-heading">{{ s.blocksHeading }}</h2>
-            <div class="block-list">
-              @for (row of blockRows(); track $index; let i = $index) {
-                <hw-list-row
-                  [text]="row.text"
-                  [value]="row.value"
-                  [interactive]="canEdit()"
-                  (click)="openBlock(i)"
-                />
-              }
-            </div>
-          </section>
-        } @else {
-          <hw-week-overview
-            [days]="currentDraft.days()"
-            [min]="min()"
-            [max]="max()"
-            [today]="today()"
-            [nowMinutes]="nowMinutes()"
-            [problemDays]="problemDays()"
-            (daySelected)="openDay($event)"
+        @for (line of dayViolationLines(); track $index) {
+          <hw-list-row
+            icon="warning"
+            [text]="line.text"
           />
-
-          @for (line of violationLines(); track $index) {
-            <hw-list-row
-              icon="warning"
-              [text]="line.text"
-              [interactive]="true"
-              (click)="openDay(line.day)"
-            />
-          }
         }
+
+        <hw-week-overview
+          [days]="currentDraft.days()"
+          [repeat]="repeat()"
+          [group]="group()"
+          [today]="today()"
+          [problemDays]="problemDays()"
+          (daySelected)="openWeekDay($event)"
+        />
 
         @if (zoneNote(); as note) {
           <p class="note">{{ note }}</p>

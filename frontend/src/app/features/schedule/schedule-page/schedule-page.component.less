@@ -3,82 +3,58 @@
   padding-bottom: var(--hw-space-6);
 }
 
+.titles {
+  padding-block: var(--hw-space-1) 0;
+}
+
+.subtitle {
+  margin: 2px var(--hw-inset-title) 0;
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-callout);
+
+  &.unsaved {
+    color: var(--hw-manual);
+  }
+}
+
 .loading,
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--hw-space-4);
+  gap: var(--hw-gap-sections);
   // Width and side gutter come from .hw-screen; this screen keeps more room above and below.
   padding-block: var(--hw-space-4);
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--hw-space-2);
-}
-
-// The chip is always laid out; only its visibility toggles, so the toolbar (and the strip below it) never moves.
-.dirty-slot.clean {
-  visibility: hidden;
-}
-
-.spacer {
-  flex: 1;
-}
-
-// Undo and Cancel always share one row: the group never wraps internally, so when the chip and both buttons do not
-// fit, the whole group drops below the chip instead of splitting.
-.toolbar-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-  align-items: center;
+// Seven round day chips on one row (README §Day picker); the chip itself is 48 tall.
+.day-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--hw-space-1);
-  margin-left: auto;
 }
 
-.day-title {
-  margin: 0;
-  font-size: var(--hw-font-size-lg);
+.bar-section {
+  margin-top: var(--hw-space-1);
 }
 
-.day-editor {
+.bar-caption {
   display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-4);
-}
-
-.day-nav {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--hw-space-2);
+  min-height: 2rem;
+  margin-top: 2px;
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
 }
 
-// Seven day chips that wrap onto rows (never a sideways scroll): one row on wide screens, more rows on phones and at
-// 200 % text (IR-25). A segmented control cannot hold seven labels there. Flex, not a grid with a minimum column width:
-// the pressed chip is wider (border + check icon) and a fixed column squeezed its label into "Mo/n" at 360 px.
-.day-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hw-space-1) var(--hw-space-2);
+.caption-text {
+  min-width: 0;
+  white-space: pre-wrap;
 }
 
-.hint,
 .note {
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
-}
-
-.section-heading {
-  font-size: var(--hw-font-size-md);
-  font-weight: var(--hw-font-weight-bold);
-}
-
-.block-list {
-  display: flex;
-  flex-direction: column;
+  margin: 0;
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
 }

@@ -1,0 +1,67 @@
+<div
+  #track
+  class="track"
+  role="group"
+  [attr.aria-label]="s.barLabel"
+>
+  @for (gap of gaps(); track gap.start) {
+    <button
+      type="button"
+      class="gap"
+      [style.left.%]="gap.left"
+      [style.width.%]="gap.width"
+      [attr.aria-label]="gap.label"
+      [disabled]="!editable()"
+      (click)="tapGap($event, gap)"
+    ></button>
+  }
+  @for (segment of segments(); track segment.index) {
+    <button
+      type="button"
+      class="segment"
+      [class.selected]="segment.selected"
+      [style.left.%]="segment.left"
+      [style.width.%]="segment.width"
+      [style.background]="segment.band"
+      [attr.aria-label]="segment.label"
+      [attr.aria-pressed]="segment.selected"
+      [disabled]="!editable()"
+      (click)="toggle(segment.index)"
+    ></button>
+  }
+  @if (nowLeft(); as now) {
+    <span
+      class="now"
+      aria-hidden="true"
+      [style.left.%]="now"
+    ></span>
+  }
+  @for (handle of handles(); track handle.edge) {
+    <div
+      class="handle"
+      role="slider"
+      tabindex="0"
+      aria-valuemin="0"
+      aria-valuemax="1440"
+      [style.left.%]="handle.left"
+      [attr.aria-label]="handle.label"
+      [attr.aria-valuenow]="handle.minutes"
+      [attr.aria-valuetext]="handle.text"
+      (pointerdown)="pointerDown($event, handle)"
+      (pointermove)="pointerMove($event, handle)"
+      (pointerup)="pointerUp()"
+      (pointercancel)="pointerUp()"
+      (keydown)="keydown($event, handle)"
+    >
+      <span class="grip"></span>
+    </div>
+  }
+</div>
+<div
+  class="axis"
+  aria-hidden="true"
+>
+  @for (tick of ticks; track tick) {
+    <span>{{ tick }}</span>
+  }
+</div>

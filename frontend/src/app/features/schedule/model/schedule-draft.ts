@@ -51,6 +51,13 @@ export class ScheduleDraft {
     this._version.update(v => v + 1);
   }
 
+  // Replaces the whole week without touching the draft's own undo stack. The redesigned page keeps its history with
+  // `schedule-history.ts` and uses this to apply a period edit or an undo step (additive; the old edit methods stay).
+  public setDays(days: ScheduleDays): void {
+    this._days.set(cloneDays(days));
+    this._version.update(v => v + 1);
+  }
+
   public undo(): boolean {
     const history = this._history();
     if (history.length === 0)

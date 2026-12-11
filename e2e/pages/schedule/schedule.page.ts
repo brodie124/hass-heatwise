@@ -1,5 +1,6 @@
 /**
- * S-03 Schedule editor (docs/05 § S-03): week overview, day editor, block sheet, copy sheet, dialogs.
+ * S-03 Schedule editor (docs/05 § S-03, redesign v1.1): Repeat, day/group picker, 24-hour bar, periods list, week
+ * overview, period sheet, copy sheet, dialogs.
  * Handles are roles and the externalised English strings (frontend/src/app/core/strings/en/schedule.ts).
  */
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -163,6 +164,14 @@ export class CopySheet {
   }
 }
 
+export type RepeatKind = 'all' | 'split' | 'each';
+
+const REPEAT_LABELS: Record<RepeatKind, string> = {
+  all: 'Same every day',
+  split: 'Weekdays & weekend',
+  each: 'Different each day',
+};
+
 export class SchedulePage extends BasePage {
   readonly blockSheet: BlockSheet;
   readonly copySheet: CopySheet;
@@ -181,29 +190,37 @@ export class SchedulePage extends BasePage {
     return `room/${this.roomId}/schedule`;
   }
 
+  /** The 24-hour bar is on screen (the screen is loaded). */
   get ready(): Locator {
-    return this.weekOverview.or(this.dayEditor);
+    return this.strip;
   }
 
-  /** Opens the week view, or the day editor for `?day=`. */
+  /** Opens the screen; `day` (`?day=`) picks the day or group shown first. */
   async open(day?: DayKey): Promise<this> {
     await this.page.goto(`/heatwise/${this.path}${day === undefined ? '' : `?day=${day}`}`);
     return this.waitUntilReady();
   }
 
-  // ---- header and toolbar ----
+  // ---- nav bar, title and subtitle ----
 
+  /** The large title ("Schedule"). */
   get heading(): Locator {
     return this.shell.heading;
   }
 
+  /** Room name / "Unsaved changes" / "Schedule saved". */
   get subtitle(): Locator {
-    return this.page.locator('hw-page-header .subtitle');
+    return this.page.locator('hw-schedule-page .subtitle');
   }
 
-  /** The full day name shown at the top of the day editor. */
-  get dayTitle(): Locator {
-    return this.page.locator('.day-title');
+  /** The nav bar's back link or button ("Back to <room name>"). */
+  get backButton(): Locator {
+    return this.page.locator('hw-nav-bar .back');
+  }
+
+  /** Back with unsaved changes opens the Discard alert (there is no separate Cancel button any more). */
+  get cancelButton(): Locator {
+    return this.backButton;
   }
 
   get saveButton(): Locator {
@@ -214,118 +231,180 @@ export class SchedulePage extends BasePage {
     return this.page.getByRole('button', { name: 'Undo last change' });
   }
 
-  get cancelButton(): Locator {
-    return this.page.getByRole('button', { name: 'Cancel', exact: true });
-  }
-
   get unsavedBadge(): Locator {
     return this.page.getByText('Unsaved changes', { exact: true });
   }
 
+  /** Saving is confirmed by the subtitle now; there is no toast. */
   get savedToast(): Locator {
-    return this.shell.toast('Schedule saved');
+    return this.page.getByText('Schedule saved', { exact: true });
   }
 
-  // ---- week view ----
+  // ---- Repeat and day / group picker ----
+
+  get repeatRow(): Locator {
+    return this.page.getByRole('button', { name: /^Repeat/ });
+  }
+
+  /** The Repeat popover: pick one of the three options. Repeat is view-only (never dirty). */
+  @step()
+  async chooseRepeat(kind: RepeatKind): Promise<void> {
+    await this.repeatRow.click();
+    await this.page.getByRole('menuitemradio', { name: new RegExp(`^${REPEAT_LABELS[kind]}`) }).click();
+  }
+
+  /** The chip of a day in the Each day picker (a toggle button: aria-pressed marks the open day). */
+  dayChip(day: DayKey): Locator {
+    return this.page
+      .getByRole('group', { name: 'Day', exact: true })
+      .getByRole('button', { name: new RegExp(`^${DAY_NAMES[day]}`) });
+  }
+
+  /** The "Weekdays" / "Weekend" segment of the Weekdays & weekend picker. */
+  get weekdaysSegment(): Locator {
+    return this.page.getByRole('radio', { name: /^Weekdays/ });
+  }
+
+  get weekendSegment(): Locator {
+    return this.page.getByRole('radio', { name: /^Weekend/ });
+  }
+
+  /** The title of the periods list: "Monday", "Weekdays", "Weekend" or "Every day". */
+  get dayTitle(): Locator {
+    return this.page.locator('hw-schedule-page hw-list-group .header');
+  }
+
+  // ---- week overview ("This week") ----
 
   get weekOverview(): Locator {
-    return this.page.getByRole('region', { name: /^Weekly schedule/ });
+    return this.page.locator('hw-week-overview');
+  }
+
+  /** The row of a day in "This week" (its name starts with the full day name). */
+  weekRow(day: DayKey): Locator {
+    return this.weekOverview.getByRole('button', { name: new RegExp(`^${DAY_NAMES[day]},`) });
   }
 
   dayStrip(day: DayKey): Locator {
-    return this.weekOverview.getByRole('button', { name: new RegExp(`Open ${DAY_NAMES[day]}`) });
+    return this.weekRow(day);
   }
 
+  /** Opens a day (or its Repeat group) from "This week". */
   @step()
   async openDay(day: DayKey): Promise<void> {
-    await this.dayStrip(day).click();
-    await expect(this.dayEditorOf(day)).toBeVisible();
+    await this.weekRow(day).click();
+    await expect(this.dayEditor).toBeVisible();
   }
 
-  // ---- day editor ----
+  // ---- day editor: 24-hour bar and periods list ----
 
   get dayEditor(): Locator {
-    return this.page.getByRole('region', { name: / schedule$/ });
+    return this.strip;
   }
 
+  /** The editor shows `day` (Each day: its title is the day name). */
   dayEditorOf(day: DayKey): Locator {
-    return this.page.getByRole('region', { name: `${DAY_NAMES[day]} schedule` });
+    return this.page.locator('hw-schedule-page hw-list-group .header', { hasText: DAY_NAMES[day] });
   }
 
   get allDaysButton(): Locator {
+    // Gone with the redesign (no week/day views); kept so older page-object users compile.
     return this.page.getByRole('button', { name: 'All days', exact: true });
   }
 
+  /** "Copy Monday to other days" (Each day only). */
   get copyToButton(): Locator {
-    return this.page.getByRole('button', { name: 'Copy to…' });
+    return this.page.getByRole('button', { name: /^Copy .+ to other days$/ });
   }
 
-  /** The chip of a day in the day picker (a toggle button: aria-pressed marks the open day). */
-  dayChip(day: DayKey): Locator {
-    return this.page.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: DAY_NAMES[day].slice(0, 3) });
+  get addPeriodButton(): Locator {
+    return this.page.getByRole('button', { name: 'Add heating period' });
   }
 
   get strip(): Locator {
-    return this.page.locator('hw-boundary-strip');
+    return this.page.locator('hw-day-bar');
   }
 
   get track(): Locator {
     return this.strip.locator('.track');
   }
 
-  /** The boundary between block `n` and block `n + 1` (1-based), a slider. */
-  handle(n: number): Locator {
-    return this.strip.getByRole('slider', { name: `Boundary between block ${n} and block ${n + 1}` });
-  }
-
-  /**
-   * The grip tab below the bar that is the pointer hit area of boundary `n`. The slider element itself has
-   * `pointer-events: none` (so small blocks stay tappable); pointer drags must start on the tab.
-   */
-  handleGrip(n: number): Locator {
-    return this.handle(n).locator('.tab');
-  }
-
+  /** The two drag handles of the selected period: sliders "Start time" and "End time". */
   get handles(): Locator {
     return this.strip.getByRole('slider');
   }
 
-  /** The block button whose time range starts with "HH:MM to HH:MM". */
+  /** Handle `n` (1 = start, 2 = end) of the selected period. */
+  handle(n: number): Locator {
+    return this.handles.nth(n - 1);
+  }
+
+  handleGrip(n: number): Locator {
+    return this.handle(n);
+  }
+
+  /** The bar segment of the period "from"-"to" (tapping it selects the period). */
   block(from: string, to: string): Locator {
-    // includeHidden: while a sheet is open the page behind it is aria-hidden, but the strip is still what the user sees.
+    // includeHidden: while a sheet is open the page behind it is aria-hidden, but the bar is still what the user sees.
     return this.strip.getByRole('button', { name: new RegExp(`^${from} to ${to},`), includeHidden: true });
   }
 
   get blocks(): Locator {
-    return this.strip.locator('button.block');
+    return this.strip.locator('button.segment');
   }
 
-  /** The glyph on blocks that ignore presence (the strip's `.presence-icon`). */
+  /** An empty part of the bar (gap) that adds a period when tapped. */
+  get gaps(): Locator {
+    return this.strip.locator('button.gap');
+  }
+
+  /** The "When home" marker on list rows of periods that only heat when someone is home. */
   get presenceIndicators(): Locator {
-    return this.strip.locator('.presence-icon');
+    return this.page.locator('hw-period-list .home');
   }
 
-  /** The "Split at HH:MM" control under the strip. */
+  /** The caption under the bar: the hint, or the selected range with "Edit period". */
+  get barCaption(): Locator {
+    return this.page.locator('.bar-caption');
+  }
+
+  get editPeriodButton(): Locator {
+    return this.page.getByRole('button', { name: 'Edit period' });
+  }
+
+  /** The footer of the periods list ("Heating is off outside these times, ..."). */
+  get listFooter(): Locator {
+    return this.page.locator('hw-schedule-page hw-list-group .footer');
+  }
+
+  // Removed with the redesign: splitting happens in the period sheet. The locators stay so old specs compile.
   get splitControl(): Locator {
-    return this.strip.getByRole('button', { name: /^Split at \d|^A day can have at most/ });
+    return this.strip.getByRole('button', { name: /^Split at \d/ });
   }
 
-  /** The marker on the strip that shows where the split will go. */
   get splitMarker(): Locator {
     return this.strip.locator('.split-marker');
   }
 
-  /** The time flag above the strip (a boundary being dragged/focused, or "Split at HH:MM"). */
   get readout(): Locator {
     return this.strip.locator('.readout');
   }
 
-  /** The aria-valuetext of every boundary, in order. */
+  /** Removed with the redesign (no split control on the bar): kept so older specs compile; wave 3 rewrites them. */
+  async hoverSplitAt(minutes: number): Promise<void> {
+    await this.page.mouse.move(await this.xOf(minutes), (await this.trackBox()).y);
+  }
+
+  async splitAt(minutes: number): Promise<void> {
+    await this.tapBarAt(minutes);
+  }
+
+  /** The aria-valuetext of the handles of the selected period, in order. */
   async boundaryTimes(): Promise<string[]> {
     return this.handles.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-valuetext') ?? ''));
   }
 
-  /** x position (page coordinates) of a time on the strip. */
+  /** x position (page coordinates) of a time on the bar. */
   async xOf(minutes: number): Promise<number> {
     const box = await this.trackBox();
     return box.x + (box.width * minutes) / 1440;
@@ -333,17 +412,17 @@ export class SchedulePage extends BasePage {
 
   async trackBox(): Promise<{ x: number; y: number; width: number; height: number }> {
     const box = await this.track.boundingBox();
-    if (box === null) throw new Error('The strip is not laid out');
+    if (box === null) throw new Error('The bar is not laid out');
     return box;
   }
 
-  /** Drags boundary `n` with the pointer to a time (it snaps to the 15-minute grid). */
+  /** Drags handle `n` (1 = start, 2 = end) of the selected period with the pointer to a time (15-minute grid). */
   @step()
   async dragBoundary(n: number, minutes: number): Promise<void> {
-    const grip = this.handleGrip(n);
+    const grip = this.handle(n);
     await grip.scrollIntoViewIfNeeded();
     const from = await grip.boundingBox();
-    if (from === null) throw new Error(`Boundary ${n} is not visible`);
+    if (from === null) throw new Error(`Handle ${n} is not visible`);
     const startX = from.x + from.width / 2;
     const y = from.y + from.height / 2;
     const targetX = await this.xOf(minutes);
@@ -354,27 +433,26 @@ export class SchedulePage extends BasePage {
     await this.page.mouse.up();
   }
 
-  /** Points at a time on the split control (hover), as a mouse user would. */
-  async hoverSplitAt(minutes: number): Promise<void> {
-    await this.splitControl.scrollIntoViewIfNeeded();
-    const control = await this.splitControl.boundingBox();
-    if (control === null) throw new Error('The split control is not visible');
-    await this.page.mouse.move(await this.xOf(minutes), control.y + control.height / 2);
-  }
-
+  /** Taps the bar at a time (a gap there adds a period; a period there selects it). */
   @step()
-  async splitAt(minutes: number): Promise<void> {
-    await this.hoverSplitAt(minutes);
-    await this.page.mouse.down();
-    await this.page.mouse.up();
+  async tapBarAt(minutes: number): Promise<void> {
+    const box = await this.trackBox();
+    await this.page.mouse.click(await this.xOf(minutes), box.y + box.height / 2);
   }
 
-  /** The row of a block in the Blocks list under the strip (the route to a block too narrow to tap on the strip). */
+  /** Selects the period "from"-"to" on the bar (two handles appear). */
+  @step()
+  async selectOnBar(from: string, to: string): Promise<void> {
+    if ((await this.block(from, to).getAttribute('aria-pressed')) !== 'true') await this.block(from, to).click();
+    await expect(this.handles).toHaveCount(2);
+  }
+
+  /** The row of a period in the periods list (the route to a period too narrow to tap on the bar). */
   blockRow(from: string, to: string): Locator {
-    return this.dayEditor.getByRole('button', { name: new RegExp(`^${from}–${to}`) });
+    return this.page.locator('hw-period-list').getByRole('button', { name: new RegExp(`^${from} to ${to},`) });
   }
 
-  /** Opens the block sheet of the block "from"-"to" through its row in the Blocks list and waits for it. */
+  /** Opens the period sheet of "from"-"to" through its list row and waits for it. */
   @step()
   async openBlock(from: string, to: string): Promise<BlockSheet> {
     await this.blockRow(from, to).click();
@@ -383,10 +461,11 @@ export class SchedulePage extends BasePage {
     return this.blockSheet;
   }
 
-  /** Same, by tapping the block on the strip (only possible where the block is wider than its two handle hit areas). */
+  /** Same through the bar: select the period, then "Edit period". */
   @step()
   async tapBlock(from: string, to: string): Promise<BlockSheet> {
-    await this.block(from, to).click();
+    await this.selectOnBar(from, to);
+    await this.editPeriodButton.click();
     await expect(this.blockSheet.root).toBeVisible();
     await this.settled(this.blockSheet.root);
     return this.blockSheet;
@@ -399,12 +478,11 @@ export class SchedulePage extends BasePage {
     await expect(this.page.locator('hw-toast-host .toast')).toHaveCount(0, { timeout: 15_000 });
   }
 
-  /** Save: sends the whole schedule; the editor confirms and returns to the week view. */
+  /** Save: sends the whole schedule; the subtitle confirms and the screen stays where it is. */
   @step()
   async save(): Promise<void> {
     await this.saveButton.click();
-    await expect(this.savedToast).toBeVisible();
-    await expect(this.weekOverview).toBeVisible();
+    await expect(this.subtitle).toHaveText('Schedule saved');
   }
 
   /** Waits until a sliding sheet stopped moving (its box is the same on two frames in a row). */
@@ -421,7 +499,7 @@ export class SchedulePage extends BasePage {
   }
 
   get violationRows(): Locator {
-    return this.dayEditor.getByText(/block \d+: /);
+    return this.page.locator('hw-schedule-page').getByText(/block \d+: /);
   }
 
   // ---- banners and dialogs ----

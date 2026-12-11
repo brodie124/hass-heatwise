@@ -1,0 +1,45 @@
+<ng-template
+  #body
+  let-row
+>
+  <span
+    class="band"
+    aria-hidden="true"
+    [style.background]="row.band"
+  ></span>
+  <span class="texts">
+    <span class="range">{{ row.range }}</span>
+    <span class="sub">
+      <span>{{ row.duration }}</span>
+      @if (row.homeOnly) {
+        <span class="home">
+          <hw-icon name="house" />
+          {{ s.whenHome }}
+        </span>
+      }
+    </span>
+  </span>
+  <span class="temperature">{{ row.temperature }}</span>
+  @if (interactive()) {
+    <hw-icon name="chevron-right" />
+  }
+</ng-template>
+
+@for (row of rows(); track row.index) {
+  @if (interactive()) {
+    <button
+      type="button"
+      class="row tap"
+      [attr.aria-label]="row.label"
+      (click)="periodSelected.emit(row.index)"
+    >
+      <ng-container *ngTemplateOutlet="body; context: { $implicit: row }" />
+    </button>
+  } @else {
+    <div class="row">
+      <ng-container *ngTemplateOutlet="body; context: { $implicit: row }" />
+    </div>
+  }
+} @empty {
+  <div class="row empty">{{ s.offAllDay }}</div>
+}

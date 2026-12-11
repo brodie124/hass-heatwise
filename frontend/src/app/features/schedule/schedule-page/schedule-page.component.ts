@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Signal,
   computed,
   effect,
   inject,
@@ -11,10 +12,9 @@ import {
 } from '@angular/core';
 import { ApiError, conflictCurrent, isUnauthorized, scheduleViolations } from '../../../core/api/api-error';
 import { Weekday } from '../../../core/api/models/common';
-import { Schedule, ScheduleViolation } from '../../../core/api/models/config';
+import { Schedule, ScheduleDays, ScheduleViolation } from '../../../core/api/models/config';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
-import { NavigationService } from '../../../core/navigation/navigation.service';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
@@ -24,17 +24,22 @@ import {
   BannerComponent,
   BottomSheetService,
   ButtonComponent,
-  ChipComponent,
+  DayChipComponent,
   DialogService,
   EmptyStateComponent,
+  IconButtonComponent,
+  LargeTitleComponent,
+  ListGroupComponent,
   ListRowComponent,
-  PageHeaderComponent,
+  NavBarComponent,
+  PopoverMenuComponent,
+  PopoverMenuItem,
   SegmentOption,
+  SegmentedControlComponent,
   SkeletonComponent,
   ToastService,
 } from '../../../shared/ui';
-import { BlockSheetComponent, BlockSheetData, BLOCK_SHEET_TITLE_ID } from '../block-sheet/block-sheet.component';
-import { BoundaryMove, BoundaryStripComponent } from '../boundary-strip/boundary-strip.component';
+import { BLOCK_SHEET_TITLE_ID, BlockSheetComponent } from '../block-sheet/block-sheet.component';
 import {
   ConflictChoice,
   ConflictDialogComponent,
@@ -46,13 +51,44 @@ import {
   CopyDaysSheetComponent,
   CopyDaysSheetData,
 } from '../copy-days-sheet/copy-days-sheet.component';
-import { toBlockViews } from '../model/day-ops';
+import { BarEdgeMove, DayBarComponent } from '../day-bar/day-bar.component';
+import { daysEqual } from '../model/day-ops';
+import { PeriodEdit, addAtTime, addInLargestGap, copyDayToDays, moveEnd, moveStart } from '../model/period-ops';
+import { Period, formatDuration, formatHeatingTotal, totalMinutes } from '../model/periods';
+import {
+  RepeatGroup,
+  RepeatType,
+  deriveRepeat,
+  editGroup,
+  groupDiffers,
+  groupIndexOf,
+  groupPeriods,
+  repeatGroups,
+} from '../model/repeat';
 import { ScheduleDraft } from '../model/schedule-draft';
 import { ScheduleFormatService } from '../model/schedule-format.service';
+import { ScheduleHistory, canUndo, emptyHistory, pushHistory, undo } from '../model/schedule-history';
 import { HaNow, haNow, isWeekday } from '../model/time';
+import { PeriodListComponent } from '../period-list/period-list.component';
 import { WeekOverviewComponent } from '../week-overview/week-overview.component';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'missing';
+
+// The contract shared with the period sheet (package p6): `BlockSheetComponent` is opened with exactly this data and
+// closes with 'deleted' when the user deleted the period. Declared here until the rebuilt sheet's own
+// `BlockSheetData` / `BlockSheetResult` exports land; the shapes are identical, so the orchestrator can swap the import.
+export interface PeriodSheetData {
+  periods: Signal<readonly Period[]>;
+  index: Signal<number | null>;
+  apply: (edit: (periods: readonly Period[]) => PeriodEdit | null) => boolean;
+  min: number;
+  max: number;
+  unit: string;
+  presenceEnabled?: boolean;
+  awayTemp?: number | null;
+  readOnly?: boolean;
+}
+export type PeriodSheetResult = 'deleted' | undefined;
 
 // Fallback range while the room is not in the store yet (05 IR-05: 5-25 °C for Tado V3+).
 const DEFAULT_MIN = 5;
@@ -64,19 +100,27 @@ interface ViolationLine {
   text: string;
 }
 
-// S-03 Schedule editor (05 § S-03, FR-518..FR-520, IR-13, NAV-08..NAV-10). Week overview + day editor on a local
-// draft; Save sends the whole schedule with `expected_revision`. Non-admins see everything read-only and nothing is
-// ever sent for them (DF-03). Only `kind=room` schedules are edited (design decision: the fallback is not editable).
+// S-03 Schedule editor, redesigned (design system v1.1): Repeat, day/group picker, 24-hour bar with day-bar editing,
+// periods list, copy, week overview, undo. The canonical state stays `ScheduleDays` (blocks) in a local draft; every
+// edit is a period operation applied to the shown day or Repeat group (`editGroup`), recorded in an undo history, and
+// Save sends the whole week with `expected_revision`. Non-admins see everything read-only and nothing is ever sent for
+// them (DF-03). Only `kind=room` schedules are edited.
 @Component({
   selector: 'hw-schedule-page',
   imports: [
     BannerComponent,
-    BoundaryStripComponent,
     ButtonComponent,
-    ChipComponent,
+    DayBarComponent,
+    DayChipComponent,
     EmptyStateComponent,
+    IconButtonComponent,
+    LargeTitleComponent,
+    ListGroupComponent,
     ListRowComponent,
-    PageHeaderComponent,
+    NavBarComponent,
+    PeriodListComponent,
+    PopoverMenuComponent,
+    SegmentedControlComponent,
     SkeletonComponent,
     WeekOverviewComponent,
   ],
@@ -88,7 +132,6 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   private readonly _api = inject(HeatwiseApiService);
   private readonly _store = inject(HeatwiseStore);
   private readonly _ui = inject(UiStateService);
-  private readonly _navigation = inject(NavigationService);
   private readonly _unsaved = inject(UnsavedChangesService);
   private readonly _sheets = inject(BottomSheetService);
   private readonly _dialogs = inject(DialogService);
@@ -99,23 +142,31 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   private readonly _schedule = signal<Schedule | null>(null);
   private readonly _draft = signal<ScheduleDraft | null>(null);
   private readonly _saving = signal(false);
+  private readonly _justSaved = signal(false);
   private readonly _now = signal<HaNow>(haNow(null));
   private readonly _invalid = signal<{ version: number; violations: ScheduleViolation[] } | null>(null);
   private readonly _conflict = signal<Schedule | null | undefined>(undefined);
-  private readonly _selectedBlock = signal<number | null>(null);
-  // The room's presence settings for the block sheet; undefined until (or unless) the room could be read, which
-  // leaves the sheet's "More options" shown without a specific away temperature.
+  private readonly _history = signal<ScheduleHistory<ScheduleDays>>(emptyHistory());
+  // Repeat is view-only: it is not part of the draft, its dirty state or the undo history.
+  private readonly _repeat = signal<RepeatType>('each');
+  private readonly _groupIndex = signal(0);
+  // The period selected on the bar (handles shown) and the one open in the sheet.
+  private readonly _focus = signal<number | null>(null);
+  private readonly _sheetIndex = signal<number | null>(null);
+  private readonly _menuOpen = signal(false);
+  // The presence settings for the period sheet; undefined until (or unless) the room could be read.
   private readonly _presenceEnabled = signal<boolean | undefined>(undefined);
   private readonly _awayTemp = signal<number | null>(null);
   private _loadedFor: string | null = null;
-  // True while the day view sits on a history entry pushed by openDay (reset whenever the week view shows).
-  private _dayPushed = false;
+  // Days before a bar drag: the whole drag becomes ONE undo step, recorded on release if anything changed.
+  private _gestureBase: ScheduleDays | null = null;
 
   protected readonly s = inject(STRINGS).schedule;
   protected readonly common = inject(STRINGS).common;
   protected readonly errors = inject(STRINGS).errors;
 
-  // Bound from the route parameter `:id` and the `?day=` query parameter (withComponentInputBinding).
+  // Bound from the route parameter `:id` and the optional `?day=` query parameter (withComponentInputBinding): the
+  // day whose group is shown when the screen first loads.
   public readonly id = input<string>('');
   public readonly day = input<string | undefined>(undefined);
 
@@ -130,49 +181,103 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   protected readonly saving = this._saving.asReadonly();
   protected readonly room = computed(() => this._store.roomById(this.id()));
   protected readonly roomName = computed(() => this.room()?.name ?? null);
-  protected readonly heading = computed(() => {
-    const name = this.roomName();
-    return name ?? this.s.title;
-  });
+  protected readonly backLabel = computed(() => this.roomName() ?? this.s.backFallback);
   protected readonly min = computed(() => this.room()?.min_target ?? DEFAULT_MIN);
   protected readonly max = computed(() => this.room()?.max_target ?? DEFAULT_MAX);
   protected readonly unit = computed(() => this._store.unit());
-  protected readonly activeDay = computed<Weekday | null>(() => {
-    const value = this.day();
-    return isWeekday(value) ? value : null;
-  });
   // IR-13: schedule editing is admin-only; everyone else gets the read-only view and no Save.
   protected readonly isAdmin = computed(() => this._store.isAdmin());
   protected readonly canEdit = computed(() => this.isAdmin() && !this._saving());
   protected readonly live = computed(() => this._ui.controlsLive());
   protected readonly isDirty = computed(() => this._draft()?.isDirty() ?? false);
-  protected readonly canUndo = computed(() => this.canEdit() && (this._draft()?.canUndo() ?? false));
+  protected readonly canUndo = computed(() => this.canEdit() && canUndo(this._history()));
   // IR-08: Save is disabled whenever the controls are not live.
   protected readonly canSave = computed(() => this.canEdit() && this.isDirty() && this.live());
   protected readonly today = computed(() => this._now().day);
   protected readonly nowMinutes = computed(() => this._now().minutes);
-  protected readonly dayOptions = computed<SegmentOption[]>(() =>
-    this._format.weekdays.map(day => ({ value: day, label: this._format.dayShort(day) })),
+  protected readonly subtitle = computed(() => {
+    if (this.isDirty())
+      return { text: this.s.unsavedBadge, unsaved: true };
+
+    return { text: this._justSaved() ? this.s.saved : (this.roomName() ?? ''), unsaved: false };
+  });
+
+  protected readonly repeat = this._repeat.asReadonly();
+  protected readonly groups = computed(() => repeatGroups(this._repeat()));
+  protected readonly group = computed<RepeatGroup>(() => {
+    const groups = this.groups();
+    return groups[this._groupIndex()] ?? groups[0];
+  });
+  protected readonly repeatItems = computed<PopoverMenuItem[]>(() =>
+    (
+      [
+        'all',
+        'split',
+        'each',
+      ] as const
+    ).map(type => ({
+      value: type,
+      label: this.s.repeatOptions[type].label,
+      detail: this.s.repeatOptions[type].detail,
+    })),
   );
-  protected readonly activeBlocks = computed(() => {
-    const day = this.activeDay();
+  protected readonly repeatValue = computed(() => this.s.repeatOptions[this._repeat()].value);
+  protected readonly menuOpen = this._menuOpen;
+  protected readonly dayChips = computed(() =>
+    this._format.weekdays.map(day => ({
+      day,
+      letter: this._format.dayNarrow(day),
+      name: this._format.dayLong(day),
+      selected: this.group().days[0] === day,
+      today: this.today() === day,
+    })),
+  );
+  protected readonly splitOptions = computed<SegmentOption[]>(() => [
+    { value: 'weekdays', label: this.s.groupWeekdays, detail: this.s.weekdaysDetail },
+    { value: 'weekend', label: this.s.groupWeekend, detail: this.s.weekendDetail },
+  ]);
+  protected readonly groupLabel = computed(() => {
+    const group = this.group();
+    switch (group.id) {
+      case 'all':
+        return this.s.groupEveryDay;
+      case 'weekdays':
+        return this.s.groupWeekdays;
+      case 'weekend':
+        return this.s.groupWeekend;
+      default:
+        return this._format.dayLong(group.days[0]);
+    }
+  });
+  protected readonly periods = computed<readonly Period[]>(() => {
     const draft = this._draft();
-    return day === null || draft === null ? null : draft.days()[day];
+    return draft === null ? [] : groupPeriods(draft.days(), this.group());
   });
-  protected readonly blockRows = computed(() => {
-    const blocks = this.activeBlocks();
-    return blocks === null
-      ? []
-      : toBlockViews(blocks).map(view => ({
-        text: this.s.blockRow(this._format.time(view.start), this._format.time(view.end)),
-        value: this._format.target(view.target),
-      }));
+  protected readonly differs = computed(() => {
+    const draft = this._draft();
+    return draft !== null && groupDiffers(draft.days(), this.group());
   });
-  protected readonly activeDayName = computed(() => {
-    const day = this.activeDay();
-    return day === null ? '' : this._format.dayLong(day);
+  protected readonly focus = this._focus.asReadonly();
+  protected readonly focusedPeriod = computed(() => {
+    const index = this._focus();
+    return index === null ? null : (this.periods()[index] ?? null);
   });
-  protected readonly selectedBlock = this._selectedBlock.asReadonly();
+  protected readonly barHint = computed(() => {
+    const period = this.focusedPeriod();
+    if (period === null || !this.canEdit())
+      return this.canEdit() ? this.s.barHintIdle : this.s.readOnlyHint;
+
+    return this.s.barHintSelected(this.s.periodRange(this._format.time(period.start), this._format.time(period.end)));
+  });
+  protected readonly barNow = computed(() => (this.group().days.includes(this.today()) ? this.nowMinutes() : null));
+  protected readonly copyLabel = computed(() => this.s.copyDayTo(this._format.dayLong(this.group().days[0])));
+  protected readonly footer = computed(() => {
+    const periods = this.periods();
+    const head = this.differs() ? `${this.s.footerDiffer} ` : '';
+    return head
+      + (periods.length === 0 ? this.s.footerEmpty : this.s.footerHeating(formatDuration(totalMinutes(periods))));
+  });
+  protected readonly heatingTotal = computed(() => formatHeatingTotal(this.periods()));
   // IR-16: a note when the device's time zone differs from HA's.
   protected readonly zoneNote = computed(() => {
     const zone = this._store.timeZone();
@@ -195,8 +300,8 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     ...new Set(this.violationLines().map(line => line.day)),
   ]);
   protected readonly dayViolationLines = computed(() => {
-    const day = this.activeDay();
-    return this.violationLines().filter(line => line.day === day);
+    const days = this.group().days;
+    return this.violationLines().filter(line => days.includes(line.day));
   });
   protected readonly hasConflict = computed(() => this._conflict() !== undefined);
 
@@ -209,12 +314,6 @@ export class SchedulePageComponent implements HasUnsavedChanges {
         if (live && this._loadedFor !== id)
           void this.loadAsync(id);
       });
-    });
-
-    // Back (or any other way to the week view) consumes the pushed entry.
-    effect(() => {
-      if (this.activeDay() === null)
-        this._dayPushed = false;
     });
 
     // Keep the unsaved-changes registry in sync (NAV-09, SW-09 deferral).
@@ -241,144 +340,245 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     void this.loadAsync(this.id());
   }
 
-  // --- Navigation within the screen (NAV-10) ---------------------------------------------------------------------
-  // Opening a day from the week overview pushes ONE history entry, so Back from the day returns to the week.
-  // Switching days inside the day view replaces it, and "All days" pops the pushed entry (history.back) instead of
-  // adding another. A day view opened by URL has no pushed entry and falls back to replacing.
+  // --- Repeat and day selection (view-only: no data conversion, nothing dirty, nothing recorded) -----------------
 
-  protected openDay(day: Weekday): void {
-    if (this.activeDay() !== null) {
-      void this._navigation.replaceQueryParamsAsync({ day });
+  protected chooseRepeat(value: unknown): void {
+    if (value !== 'all' && value !== 'split' && value !== 'each')
       return;
+
+    this._repeat.set(value);
+    this._groupIndex.set(groupIndexOf(value, this.today()));
+    this.clearSelection();
+  }
+
+  protected pickDay(day: Weekday): void {
+    this.selectGroupOf(day);
+  }
+
+  protected pickGroup(value: unknown): void {
+    const index = this.groups().findIndex(group => group.id === value);
+    if (index >= 0) {
+      this._groupIndex.set(index);
+      this.clearSelection();
     }
-
-    // A second tap before the `day` input has updated must not push a second entry.
-    if (this._dayPushed)
-      return;
-
-    this._dayPushed = true;
-    void this._navigation.pushQueryParamsAsync({ day }).then(pushed => {
-      if (!pushed)
-        this._dayPushed = false;
-    });
   }
 
-  protected showWeek(): void {
-    if (this._dayPushed && this.activeDay() !== null) {
-      this._dayPushed = false;
-      this._navigation.historyBack();
-      return;
-    }
-
-    void this._navigation.replaceQueryParamsAsync({ day: null });
+  protected openWeekDay(day: Weekday): void {
+    this.selectGroupOf(day);
   }
 
-  protected switchDay(value: unknown): void {
-    if (isWeekday(value))
-      this.openDay(value);
+  private selectGroupOf(day: Weekday): void {
+    this._groupIndex.set(groupIndexOf(this._repeat(), day));
+    this.clearSelection();
   }
 
-  // --- Draft editing (the strips and sheets call into the draft; nothing is sent until Save) --------------------
-
-  protected onBoundaryStarted(): void {
-    this._draft()?.beginGesture();
+  private clearSelection(): void {
+    this._focus.set(null);
+    this._sheetIndex.set(null);
   }
 
-  protected onBoundaryMoved(move: BoundaryMove): void {
-    const day = this.activeDay();
-    if (day !== null && this.canEdit())
-      this._draft()?.moveBoundary(day, move.index, move.minutes, true);
-  }
+  // --- Editing: every change goes through `commit` (one undo step) or a drag gesture --------------------------------
 
-  protected openBlock(index: number): void {
-    const day = this.activeDay();
+  // Applies a period operation to the shown day or group and records ONE undo step. False when nothing changed.
+  private applyEdit(edit: (periods: readonly Period[]) => PeriodEdit | null, record = true): PeriodEdit | null {
     const draft = this._draft();
-    if (day === null || draft === null || !this.canEdit())
+    if (draft === null || !this.canEdit())
+      return null;
+
+    const result = editGroup(draft.days(), this.group(), edit);
+    if (result === null)
+      return null;
+
+    if (record)
+      this._history.update(history => pushHistory(history, draft.days()));
+
+    draft.setDays(result.days);
+    this._justSaved.set(false);
+    return { periods: groupPeriods(result.days, this.group()), index: result.index };
+  }
+
+  protected toggleFocus(index: number): void {
+    this._focus.update(current => (current === index ? null : index));
+  }
+
+  protected tapGap(minute: number): void {
+    const result = this.applyEdit(periods => addAtTime(periods, minute));
+    // The new period is selected on the bar, but the sheet stays closed.
+    if (result !== null)
+      this._focus.set(result.index);
+  }
+
+  protected onEdgeStarted(): void {
+    this._gestureBase = this._draft()?.days() ?? null;
+  }
+
+  protected onEdgeMoved(move: BarEdgeMove): void {
+    this.applyEdit(periods => this.moveEdge(periods, move), false);
+  }
+
+  protected onEdgeEnded(): void {
+    const draft = this._draft();
+    const base = this._gestureBase;
+    this._gestureBase = null;
+    if (draft !== null && base !== null && !daysEqual(base, draft.days()))
+      this._history.update(history => pushHistory(history, base));
+  }
+
+  // The arrow keys on a handle: one edit (one undo step) per press.
+  protected onEdgeNudged(move: BarEdgeMove): void {
+    this.applyEdit(periods => this.moveEdge(periods, move));
+  }
+
+  private moveEdge(periods: readonly Period[], move: BarEdgeMove): PeriodEdit | null {
+    const edit = move.edge === 'start' ? moveStart(periods, move.index, move.minutes) : moveEnd(periods, move.index, move.minutes);
+    return edit === null ? null : { periods: edit.periods, index: move.index };
+  }
+
+  // "Add heating period": 2 h in the largest gap, then the sheet opens on the new period.
+  protected addPeriod(): void {
+    const hadSelection = this._focus() !== null;
+    const index = this.applyEdit(periods => addInLargestGap(periods))?.index;
+    if (index === null || index === undefined)
       return;
 
-    const data: BlockSheetData = {
-      draft,
-      day,
-      index,
+    if (hadSelection)
+      this._focus.set(index);
+
+    this.openSheet(index);
+  }
+
+  protected selectPeriod(index: number): void {
+    if (!this.canEdit())
+      return;
+
+    this._focus.set(index);
+    this.openSheet(index);
+  }
+
+  protected editFocused(): void {
+    const index = this._focus();
+    if (index !== null && this.canEdit())
+      this.openSheet(index);
+  }
+
+  // --- Period sheet (contract with package p6) -----------------------------------------------------------------
+
+  private openSheet(index: number): void {
+    this._sheetIndex.set(index);
+    const data: PeriodSheetData = {
+      periods: this.periods,
+      index: this._sheetIndex.asReadonly(),
+      apply: edit => this.applySheetEdit(edit),
       min: this.min(),
       max: this.max(),
       unit: this.unit(),
       presenceEnabled: this._presenceEnabled(),
       awayTemp: this._awayTemp(),
+      readOnly: !this.canEdit(),
     };
-    this._selectedBlock.set(index);
-    const ref = this._sheets.open<BlockSheetComponent, void, BlockSheetData>(BlockSheetComponent, {
+    const ref = this._sheets.open(BlockSheetComponent, {
       data,
       ariaLabelledBy: BLOCK_SHEET_TITLE_ID,
     });
-    void this._sheets.closedAsync(ref).then(() => this._selectedBlock.set(null));
+    void this._sheets.closedAsync(ref).then(result => {
+      this._sheetIndex.set(null);
+      if ((result as PeriodSheetResult) === 'deleted')
+        this.showUndoToast(this.s.periodDeleted);
+    });
   }
 
-  // "Add block": a tap on the add zone of the strip splits the block under that time (S-03).
-  protected addBoundaryAt(minutes: number): void {
-    const day = this.activeDay();
-    const blocks = this.activeBlocks();
-    if (day === null || blocks === null || !this.canEdit())
-      return;
+  // The sheet's edits: the selection follows the period the edit returns (split stays on the first half, merge on the
+  // merged period); a delete leaves none.
+  private applySheetEdit(edit: (periods: readonly Period[]) => PeriodEdit | null): boolean {
+    const result = this.applyEdit(edit);
+    if (result === null)
+      return false;
 
-    const index = toBlockViews(blocks).findIndex(view => view.start < minutes && minutes < view.end);
-    if (index >= 0)
-      this._draft()?.splitBlock(day, index, minutes);
+    this._sheetIndex.set(result.index);
+    this._focus.set(result.index);
+    return true;
   }
+
+  // --- Copy ---------------------------------------------------------------------------------------------------
 
   protected async copyAsync(): Promise<void> {
-    const day = this.activeDay();
     const draft = this._draft();
-    if (day === null || draft === null || !this.canEdit())
+    if (draft === null || !this.canEdit())
       return;
 
+    const source = this.group().days[0];
     const ref = this._sheets.open<CopyDaysSheetComponent, Weekday[], CopyDaysSheetData>(CopyDaysSheetComponent, {
-      data: { source: day },
+      data: { source },
       ariaLabelledBy: COPY_SHEET_TITLE_ID,
     });
-    const chosen = await this._sheets.closedAsync(ref);
+    const chosen = (await this._sheets.closedAsync(ref))?.filter(day => day !== source);
     if (chosen === undefined || chosen.length === 0)
       return;
 
-    const changed = draft.copyDay(day, chosen);
-    if (changed.length === 0)
+    const before = draft.days();
+    const after = copyDayToDays(before, source, chosen);
+    if (after === before)
       return;
 
-    // "Can be undone until saved" (FR-519): the toast offers it while nothing else was edited since.
-    const version = draft.version();
+    this._history.update(history => pushHistory(history, before));
+    draft.setDays(after);
+    this._justSaved.set(false);
+    this.clearSelection();
+    this.showUndoToast(this.s.copiedDays(chosen.length));
+  }
+
+  // "Can be undone until saved" (FR-519): the toast's Undo is the same undo as the nav bar's, while nothing else
+  // was edited since.
+  private showUndoToast(message: string): void {
+    const steps = this._history().past.length;
     this._toast.show({
-      message: this.s.copied(changed.map(target => this._format.dayShort(target)).join(', ')),
+      message,
       action: {
-        label: this.s.copyUndo,
+        label: this.s.undo,
         handler: () => {
-          if (draft.version() === version)
-            draft.undo();
+          if (this._history().past.length === steps)
+            this.undo();
         },
       },
     });
   }
 
+  // --- Undo, back, discard -------------------------------------------------------------------------------------
+
   protected undo(): void {
-    if (this.canEdit())
-      this._draft()?.undo();
+    const draft = this._draft();
+    if (draft === null || !this.canEdit())
+      return;
+
+    const step = undo(this._history());
+    if (step === null)
+      return;
+
+    this._history.set(step.history);
+    draft.setDays(step.state);
+    this._justSaved.set(false);
+    this.clearSelection();
   }
 
-  // Cancel (S-03): discarding unsaved edits asks first (IR-11, same dialog text as the leave guard).
-  protected async cancelAsync(): Promise<void> {
+  // Back with unsaved changes opens the Discard alert (IR-11, same texts as the leave guard); a clean screen leaves
+  // through the nav bar's link. Discard restores the saved schedule and stays on the screen.
+  protected async backAsync(): Promise<void> {
     const draft = this._draft();
     if (!draft?.isDirty())
       return;
 
     const confirmed = await this._dialogs.confirmAsync({
       title: this.common.discardChangesTitle,
-      message: this.common.discardChangesMessage,
+      message: this.s.discardMessage(this.roomName()),
       confirmLabel: this.common.discard,
       cancelLabel: this.common.keepEditing,
       destructive: true,
     });
     if (confirmed) {
       draft.discard();
+      this._history.set(emptyHistory());
       this._conflict.set(undefined);
+      this.clearSelection();
     }
   }
 
@@ -417,15 +617,15 @@ export class SchedulePageComponent implements HasUnsavedChanges {
       return;
 
     this._saving.set(true);
+    // Periods are a view of the blocks: the draft already holds the blocks of all seven days.
     const result = await this._api.setScheduleAsync(this.id(), draft.days(), expectedRevision);
     this._saving.set(false);
 
     if (result.ok && result.value.schedule !== null) {
       this._conflict.set(undefined);
       this._invalid.set(null);
-      this.applyLoaded(result.value.schedule);
-      this._toast.show({ message: this.s.saved, tone: 'neutral' });
-      this.showWeek();
+      this.applyLoaded(result.value.schedule, false);
+      this._justSaved.set(true);
       return;
     }
 
@@ -464,7 +664,7 @@ export class SchedulePageComponent implements HasUnsavedChanges {
 
     this._conflict.set(undefined);
     this._invalid.set(null);
-    this.applyLoaded(current);
+    this.applyLoaded(current, true);
     this._toast.show({ message: this.s.reloaded });
   }
 
@@ -519,11 +719,11 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     this._draft.set(null);
     this._invalid.set(null);
     this._conflict.set(undefined);
-    this.applyLoaded(result.value.schedule);
+    this.applyLoaded(result.value.schedule, true);
     void this.loadPresenceAsync(id);
   }
 
-  // Quiet and best effort: a failure leaves the block sheet's presence option shown with the generic hint.
+  // Quiet and best effort: a failure leaves the period sheet's presence option shown with the generic hint.
   private async loadPresenceAsync(id: string): Promise<void> {
     try {
       const room = await this._api.getRoomAsync(id);
@@ -547,13 +747,24 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     }
   }
 
-  private applyLoaded(schedule: Schedule): void {
+  // `rederive`: a freshly loaded or reloaded schedule picks its Repeat type again; a save keeps the user's choice.
+  private applyLoaded(schedule: Schedule, rederive: boolean): void {
     this._schedule.set(schedule);
     const draft = this._draft();
     if (draft === null)
       this._draft.set(new ScheduleDraft(schedule.days));
     else
       draft.reset(schedule.days);
+
+    this._history.set(emptyHistory());
+    this._justSaved.set(false);
+    this.clearSelection();
+    if (rederive) {
+      const type = deriveRepeat(schedule.days);
+      this._repeat.set(type);
+      const requested = this.day();
+      this._groupIndex.set(groupIndexOf(type, isWeekday(requested) ? requested : this.today()));
+    }
 
     this._loadState.set('ready');
   }

@@ -497,13 +497,13 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     await h.router.navigateByUrl(`/room/${LIVING}`);
     await h.until(() => h.root.querySelector('nav.links a') !== null, 'the room detail links');
     (h.root.querySelector('nav.links a') as HTMLElement).click();
-    await h.until(() => h.root.querySelectorAll('hw-day-strip').length === 7, 'the week overview');
-    expect(h.root.querySelector('h1')?.textContent).toContain('Living room');
+    await h.until(() => h.root.querySelector('hw-day-bar') !== null, 'the schedule screen');
+    expect(h.root.querySelector('hw-nav-bar .back')?.textContent).toContain('Living room');
 
-    // Open Monday (NAV-10: a query-param change that pushes one history entry), move the first boundary, save.
-    (h.root.querySelector('hw-day-strip button.strip') as HTMLElement).click();
-    await h.until(() => h.root.querySelector('.handle') !== null, 'the day editor');
-    const handle = h.root.querySelector('.handle') as HTMLElement;
+    // Select the first period on the 24-hour bar and move its start edge with the keyboard, then save.
+    (h.root.querySelector('hw-day-bar .segment') as HTMLElement).click();
+    await h.until(() => h.root.querySelector('hw-day-bar [role="slider"]') !== null, 'the bar handles');
+    const handle = h.root.querySelector('hw-day-bar [role="slider"]') as HTMLElement;
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     await h.settle();
 
@@ -527,7 +527,7 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
       return { schedule: makeSchedule(10, message['days'] as ScheduleDays), unit: '°C' };
     });
 
-    buttonByText(h.root.querySelector('hw-page-header') as HTMLElement, 'Save')?.click();
+    buttonByText(h.root.querySelector('hw-nav-bar') as HTMLElement, 'Save')?.click();
     await h.until(() => document.querySelector('hw-schedule-conflict-dialog') !== null, 'the conflict dialog');
     await h.settle();
     expect(textOf(document.body)).toContain('This schedule was changed elsewhere');
@@ -616,8 +616,8 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
 
     // The schedule is read-only for them: no Save and no draggable boundaries (FR-208).
     await h.router.navigateByUrl(`/room/${LIVING}/schedule?day=mon`);
-    await h.until(() => h.root.querySelector('hw-boundary-strip') !== null, 'the day editor');
-    expect(h.root.querySelector('.handle')).toBeNull();
+    await h.until(() => h.root.querySelector('hw-day-bar') !== null, 'the day editor');
+    expect(h.root.querySelector('hw-day-bar [role="slider"]')).toBeNull();
     expect(buttonByText(h.root, 'Save')).toBeUndefined();
     expect(h.ha.sentOfType('heatwise/schedules/set')).toHaveLength(0);
   });

@@ -1,40 +1,45 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { ApiResult, failure, success } from '../../../core/api/api-error';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
-import { WEEKDAYS } from '../../../core/api/models/common';
+import { WEEKDAYS, Weekday } from '../../../core/api/models/common';
 import { ScheduleResult } from '../../../core/api/models/commands';
 import { Schedule, ScheduleBlock, ScheduleDays, ScheduleDaysInput } from '../../../core/api/models/config';
 import { unsavedChangesGuard } from '../../../core/guards/unsaved-changes.guard';
-import { NavigationService } from '../../../core/navigation/navigation.service';
 import { UnsavedChangesService } from '../../../core/navigation/unsaved-changes.service';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
-import { makeRoom } from '../../rooms/testing/room-fixtures';
 import { makeRoomState, makeSnapshot } from '../../../core/testing/fixtures';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import { BottomSheetService, DialogService, ToastService } from '../../../shared/ui';
-import { BlockSheetComponent } from '../block-sheet/block-sheet.component';
-import { CopyDaysSheetComponent } from '../copy-days-sheet/copy-days-sheet.component';
+import { deletePeriod, mergeWithNext, splitPeriod } from '../model/period-ops';
+import { Period, blocksToPeriods, periodsToBlocks } from '../model/periods';
 import { SCHEDULE_LOCALE } from '../model/schedule-format.service';
 import { scheduleRoutes } from '../schedule.routes';
-import { SchedulePageComponent } from './schedule-page.component';
+import { PeriodSheetData, SchedulePageComponent } from './schedule-page.component';
 
-const DAY: ScheduleBlock[] = [
-  { start: '00:00', target: 17 },
-  { start: '06:30', target: 21 },
-  { start: '08:00', target: 'off' },
-  { start: '17:00', target: 21 },
-];
+const PERIOD: Period = { start: 450, end: 1320, target: 21.5, respectPresence: true };
 
-function makeDays(): ScheduleDays {
+// Every day 07:30-22:00 at 21.5, except Thursday (two periods): Repeat derives to "Each day".
+function makeDays(overrides: Partial<Record<Weekday, readonly Period[]>> = {}): ScheduleDays {
   const days = {} as ScheduleDays;
   for (const day of WEEKDAYS)
-    days[day] = DAY.map(block => ({ ...block }));
+    days[day] = periodsToBlocks(overrides[day] ?? [
+      PERIOD,
+    ]);
 
   return days;
 }
 
-function makeSchedule(revision: number, days: ScheduleDays = makeDays()): Schedule {
+const THURSDAY: Period[] = [
+  { start: 180, end: 390, target: 21.5, respectPresence: false },
+  { start: 1140, end: 1290, target: 21.5, respectPresence: true },
+];
+
+function eachDays(): ScheduleDays {
+  return makeDays({ thu: THURSDAY });
+}
+
+function makeSchedule(revision: number, days: ScheduleDays = eachDays()): Schedule {
   return {
     id: 's1',
     room_id: 'r1',
@@ -49,7 +54,7 @@ function makeSchedule(revision: number, days: ScheduleDays = makeDays()): Schedu
 
 const ok = (schedule: Schedule): ApiResult<ScheduleResult> => success({ schedule });
 
-describe('S-03 schedule editor page', () => {
+describe('S-03 schedule editor page (redesign v1.1)', () => {
   let fixture: ComponentFixture<SchedulePageComponent>;
   let root: HTMLElement;
   let page: SchedulePageComponent;
@@ -60,12 +65,6 @@ describe('S-03 schedule editor page', () => {
     setScheduleAsync: ReturnType<
       typeof vi.fn<(roomId: string, days: ScheduleDaysInput, revision?: number) => Promise<ApiResult<ScheduleResult>>>
     >;
-  };
-  let nav: {
-    replaceQueryParamsAsync: ReturnType<typeof vi.fn>;
-    pushQueryParamsAsync: ReturnType<typeof vi.fn>;
-    historyBack: ReturnType<typeof vi.fn>;
-    goBackAsync: ReturnType<typeof vi.fn>;
   };
   let sheets: { open: ReturnType<typeof vi.fn>; closedAsync: ReturnType<typeof vi.fn> };
   let dialogs: {
@@ -103,29 +102,76 @@ describe('S-03 schedule editor page', () => {
       fixture.componentRef.setInput('day', options.day);
 
     await settle();
+    // jsdom has no layout: a 1440 px wide track makes one pixel one minute.
+    mockTrack();
   }
 
-  const saveButton = () => root.querySelector<HTMLElement>('hw-page-header hw-button');
-  const dirtySlot = () => root.querySelector('.dirty-slot') as HTMLElement;
-  const handles = () => Array.from(root.querySelectorAll<HTMLElement>('.handle'));
+  function mockTrack(): void {
+    const track = root.querySelector<HTMLElement>('hw-day-bar .track');
+    if (track !== null)
+      track.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          right: 1440,
+          width: 1440,
+          top: 0,
+          bottom: 40,
+          height: 40,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        });
+  }
+
+  const saveButton = () => root.querySelector<HTMLButtonElement>('hw-nav-bar button.action');
+  const undoButton = () => root.querySelector<HTMLButtonElement>('hw-nav-bar hw-icon-button button');
+  const backControl = () => root.querySelector<HTMLElement>('hw-nav-bar .back');
+  const subtitle = () => root.querySelector('.subtitle');
+  const segments = () => Array.from(root.querySelectorAll<HTMLButtonElement>('hw-day-bar .segment'));
+  const gapButtons = () => Array.from(root.querySelectorAll<HTMLButtonElement>('hw-day-bar .gap'));
+  const handles = () => Array.from(root.querySelectorAll<HTMLElement>('hw-day-bar [role="slider"]'));
+  const rows = () => Array.from(root.querySelectorAll<HTMLElement>('hw-period-list .row'));
+  const chips = () => Array.from(root.querySelectorAll<HTMLElement>('hw-day-chip button'));
+  const footer = () => root.querySelector('hw-list-group .footer')?.textContent?.trim();
   const press = (element: HTMLElement, key: string) =>
     element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-  const clickByText = (text: string): HTMLElement => {
-    const control = Array.from(root.querySelectorAll<HTMLElement>('hw-button')).find(
+  const pointer = (element: HTMLElement, type: string, clientX = 0) =>
+    element.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true, cancelable: true }));
+  const rowByText = (text: string): HTMLElement => {
+    const row = Array.from(root.querySelectorAll<HTMLElement>('hw-list-row button')).find(el =>
+      (el.textContent ?? '').includes(text),
+    );
+    if (row === undefined)
+      throw new Error(`No row "${text}"`);
+
+    return row;
+  };
+  const clickByText = (text: string): void => {
+    const control = Array.from(root.querySelectorAll<HTMLElement>('hw-button button')).find(
       el => (el.textContent ?? '').trim() === text,
     );
     if (control === undefined)
       throw new Error(`No button "${text}"`);
 
-    (control.querySelector('button') as HTMLElement).click();
-    return control;
+    control.click();
   };
-  const isInactive = (el: HTMLElement | null) => el?.classList.contains('hw-inactive') === true;
+  const toasts = () => TestBed.inject(ToastService).toasts();
+  const periodsOf = (days: ScheduleDaysInput, day: Weekday): Period[] => blocksToPeriods(days[day] as ScheduleBlock[]);
 
-  async function editFirstBoundary(): Promise<void> {
-    press(handles()[0], 'ArrowRight');
+  // Edits Monday: select its period, then nudge the start handle one step earlier.
+  async function editMonday(): Promise<void> {
+    segments()[0].click();
+    await settle();
+    press(handles()[0], 'ArrowLeft');
     await settle();
   }
+
+  // The sheet "stays open": closedAsync never resolves unless a test says so.
+  function holdSheetOpen(): void {
+    sheets.closedAsync.mockReturnValue(new Promise(() => undefined));
+  }
+
+  const sheetData = (): PeriodSheetData => sheets.open.mock.calls[0][1].data as PeriodSheetData;
 
   beforeEach(() => {
     api = {
@@ -138,12 +184,6 @@ describe('S-03 schedule editor page', () => {
         (roomId: string, days: ScheduleDaysInput, revision?: number) => Promise<ApiResult<ScheduleResult>>
       >(() => Promise.resolve(ok(makeSchedule(8)))),
     };
-    nav = {
-      replaceQueryParamsAsync: vi.fn(() => Promise.resolve(true)),
-      pushQueryParamsAsync: vi.fn(() => Promise.resolve(true)),
-      historyBack: vi.fn(),
-      goBackAsync: vi.fn(() => Promise.resolve()),
-    };
     sheets = { open: vi.fn(() => ({})), closedAsync: vi.fn(() => Promise.resolve(undefined)) };
     dialogs = {
       open: vi.fn(() => ({})),
@@ -152,8 +192,8 @@ describe('S-03 schedule editor page', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: HeatwiseApiService, useValue: api },
-        { provide: NavigationService, useValue: nav },
         { provide: BottomSheetService, useValue: sheets },
         { provide: DialogService, useValue: dialogs },
         { provide: SCHEDULE_LOCALE, useValue: 'en-GB' },
@@ -161,16 +201,18 @@ describe('S-03 schedule editor page', () => {
     });
   });
 
-  describe('FR-518 loading and the week overview', () => {
-    it('loads the room schedule (kind room only) and shows seven day strips under the room name', async () => {
-      await create();
+  describe('loading and the screen frame', () => {
+    it('loads the room schedule (kind room only) and shows the nav bar, large title and subtitle', async () => {
+      await create({ day: 'mon' });
 
       expect(api.getScheduleAsync).toHaveBeenCalledWith('r1');
-      expect(root.querySelector('h1')?.textContent).toContain('Living room');
-      expect(root.querySelectorAll('hw-week-overview hw-day-strip')).toHaveLength(7);
+      expect(root.querySelector('h1')?.textContent).toContain('Schedule');
+      expect(backControl()?.textContent).toContain('Living room');
+      expect(subtitle()?.textContent?.trim()).toBe('Living room');
+      expect(subtitle()?.classList.contains('unsaved')).toBe(false);
     });
 
-    it('shows a skeleton while loading and a retry after a failed load', async () => {
+    it('shows a retry after a failed load', async () => {
       api.getScheduleAsync.mockResolvedValueOnce(failure('home_assistant_error'));
       await create();
       expect(root.textContent).toContain('The schedule could not be loaded');
@@ -178,7 +220,7 @@ describe('S-03 schedule editor page', () => {
       clickByText('Retry');
       await settle();
       expect(api.getScheduleAsync).toHaveBeenCalledTimes(2);
-      expect(root.querySelectorAll('hw-day-strip')).toHaveLength(7);
+      expect(root.querySelector('hw-day-bar')).not.toBeNull();
     });
 
     it('explains a room that no longer exists', async () => {
@@ -195,352 +237,549 @@ describe('S-03 schedule editor page', () => {
       await settle();
       expect(api.getScheduleAsync).toHaveBeenCalledTimes(1);
     });
+  });
 
-    it("notes HA's time zone when it differs from the device zone (IR-16)", async () => {
-      await create();
-      const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const other = device === 'Pacific/Auckland' ? 'Europe/Berlin' : 'Pacific/Auckland';
-      TestBed.inject(HeatwiseStore).applySnapshot(makeSnapshot({ time_zone: other }));
-      await settle();
-      expect(root.querySelector('.note')?.textContent).toContain(
-        `Times shown in Home Assistant's time zone (${other})`,
+  describe('Repeat (view-only) and day / group selection', () => {
+    it('derives the initial Repeat from the data: Each day, Weekdays & weekend', async () => {
+      await create({ day: 'mon' });
+      expect(root.querySelector('hw-list-row .value')?.textContent?.trim()).toBe('Each day');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      api.getScheduleAsync.mockResolvedValue(
+        ok(makeSchedule(7, makeDays({ sat: [
+          { ...PERIOD, start: 510 },
+        ], sun: [
+          { ...PERIOD, start: 510 },
+        ] }))),
       );
-
-      TestBed.inject(HeatwiseStore).applySnapshot(makeSnapshot({ time_zone: device }));
-      await settle();
-      expect(root.querySelector('.note')).toBeNull();
-    });
-  });
-
-  describe('NAV-10 day navigation: week -> day pushes, day -> day replaces', () => {
-    const openThursday = async () => {
-      (root.querySelectorAll('hw-day-strip button.strip')[3] as HTMLElement).click();
-      fixture.componentRef.setInput('day', 'thu');
-      await settle();
-    };
-
-    it('pushes one history entry when a day is opened from the week overview', async () => {
-      await create();
-      await openThursday();
-
-      expect(nav.pushQueryParamsAsync).toHaveBeenCalledWith({ day: 'thu' });
-      expect(nav.replaceQueryParamsAsync).not.toHaveBeenCalled();
-      expect(root.querySelector('hw-boundary-strip')).not.toBeNull();
-      expect(root.querySelector('.day-title')?.textContent).toContain('Thursday');
-    });
-
-    it('pushes only one entry when a week strip is tapped twice before the day view shows', async () => {
-      await create();
-      const strip = root.querySelectorAll('hw-day-strip button.strip')[3] as HTMLElement;
-      strip.click();
-      strip.click();
-
-      expect(nav.pushQueryParamsAsync).toHaveBeenCalledTimes(1);
-    });
-
-    it('lets the header back arrow in the day view go through the navigation service (history.back when in-app)', async () => {
-      await create();
-      await openThursday();
-
-      (root.querySelector('hw-page-header hw-icon-button button') as HTMLElement).click();
-
-      expect(nav.goBackAsync).toHaveBeenCalledTimes(1);
-    });
-
-    it('replaces when switching days inside the day view', async () => {
-      await create();
-      await openThursday();
-
-      const wednesday = Array.from(root.querySelectorAll<HTMLElement>('.day-picker button')).find(el =>
-        el.textContent?.includes('Wed'),
-      ) as HTMLElement;
-      wednesday.click();
-
-      expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: 'wed' });
-      expect(nav.pushQueryParamsAsync).toHaveBeenCalledTimes(1);
-    });
-
-    it('"All days" pops the pushed entry with history.back instead of pushing another', async () => {
-      await create();
-      await openThursday();
-
-      clickByText('All days');
-
-      expect(nav.historyBack).toHaveBeenCalledTimes(1);
-      expect(nav.replaceQueryParamsAsync).not.toHaveBeenCalled();
-      expect(nav.pushQueryParamsAsync).toHaveBeenCalledTimes(1);
-    });
-
-    it('"All days" replaces when the day view was opened directly by URL', async () => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          { provide: HeatwiseApiService, useValue: api },
+          { provide: BottomSheetService, useValue: sheets },
+          { provide: DialogService, useValue: dialogs },
+          { provide: SCHEDULE_LOCALE, useValue: 'en-GB' },
+        ],
+      });
       await create({ day: 'mon' });
-
-      clickByText('All days');
-
-      expect(nav.historyBack).not.toHaveBeenCalled();
-      expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: null });
+      expect(root.querySelector('hw-list-row .value')?.textContent?.trim()).toBe('Weekdays & weekend');
+      expect(root.querySelector('hw-segmented-control')).not.toBeNull();
+      expect(chips()).toHaveLength(0);
     });
 
-    it('shows the week view when Back removes ?day= and a later "All days" does not pop again', async () => {
+    it('derives Every day for a uniform week', async () => {
+      api.getScheduleAsync.mockResolvedValue(ok(makeSchedule(7, makeDays())));
       await create();
-      await openThursday();
-
-      fixture.componentRef.setInput('day', undefined);
-      await settle();
-      expect(root.querySelector('hw-week-overview')).not.toBeNull();
-
-      // Forward again, now without a push of ours: "All days" falls back to replace.
-      fixture.componentRef.setInput('day', 'thu');
-      await settle();
-      clickByText('All days');
-      expect(nav.historyBack).not.toHaveBeenCalled();
-      expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: null });
+      expect(root.querySelector('hw-list-row .value')?.textContent?.trim()).toBe('Every day');
     });
 
-    it('keeps unsaved edits when returning to the week view', async () => {
-      await create();
-      await openThursday();
-      await editFirstBoundary();
-      expect(dirtySlot().classList.contains('clean')).toBe(false);
-
-      fixture.componentRef.setInput('day', undefined);
-      await settle();
-      expect(dirtySlot().classList.contains('clean')).toBe(false);
-    });
-
-    it('shows the week overview for an unknown ?day= value', async () => {
-      await create({ day: 'someday' });
-      expect(root.querySelector('hw-week-overview')).not.toBeNull();
-      expect(root.querySelector('hw-boundary-strip')).toBeNull();
-    });
-  });
-
-  describe('page heading and toolbar', () => {
-    it('shows the room name as the heading and "Schedule" as the subtitle, in the week and day view', async () => {
-      await create();
-      expect(root.querySelector('h1')?.textContent?.trim()).toBe('Living room');
-      expect(root.querySelector('.subtitle')?.textContent?.trim()).toBe('Schedule');
-      expect(root.textContent).not.toContain('·');
-      expect(root.textContent).not.toContain('Week overview');
-
-      fixture.componentRef.setInput('day', 'mon');
-      await settle();
-      expect(root.querySelector('h1')?.textContent?.trim()).toBe('Living room');
-      expect(root.querySelector('.subtitle')?.textContent?.trim()).toBe('Schedule');
-      expect(root.querySelector('.day-title')?.textContent).toContain('Monday');
-    });
-
-    it('groups Undo and Cancel in one toolbar-actions wrapper', async () => {
+    it('offers the three Repeat choices with a sub-line each', async () => {
       await create({ day: 'mon' });
-      const group = root.querySelector('.toolbar .toolbar-actions') as HTMLElement;
-      const labels = Array.from(group.querySelectorAll('hw-button')).map(el => el.textContent?.trim());
-      expect(labels).toEqual([
-        'Undo',
-        'Cancel',
+      const items = page['repeatItems']();
+      expect(items.map(item => [
+        item.label,
+        item.detail,
+      ])).toEqual([
+        [
+          'Same every day',
+          'One schedule for the whole week',
+        ],
+        [
+          'Weekdays & weekend',
+          'Mon–Fri, then Sat–Sun',
+        ],
+        [
+          'Different each day',
+          'Set every day separately',
+        ],
       ]);
     });
+
+    it('changing Repeat only changes the view: not dirty, nothing to undo, no data conversion', async () => {
+      await create({ day: 'mon' });
+      const before = JSON.stringify(page['draft']()?.days());
+
+      page['chooseRepeat']('all');
+      await settle();
+      expect(root.querySelector('hw-list-row .value')?.textContent?.trim()).toBe('Every day');
+      expect(chips()).toHaveLength(0);
+      expect(root.querySelector('hw-segmented-control')).toBeNull();
+      expect(page['groupLabel']()).toBe('Every day');
+
+      page['chooseRepeat']('split');
+      await settle();
+      expect(root.querySelector('hw-segmented-control')).not.toBeNull();
+
+      expect(JSON.stringify(page['draft']()?.days())).toBe(before);
+      expect(page['isDirty']()).toBe(false);
+      expect(saveButton()?.disabled).toBe(true);
+      expect(undoButton()?.disabled).toBe(true);
+      expect(subtitle()?.textContent?.trim()).toBe('Living room');
+    });
+
+    it('shows seven day chips (M T W T F S S) with the selected one pressed, and switches day', async () => {
+      await create({ day: 'mon' });
+      expect(chips().map(chip => chip.textContent?.trim())).toEqual([
+        'M',
+        'T',
+        'W',
+        'T',
+        'F',
+        'S',
+        'S',
+      ]);
+      expect(chips().map(chip => chip.getAttribute('aria-pressed'))).toEqual([
+        'true',
+        'false',
+        'false',
+        'false',
+        'false',
+        'false',
+        'false',
+      ]);
+      expect(rows()).toHaveLength(1);
+
+      chips()[3].click();
+      await settle();
+      expect(chips()[3].getAttribute('aria-pressed')).toBe('true');
+      expect(rows()).toHaveLength(2);
+      expect(root.querySelector('hw-list-group .header')?.textContent?.trim()).toBe('Thursday');
+    });
+
+    it('marks today on its chip', async () => {
+      await create({ day: 'mon' });
+      expect(chips().filter(chip => (chip.getAttribute('aria-label') ?? '').endsWith('today'))).toHaveLength(1);
+    });
+
+    it('Weekdays & weekend: a segmented control picks the group, and a group edit writes to every day of it', async () => {
+      api.getScheduleAsync.mockResolvedValue(
+        ok(makeSchedule(7, makeDays({ sat: [
+          { ...PERIOD, start: 510 },
+        ], sun: [
+          { ...PERIOD, start: 510 },
+        ] }))),
+      );
+      await create({ day: 'mon' });
+      const options = () => Array.from(root.querySelectorAll<HTMLElement>('hw-segmented-control [role="radio"]'));
+      expect(options().map(option => option.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+        'Weekdays Mon–Fri',
+        'Weekend Sat–Sun',
+      ]);
+
+      options()[1].click();
+      await settle();
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('08:30 – 22:00');
+
+      segments()[0].click();
+      await settle();
+      press(handles()[1], 'ArrowRight');
+      await settle();
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('08:30 – 22:15');
+      const days = page['draft']()?.days() as ScheduleDays;
+      expect(periodsOf(days, 'sat')[0].end).toBe(1335);
+      expect(periodsOf(days, 'sun')[0].end).toBe(1335);
+      expect(periodsOf(days, 'fri')[0].end).toBe(1320);
+    });
+
+    it('Every day: an edit writes all seven days', async () => {
+      api.getScheduleAsync.mockResolvedValue(ok(makeSchedule(7, makeDays())));
+      await create();
+      segments()[0].click();
+      await settle();
+      press(handles()[0], 'ArrowRight');
+      await settle();
+
+      const days = page['draft']()?.days() as ScheduleDays;
+      expect(WEEKDAYS.every(day => periodsOf(days, day)[0].start === 465)).toBe(true);
+    });
+
+    it('says "These days currently differ" when a group does and editing makes them all match', async () => {
+      api.getScheduleAsync.mockResolvedValue(ok(makeSchedule(7, makeDays({ tue: [
+        { ...PERIOD, end: 1200 },
+      ] }))));
+      await create({ day: 'mon' });
+      page['chooseRepeat']('split');
+      await settle();
+      expect(footer()).toBe(
+        'These days currently differ. Editing here makes them all match. Heating is off outside these times, 14 h 30 min a day.',
+      );
+
+      segments()[0].click();
+      await settle();
+      press(handles()[0], 'ArrowRight');
+      await settle();
+      expect(footer()).toBe('Heating is off outside these times, 14 h 15 min a day.');
+      const days = page['draft']()?.days() as ScheduleDays;
+      expect(periodsOf(days, 'tue')).toEqual(periodsOf(days, 'mon'));
+    });
+
+    it('tapping a day in "This week" opens that day (or its group)', async () => {
+      await create({ day: 'mon' });
+      const thursday = Array.from(root.querySelectorAll<HTMLElement>('hw-week-overview .row'))[3];
+      thursday.click();
+      await settle();
+      expect(chips()[3].getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('honours ?day= for the first group shown', async () => {
+      await create({ day: 'thu' });
+      expect(chips()[3].getAttribute('aria-pressed')).toBe('true');
+    });
   });
 
-  describe('FR-518 day editor on the local draft', () => {
-    it('opens the block sheet with the block, the room range and the unit when a block is tapped (NAV-08)', async () => {
+  describe('24-hour bar: selecting, dragging, keyboard and tap to add', () => {
+    it('tapping a period selects it (two handles and an Edit period button) and tapping again clears it', async () => {
       await create({ day: 'mon' });
+      expect(root.querySelector('.bar-caption')?.textContent).toContain(
+        'Tap a period to adjust it, or a gap to add one',
+      );
 
-      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
+      segments()[0].click();
+      await settle();
+      expect(handles()).toHaveLength(2);
+      expect(root.querySelector('.bar-caption')?.textContent).toContain('07:30 – 22:00');
+      expect(root.querySelector('.bar-caption')?.textContent).toContain('Drag the ends to adjust');
+      expect(root.querySelector('.bar-caption hw-button')?.textContent?.trim()).toBe('Edit period');
+      expect(sheets.open).not.toHaveBeenCalled();
 
+      segments()[0].click();
+      await settle();
+      expect(handles()).toHaveLength(0);
+    });
+
+    it('"Edit period" opens the sheet on the selected period', async () => {
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      segments()[0].click();
+      await settle();
+      clickByText('Edit period');
+      await settle();
       expect(sheets.open).toHaveBeenCalledTimes(1);
-      const [
-        component,
-        config,
-      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
-      expect(component).toBe(BlockSheetComponent);
-      expect(config.data).toMatchObject({ day: 'mon', index: 1, min: 5, max: 25, unit: '°C' });
+      expect(sheetData().index()).toBe(0);
     });
 
-    it('passes the room presence setting and away temperature to the block sheet', async () => {
-      api.getRoomAsync.mockResolvedValue(
-        success({ room: makeRoom('r1', 'Living room', { presence_enabled: true, away_temp: 16 }) }),
-      );
+    it('dragging an edge moves it in 15-minute steps and the whole drag is ONE undo step', async () => {
       await create({ day: 'mon' });
-
-      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
-
-      const [
-        , config,
-      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
-      expect(config.data).toMatchObject({ presenceEnabled: true, awayTemp: 16 });
-      expect(api.getSettingsAsync).not.toHaveBeenCalled();
-    });
-
-    it('falls back to the household away default, and reports presence disabled', async () => {
-      api.getRoomAsync.mockResolvedValue(
-        success({ room: makeRoom('r1', 'Living room', { presence_enabled: false, away_temp: null }) }),
-      );
-      api.getSettingsAsync.mockResolvedValue(
-        success({ settings: { general: { away_temp_default: 15 } } }),
-      );
-      await create({ day: 'mon' });
-
-      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
-
-      const [
-        , config,
-      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
-      expect(config.data).toMatchObject({ presenceEnabled: false, awayTemp: 15 });
-    });
-
-    it('drops the previous room\'s presence data when the page moves to another room, and ignores a late answer', async () => {
-      api.getRoomAsync.mockResolvedValue(
-        success({ room: makeRoom('r1', 'Living room', { presence_enabled: false, away_temp: 16 }) }),
-      );
-      await create({ day: 'mon' });
-      TestBed.inject(HeatwiseStore).applySnapshot(
-        makeSnapshot({
-          user: { id: 'u1', is_admin: true, can_control: true },
-          rooms: [
-            makeRoomState('r1', 'Living room'),
-            makeRoomState('r2', 'Study'),
-          ],
-        }),
-      );
-
-      let answerLate: (value: unknown) => void = () => undefined;
-      api.getRoomAsync.mockReturnValue(new Promise(resolve => (answerLate = resolve)));
-      fixture.componentRef.setInput('id', 'r2');
+      segments()[0].click();
+      await settle();
+      const start = handles()[0];
+      pointer(start, 'pointerdown', 450);
+      pointer(start, 'pointermove', 420);
+      pointer(start, 'pointermove', 392);
+      await settle();
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('06:30 – 22:00');
+      pointer(handles()[0], 'pointermove', 360);
+      pointer(handles()[0], 'pointerup', 360);
       await settle();
 
-      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
-      const [
-        , pending,
-      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
-      expect(pending.data['presenceEnabled']).toBeUndefined();
-      expect(pending.data['awayTemp']).toBeNull();
-
-      // A late answer for the room the page already left must not land.
-      fixture.componentRef.setInput('id', 'r1');
-      api.getRoomAsync.mockResolvedValue(failure('home_assistant_error'));
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('06:00 – 22:00');
+      expect(page['isDirty']()).toBe(true);
+      undoButton()?.click();
       await settle();
-      answerLate(success({ room: makeRoom('r2', 'Study', { presence_enabled: false, away_temp: 12 }) }));
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:30 – 22:00');
+      expect(undoButton()?.disabled).toBe(true);
+      expect(page['isDirty']()).toBe(false);
+    });
+
+    it('a drag that changes nothing records no undo step', async () => {
+      await create({ day: 'mon' });
+      segments()[0].click();
       await settle();
-      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
-      const [
-        , after,
-      ] = sheets.open.mock.calls[1] as [unknown, { data: Record<string, unknown> }];
-      expect(after.data['presenceEnabled']).toBeUndefined();
-    });
-
-    it('leaves the presence data undefined when the room cannot be read', async () => {
-      await create({ day: 'mon' });
-
-      (root.querySelectorAll('hw-boundary-strip button.block')[1] as HTMLElement).click();
-
-      const [
-        , config,
-      ] = sheets.open.mock.calls[0] as [unknown, { data: Record<string, unknown> }];
-      expect(config.data['presenceEnabled']).toBeUndefined();
-    });
-
-    it('moves a boundary by the keyboard in 15-minute steps on the draft, nothing is sent (IR-22)', async () => {
-      await create({ day: 'mon' });
-      await editFirstBoundary();
-
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:45');
-      expect(api.setScheduleAsync).not.toHaveBeenCalled();
-      expect(dirtySlot().classList.contains('clean')).toBe(false);
-    });
-
-    it('keeps the toolbar and the unsaved indicator rendered in both clean and dirty states so nothing above the strip moves (IR-20)', async () => {
-      await create({ day: 'mon' });
-      const toolbar = root.querySelector('.toolbar') as HTMLElement;
-      expect(toolbar.contains(dirtySlot())).toBe(true);
-      expect(dirtySlot().classList.contains('clean')).toBe(true);
-      expect(dirtySlot().getAttribute('aria-hidden')).toBe('true');
-
-      await editFirstBoundary();
-      expect(root.querySelector('.toolbar')).toBe(toolbar);
-      expect(toolbar.contains(dirtySlot())).toBe(true);
-      expect(dirtySlot().classList.contains('clean')).toBe(false);
-      expect(dirtySlot().textContent).toContain('Unsaved changes');
-    });
-
-    it('adds a boundary where the add zone is tapped and splits that block', async () => {
-      await create({ day: 'mon' });
-      const track = root.querySelector('hw-boundary-strip .track') as HTMLElement;
-      track.getBoundingClientRect = () => ({
-        left: 0,
-        width: 1440,
-        top: 0,
-        height: 64,
-        right: 1440,
-        bottom: 64,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
-      });
-
-      (root.querySelector('.add-zone') as HTMLElement).dispatchEvent(
-        new MouseEvent('click', { clientX: 12 * 60, bubbles: true }),
-      );
+      const start = handles()[0];
+      pointer(start, 'pointerdown', 450);
+      pointer(start, 'pointermove', 450);
+      pointer(start, 'pointerup', 450);
       await settle();
-
-      expect(handles()).toHaveLength(4);
-      expect(handles()[2].getAttribute('aria-valuetext')).toBe('12:00');
+      expect(undoButton()?.disabled).toBe(true);
     });
 
-    it('undoes the last change and Cancel discards all edits after the IR-11 confirmation', async () => {
+    it('stops at the neighbouring period and at 15 minutes of length', async () => {
+      await create({ day: 'thu' });
+      segments()[1].click();
+      await settle();
+      pointer(handles()[0], 'pointerdown', 1140);
+      pointer(handles()[0], 'pointermove', 100);
+      pointer(handles()[0], 'pointerup', 100);
+      await settle();
+      expect(rows()[1].querySelector('.range')?.textContent).toBe('06:30 – 21:30');
+
+      pointer(handles()[1], 'pointerdown', 1290);
+      pointer(handles()[1], 'pointermove', 0);
+      pointer(handles()[1], 'pointerup', 0);
+      await settle();
+      expect(rows()[1].querySelector('.range')?.textContent).toBe('06:30 – 06:45');
+    });
+
+    it('arrow keys on a handle move 15 minutes and every press is one undo step', async () => {
       await create({ day: 'mon' });
-      await editFirstBoundary();
-      await editFirstBoundary();
+      await editMonday();
+      press(handles()[0], 'ArrowLeft');
+      await settle();
       expect(handles()[0].getAttribute('aria-valuetext')).toBe('07:00');
 
-      clickByText('Undo');
+      undoButton()?.click();
       await settle();
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:45');
-
-      clickByText('Cancel');
-      await settle();
-      expect(dialogs.confirmAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Discard changes?', destructive: true }),
-      );
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:30');
-      expect(dirtySlot().classList.contains('clean')).toBe(true);
+      expect(undoButton()?.disabled).toBe(false);
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:15 – 22:00');
     });
 
-    it('copies the day to the chosen days in the draft and offers Undo while nothing else changed (FR-519)', async () => {
-      sheets.closedAsync.mockResolvedValueOnce([
-        'tue',
-        'wed',
-      ]);
+    it('tapping a gap adds a 2 h period at 19° centred there, selects it and does not open the sheet', async () => {
       await create({ day: 'mon' });
-      await editFirstBoundary();
-
-      clickByText('Copy to…');
+      gapButtons()[1].dispatchEvent(new MouseEvent('click', { clientX: 1380, detail: 1, bubbles: true }));
       await settle();
 
-      expect(sheets.open.mock.calls[0][0]).toBe(CopyDaysSheetComponent);
-      const toasts = TestBed.inject(ToastService);
-      const copied = toasts.toasts().find(toast => toast.message.startsWith('Copied to'));
-      expect(copied?.message).toBe('Copied to Tue, Wed');
+      expect(sheets.open).not.toHaveBeenCalled();
+      expect(rows()).toHaveLength(2);
+      expect(rows()[1].querySelector('.temperature')?.textContent).toBe('19.0°');
+      expect(handles()).toHaveLength(2);
+      expect(rows()[1].textContent).toContain('When home');
+      expect(page['isDirty']()).toBe(true);
+    });
 
-      // Tuesday now has Monday's edited boundary.
-      nav.replaceQueryParamsAsync.mockClear();
-      fixture.componentRef.setInput('day', 'tue');
+    it('ignores a tap on a gap that is too small', async () => {
+      api.getScheduleAsync.mockResolvedValue(
+        ok(makeSchedule(7, makeDays({ mon: [
+          { ...PERIOD, start: 15, end: 1425 },
+        ] }))),
+      );
+      await create({ day: 'mon' });
+      gapButtons()[0].click();
       await settle();
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:45');
+      expect(rows()).toHaveLength(1);
+      expect(page['isDirty']()).toBe(false);
+    });
 
-      toasts.runAction(copied?.id as number);
+    it('shows the now line only on the bar of today', async () => {
+      await create();
+      const today = page['today']();
+      const todayChip = chips()[WEEKDAYS.indexOf(today)];
+      expect(todayChip.getAttribute('aria-pressed')).toBe('true');
+      expect(root.querySelector('hw-day-bar .now')).not.toBeNull();
+
+      chips()[(WEEKDAYS.indexOf(today) + 1) % 7].click();
       await settle();
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:30');
+      expect(root.querySelector('hw-day-bar .now')).toBeNull();
     });
   });
 
-  describe('FR-206 / FR-520 save with expected_revision', () => {
-    it('sends the whole schedule with the loaded revision, then shows it saved and returns to the week view', async () => {
+  describe('periods list, Add, Copy and the footer', () => {
+    it('lists two-line rows and the footer with the heating total (no middots)', async () => {
       await create({ day: 'mon' });
-      await editFirstBoundary();
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:30 – 22:00');
+      expect(rows()[0].textContent).toContain('14 h 30 min');
+      expect(rows()[0].textContent).toContain('When home');
+      expect(rows()[0].querySelector('.temperature')?.textContent).toBe('21.5°');
+      expect(footer()).toBe('Heating is off outside these times, 14 h 30 min a day.');
+      expect(footer()).not.toContain('·');
+    });
 
-      expect(isInactive(saveButton())).toBe(false);
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+    it('says "Off all day" and "Add a period to heat this room." for an empty day', async () => {
+      api.getScheduleAsync.mockResolvedValue(ok(makeSchedule(7, makeDays({ mon: [] }))));
+      await create({ day: 'mon' });
+      expect(root.querySelector('hw-period-list')?.textContent).toContain('Off all day');
+      expect(footer()).toBe('Add a period to heat this room.');
+    });
+
+    it('tapping a row selects the period and opens the sheet with the contract data', async () => {
+      await create({ day: 'thu' });
+      holdSheetOpen();
+      rows()[1].click();
       await settle();
 
+      expect(sheets.open).toHaveBeenCalledTimes(1);
+      const data = sheetData();
+      expect(data.index()).toBe(1);
+      expect(data.periods()).toHaveLength(2);
+      expect(data.min).toBe(5);
+      expect(data.max).toBe(25);
+      expect(data.readOnly).toBe(false);
+      expect(handles()).toHaveLength(2);
+    });
+
+    it('"Add heating period" puts 2 h at 19° in the largest gap and opens the sheet on the new period', async () => {
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      rowByText('Add heating period').click();
+      await settle();
+
+      expect(rows()).toHaveLength(2);
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('02:45 – 04:45');
+      expect(rows()[0].querySelector('.temperature')?.textContent).toBe('19.0°');
+      expect(sheets.open).toHaveBeenCalledTimes(1);
+      expect(sheetData().index()).toBe(0);
+      // The bar had no selection, so it gets none either.
+      expect(handles()).toHaveLength(0);
+      expect(undoButton()?.disabled).toBe(false);
+    });
+
+    it('"Add heating period" with no room left does nothing', async () => {
+      api.getScheduleAsync.mockResolvedValue(
+        ok(makeSchedule(7, makeDays({ mon: [
+          { ...PERIOD, start: 15, end: 1425 },
+        ] }))),
+      );
+      await create({ day: 'mon' });
+      rowByText('Add heating period').click();
+      await settle();
+      expect(sheets.open).not.toHaveBeenCalled();
+      expect(page['isDirty']()).toBe(false);
+    });
+
+    it('shows "Copy Monday to other days" only for Each day', async () => {
+      await create({ day: 'mon' });
+      expect(root.textContent).toContain('Copy Monday to other days');
+      page['chooseRepeat']('all');
+      await settle();
+      expect(root.textContent).not.toContain('to other days');
+    });
+
+    it('copies the day to the chosen days as one undo step and shows "Copied to N days" with Undo', async () => {
+      await create({ day: 'thu' });
+      sheets.closedAsync.mockResolvedValueOnce([
+        'mon',
+        'tue',
+      ]);
+      rowByText('Copy Thursday to other days').click();
+      await settle();
+
+      expect(sheets.open.mock.calls[0][1].data).toEqual({ source: 'thu' });
+      const days = page['draft']()?.days() as ScheduleDays;
+      expect(periodsOf(days, 'mon')).toEqual(THURSDAY);
+      expect(periodsOf(days, 'tue')).toEqual(THURSDAY);
+      expect(periodsOf(days, 'wed')).toEqual([
+        PERIOD,
+      ]);
+      const toast = toasts().find(t => t.message === 'Copied to 2 days');
+      expect(toast?.action?.label).toBe('Undo');
+      expect(toast?.durationMs).toBe(5000);
+
+      toast?.action?.handler();
+      await settle();
+      expect(periodsOf(page['draft']()?.days() as ScheduleDays, 'mon')).toEqual([
+        PERIOD,
+      ]);
+      expect(page['isDirty']()).toBe(false);
+    });
+
+    it('does nothing when the copy sheet is cancelled or no day was chosen', async () => {
+      await create({ day: 'thu' });
+      rowByText('Copy Thursday to other days').click();
+      await settle();
+      sheets.closedAsync.mockResolvedValueOnce([]);
+      rowByText('Copy Thursday to other days').click();
+      await settle();
+      expect(page['isDirty']()).toBe(false);
+      expect(toasts()).toHaveLength(0);
+    });
+  });
+
+  describe('period sheet contract', () => {
+    it('apply() runs an edit on the group, records one undo step and moves the selection', async () => {
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      rows()[0].click();
+      await settle();
+      const data = sheetData();
+
+      expect(data.apply(periods => splitPeriod(periods, 0))).toBe(true);
+      await settle();
+      expect(data.periods()).toHaveLength(2);
+      expect(data.index()).toBe(0);
+      expect(rows()).toHaveLength(2);
+
+      expect(data.apply(periods => mergeWithNext(periods, 0))).toBe(true);
+      await settle();
+      expect(data.periods()).toHaveLength(1);
+      expect(data.apply(() => null)).toBe(false);
+
+      // Two edits, two steps.
+      undoButton()?.click();
+      await settle();
+      expect(rows()).toHaveLength(2);
+      undoButton()?.click();
+      await settle();
+      expect(rows()).toHaveLength(1);
+      expect(page['isDirty']()).toBe(false);
+    });
+
+    it('apply() on a Repeat group writes every day of it', async () => {
+      api.getScheduleAsync.mockResolvedValue(ok(makeSchedule(7, makeDays())));
+      await create();
+      holdSheetOpen();
+      rows()[0].click();
+      await settle();
+      sheetData().apply(periods => splitPeriod(periods, 0));
+      const days = page['draft']()?.days() as ScheduleDays;
+      expect(WEEKDAYS.every(day => periodsOf(days, day).length === 2)).toBe(true);
+    });
+
+    it('a sheet that closed with "deleted" shows the "Period deleted" toast and its Undo brings the period back', async () => {
+      await create({ day: 'mon' });
+      let closeSheet: (result: 'deleted') => void = () => undefined;
+      sheets.closedAsync.mockReturnValueOnce(
+        new Promise(resolve => {
+          closeSheet = resolve;
+        }),
+      );
+      rows()[0].click();
+      await settle();
+      sheetData().apply(periods => deletePeriod(periods, 0));
+      closeSheet('deleted');
+      await settle();
+
+      expect(root.querySelectorAll('hw-period-list button')).toHaveLength(0);
+      expect(root.textContent).toContain('Off all day');
+      const toast = toasts().find(t => t.message === 'Period deleted');
+      expect(toast?.action?.label).toBe('Undo');
+      expect(handles()).toHaveLength(0);
+
+      toast?.action?.handler();
+      await settle();
+      expect(rows()).toHaveLength(1);
+      expect(page['isDirty']()).toBe(false);
+    });
+
+    it('an undo from outside sets the sheet index to null', async () => {
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      rows()[0].click();
+      await settle();
+      sheetData().apply(periods => splitPeriod(periods, 0));
+      await settle();
+      undoButton()?.click();
+      await settle();
+      expect(sheetData().index()).toBeNull();
+    });
+  });
+
+  describe('Undo, Save and Discard', () => {
+    it('Undo is an icon button, enabled only with something to undo, and undoes one step', async () => {
+      await create({ day: 'mon' });
+      expect(undoButton()?.getAttribute('aria-label')).toBe('Undo last change');
+      expect(undoButton()?.disabled).toBe(true);
+
+      await editMonday();
+      expect(undoButton()?.disabled).toBe(false);
+      undoButton()?.click();
+      await settle();
+      expect(undoButton()?.disabled).toBe(true);
+      expect(handles()).toHaveLength(0);
+    });
+
+    it('Save is enabled only when something changed, and sends the blocks of all seven days with the revision', async () => {
+      await create({ day: 'mon' });
+      expect(saveButton()?.textContent?.trim()).toBe('Save');
+      expect(saveButton()?.disabled).toBe(true);
+
+      await editMonday();
+      expect(saveButton()?.disabled).toBe(false);
+      expect(subtitle()?.textContent?.trim()).toBe('Unsaved changes');
+      expect(subtitle()?.classList.contains('unsaved')).toBe(true);
+
+      saveButton()?.click();
+      await settle();
       expect(api.setScheduleAsync).toHaveBeenCalledTimes(1);
       const [
         roomId,
@@ -552,33 +791,89 @@ describe('S-03 schedule editor page', () => {
       expect(Object.keys(days).sort()).toEqual([
         ...WEEKDAYS,
       ].sort());
-      expect((days.mon as ScheduleBlock[])[1].start).toBe('06:45');
-      expect((days.tue as ScheduleBlock[])[1].start).toBe('06:30');
+      expect(days.mon).toEqual([
+        { start: '00:00', target: 'off' },
+        { start: '07:15', target: 21.5 },
+        { start: '22:00', target: 'off' },
+      ]);
+      expect(days.tue).toEqual(periodsToBlocks([
+        PERIOD,
+      ]));
       expect(api.setScheduleAsync.mock.calls[0]).toHaveLength(3);
-      expect(
-        TestBed.inject(ToastService)
-          .toasts()
-          .some(toast => toast.message === 'Schedule saved'),
-      ).toBe(true);
-      expect(nav.replaceQueryParamsAsync).toHaveBeenLastCalledWith({ day: null });
-      expect(TestBed.inject(UnsavedChangesService).isDirty('schedule:r1')).toBe(false);
     });
 
-    it('keeps Save disabled with no changes and while the controls are not live (IR-08, FR-526)', async () => {
+    it('after a save the history is cleared, the subtitle says "Schedule saved" and nothing stays unsaved', async () => {
       await create({ day: 'mon' });
-      expect(isInactive(saveButton())).toBe(true);
+      await editMonday();
+      saveButton()?.click();
+      await settle();
 
-      await editFirstBoundary();
-      expect(isInactive(saveButton())).toBe(false);
+      expect(subtitle()?.textContent?.trim()).toBe('Schedule saved');
+      expect(undoButton()?.disabled).toBe(true);
+      expect(saveButton()?.disabled).toBe(true);
+      expect(handles()).toHaveLength(0);
+      expect(TestBed.inject(UnsavedChangesService).isDirty('schedule:r1')).toBe(false);
+      // The next edit takes the subtitle back to "Unsaved changes".
+      segments()[0].click();
+      await settle();
+      press(handles()[0], 'ArrowLeft');
+      await settle();
+      expect(subtitle()?.textContent?.trim()).toBe('Unsaved changes');
+    });
 
+    it('keeps Save disabled while the controls are not live (IR-08, FR-526) and never sends then', async () => {
+      await create({ day: 'mon' });
+      await editMonday();
       TestBed.inject(UiStateService).socketDisconnected();
       await settle();
-      expect(isInactive(saveButton())).toBe(true);
+      expect(saveButton()?.disabled).toBe(true);
 
       await page['saveAsync']();
       expect(api.setScheduleAsync).not.toHaveBeenCalled();
     });
 
+    it('Back with unsaved changes opens the Discard alert; Keep editing leaves everything as it is', async () => {
+      await create({ day: 'mon' });
+      await editMonday();
+      expect(backControl()?.tagName).toBe('BUTTON');
+      dialogs.confirmAsync.mockResolvedValueOnce(false);
+      backControl()?.click();
+      await settle();
+
+      expect(dialogs.confirmAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Discard changes?',
+          message: 'Your edits to the Living room schedule haven’t been saved.',
+          cancelLabel: 'Keep editing',
+          destructive: true,
+        }),
+      );
+      expect(page['isDirty']()).toBe(true);
+    });
+
+    it('Discard restores the saved data, clears the history and stays on the screen', async () => {
+      await create({ day: 'mon' });
+      await editMonday();
+      backControl()?.click();
+      await settle();
+
+      expect(page['isDirty']()).toBe(false);
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:30 – 22:00');
+      expect(undoButton()?.disabled).toBe(true);
+      expect(handles()).toHaveLength(0);
+      expect(root.querySelector('hw-day-bar')).not.toBeNull();
+    });
+
+    it('Back on a clean screen is a plain link to the room and asks nothing', async () => {
+      await create({ day: 'mon' });
+      expect(backControl()?.tagName).toBe('A');
+      expect(backControl()?.getAttribute('href')).toContain('r1');
+      await page['backAsync']();
+      expect(dialogs.confirmAsync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('save errors: invalid schedule and conflicts', () => {
     it('keeps the draft and names the day and block on invalid_schedule (FR-202, FR-520)', async () => {
       api.setScheduleAsync.mockResolvedValueOnce(
         failure('invalid_schedule', 'invalid', {
@@ -589,31 +884,25 @@ describe('S-03 schedule editor page', () => {
         }),
       );
       await create({ day: 'mon' });
-      await editFirstBoundary();
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+      await editMonday();
+      saveButton()?.click();
       await settle();
 
       expect(root.textContent).toContain('The schedule was not saved');
       expect(root.textContent).toContain('Monday, block 2: Blocks must start in time order.');
-      // The violation of another day is shown next to that day in the week view.
+      // The violation of another day shows next to that day only.
       expect(root.textContent).not.toContain('Tuesday, block 1');
       expect(TestBed.inject(UnsavedChangesService).isDirty('schedule:r1')).toBe(true);
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:45');
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:15 – 22:00');
 
-      fixture.componentRef.setInput('day', undefined);
+      chips()[1].click();
       await settle();
       expect(root.textContent).toContain('Tuesday, block 1: The first block of a day must start at midnight.');
-      const problemDays = Array.from(root.querySelectorAll('hw-day-strip')).map(
-        strip => strip.querySelector('.problem') !== null,
-      );
-      expect(problemDays).toEqual([
-        true,
-        true,
-        false,
-        false,
-        false,
-        false,
-        false,
+      const flags = Array.from(root.querySelectorAll('hw-week-overview .flag')).map(flag => flag.textContent?.trim());
+      expect(flags.slice(0, 3)).toEqual([
+        'Has a problem',
+        'Has a problem',
+        '',
       ]);
     });
 
@@ -624,38 +913,32 @@ describe('S-03 schedule editor page', () => {
         ] }),
       );
       await create({ day: 'mon' });
-      await editFirstBoundary();
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+      await editMonday();
+      saveButton()?.click();
       await settle();
       expect(root.textContent).toContain('The schedule was not saved');
 
-      await editFirstBoundary();
+      press(handles()[0], 'ArrowLeft');
+      await settle();
       expect(root.textContent).not.toContain('The schedule was not saved');
     });
 
     it('shows the server answer for other errors without retrying (IR-14)', async () => {
       api.setScheduleAsync.mockResolvedValueOnce(failure('unauthorized'));
       await create({ day: 'mon' });
-      await editFirstBoundary();
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+      await editMonday();
+      saveButton()?.click();
       await settle();
 
       expect(api.setScheduleAsync).toHaveBeenCalledTimes(1);
-      expect(
-        TestBed.inject(ToastService)
-          .toasts()
-          .some(toast => toast.message.includes('Home Assistant administrator')),
-      ).toBe(true);
+      expect(toasts().some(toast => toast.message.includes('Home Assistant administrator'))).toBe(true);
     });
-  });
 
-  describe('FR-206 / FR-520 revision_conflict: Reload or Overwrite', () => {
     function currentOnServer(): Schedule {
-      const days = makeDays();
-      days.mon = [
-        { start: '00:00', target: 18 },
-        { start: '07:00', target: 21 },
-      ];
+      const days = eachDays();
+      days.mon = periodsToBlocks([
+        { ...PERIOD, start: 420 },
+      ]);
       return makeSchedule(9, days);
     }
 
@@ -665,8 +948,8 @@ describe('S-03 schedule editor page', () => {
       );
       dialogs.closedAsync.mockResolvedValueOnce(choice);
       await create({ day: 'mon' });
-      await editFirstBoundary();
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+      await editMonday();
+      saveButton()?.click();
       await settle();
     }
 
@@ -680,8 +963,7 @@ describe('S-03 schedule editor page', () => {
       await conflict('reload');
 
       expect(api.setScheduleAsync).toHaveBeenCalledTimes(1);
-      expect(handles()).toHaveLength(1);
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('07:00');
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:00 – 22:00');
       expect(TestBed.inject(UnsavedChangesService).isDirty('schedule:r1')).toBe(false);
       expect(root.textContent).not.toContain('Resolve');
     });
@@ -695,13 +977,13 @@ describe('S-03 schedule editor page', () => {
         revision,
       ] = api.setScheduleAsync.mock.calls[1];
       expect(revision).toBe(9);
-      expect((days.mon as ScheduleBlock[])[1].start).toBe('06:45');
+      expect(periodsOf(days, 'mon')[0].start).toBe(435);
     });
 
     it('Keep editing leaves the draft and a "Resolve" banner that reopens the dialog', async () => {
       await conflict(undefined);
 
-      expect(handles()[0].getAttribute('aria-valuetext')).toBe('06:45');
+      expect(rows()[0].querySelector('.range')?.textContent).toBe('07:15 – 22:00');
       expect(root.querySelector('hw-banner')?.textContent).toContain('This schedule was changed elsewhere');
 
       dialogs.closedAsync.mockResolvedValueOnce('reload');
@@ -717,9 +999,9 @@ describe('S-03 schedule editor page', () => {
       api.setScheduleAsync.mockResolvedValueOnce(failure('revision_conflict'));
       dialogs.closedAsync.mockResolvedValueOnce('overwrite');
       await create({ day: 'mon' });
-      await editFirstBoundary();
+      await editMonday();
       api.getScheduleAsync.mockResolvedValueOnce(ok(makeSchedule(12)));
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+      saveButton()?.click();
       await settle();
 
       expect(api.setScheduleAsync.mock.calls[1][2]).toBe(12);
@@ -732,18 +1014,17 @@ describe('S-03 schedule editor page', () => {
       await create({ day: 'mon' });
       expect(unsaved.hasUnsavedChanges()).toBe(false);
 
-      await editFirstBoundary();
+      await editMonday();
       expect(unsaved.isDirty(page.unsavedChangesKey)).toBe(true);
-      expect(unsaved.hasUnsavedChanges()).toBe(true);
 
-      clickByText('Undo');
+      undoButton()?.click();
       await settle();
       expect(unsaved.hasUnsavedChanges()).toBe(false);
     });
 
     it('asks "Discard changes?" on leaving with edits and stays when the user keeps editing', async () => {
       await create({ day: 'mon' });
-      await editFirstBoundary();
+      await editMonday();
       dialogs.confirmAsync.mockResolvedValueOnce(false);
 
       const stay = await TestBed.runInInjectionContext(() =>
@@ -766,7 +1047,7 @@ describe('S-03 schedule editor page', () => {
 
     it('clears the registry when the page is destroyed', async () => {
       await create({ day: 'mon' });
-      await editFirstBoundary();
+      await editMonday();
       fixture.destroy();
       expect(TestBed.inject(UnsavedChangesService).hasUnsavedChanges()).toBe(false);
     });
@@ -777,37 +1058,38 @@ describe('S-03 schedule editor page', () => {
   });
 
   describe('FR-208 / IR-13 / DF-03 read-only for non-admins', () => {
-    it('shows the schedule without handles, Save, Copy, Undo or Cancel and says it is view only', async () => {
+    it('shows the schedule without handles, Save, Undo, Add or Copy and says it is view only', async () => {
       await create({ admin: false, day: 'mon' });
 
-      expect(root.querySelector('hw-boundary-strip')).not.toBeNull();
+      expect(root.querySelector('hw-day-bar')).not.toBeNull();
       expect(handles()).toHaveLength(0);
-      expect(root.querySelector('.add-zone')).toBeNull();
-      expect(root.querySelectorAll('hw-boundary-strip button')).toHaveLength(0);
+      expect(segments().every(segment => segment.disabled)).toBe(true);
       expect(saveButton()).toBeNull();
-      const labels = Array.from(root.querySelectorAll('hw-button')).map(el => el.textContent?.trim());
-      expect(labels).not.toContain('Copy to…');
-      expect(labels).not.toContain('Undo');
-      expect(labels).not.toContain('Cancel');
+      expect(undoButton()).toBeNull();
+      expect(root.querySelectorAll('hw-period-list button')).toHaveLength(0);
+      expect(root.textContent).not.toContain('Add heating period');
+      expect(root.textContent).not.toContain('to other days');
       expect(root.textContent).toContain('View only');
     });
 
-    it('can still browse the days (navigation is not a command)', async () => {
-      await create({ admin: false });
-      (root.querySelectorAll('hw-day-strip button.strip')[1] as HTMLElement).click();
-      expect(nav.pushQueryParamsAsync).toHaveBeenCalledWith({ day: 'tue' });
+    it('can still look at other days (navigation is not a command)', async () => {
+      await create({ admin: false, day: 'mon' });
+      chips()[3].click();
+      await settle();
+      expect(rows()).toHaveLength(2);
     });
 
-    it('never sends a command, even if a save is requested directly', async () => {
+    it('never sends a command, even if edits or a save are requested directly', async () => {
       await create({ admin: false, day: 'mon' });
       await page['saveAsync']();
       await page['copyAsync']();
-      page['openBlock'](0);
-      page['onBoundaryMoved']({ index: 1, minutes: 450 });
+      page['selectPeriod'](0);
+      page['tapGap'](100);
+      page['addPeriod']();
+      page['onEdgeNudged']({ index: 0, edge: 'start', minutes: 435 });
 
       expect(api.setScheduleAsync).not.toHaveBeenCalled();
       expect(sheets.open).not.toHaveBeenCalled();
-      expect(handles()).toHaveLength(0);
       expect(TestBed.inject(UnsavedChangesService).hasUnsavedChanges()).toBe(false);
     });
   });
@@ -815,8 +1097,8 @@ describe('S-03 schedule editor page', () => {
   describe('design decision: the fallback schedule is not editable in MVP', () => {
     it('only ever reads and writes the room schedule: no kind parameter, no fallback route or text', async () => {
       await create({ day: 'mon' });
-      await editFirstBoundary();
-      (saveButton()?.querySelector('button') as HTMLElement).click();
+      await editMonday();
+      saveButton()?.click();
       await settle();
 
       expect(api.getScheduleAsync.mock.calls.every(call => call.length === 1)).toBe(true);

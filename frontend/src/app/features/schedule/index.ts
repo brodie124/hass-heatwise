@@ -1,9 +1,9 @@
-// Public API of the schedule feature: the pieces a later package may embed (a day strip, the week overview, the
-// boundary-drag strip) and the pure schedule model they share. Screens outside `features/schedule/` import from here.
-export { DayStripComponent } from './day-strip/day-strip.component';
+// Public API of the schedule feature: the pieces a later package may embed (the 24-hour bar, the periods list, the
+// week overview) and the pure schedule model they share. Screens outside `features/schedule/` import from here.
+export { DayBarComponent } from './day-bar/day-bar.component';
+export type { BarEdge, BarEdgeMove } from './day-bar/day-bar.component';
+export { PeriodListComponent } from './period-list/period-list.component';
 export { WeekOverviewComponent } from './week-overview/week-overview.component';
-export { BoundaryStripComponent } from './boundary-strip/boundary-strip.component';
-export type { BoundaryMove } from './boundary-strip/boundary-strip.component';
 export { ScheduleDraft } from './model/schedule-draft';
 export { ScheduleFormatService, SCHEDULE_LOCALE } from './model/schedule-format.service';
 export type { BlockView } from './model/day-ops';

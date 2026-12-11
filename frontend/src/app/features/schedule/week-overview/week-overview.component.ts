@@ -2,17 +2,37 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { Weekday } from '../../../core/api/models/common';
 import { ScheduleDays } from '../../../core/api/models/config';
 import { STRINGS } from '../../../core/strings/strings';
-import { temperatureScaleColor } from '../../../core/theme/temperature-scale';
-import { DayStripComponent } from '../day-strip/day-strip.component';
+import { ListGroupComponent } from '../../../shared/ui';
+import { Period, blocksToPeriods, temperatureBand } from '../model/periods';
+import { RepeatGroup, RepeatType } from '../model/repeat';
 import { ScheduleFormatService } from '../model/schedule-format.service';
+import { weekBands, weekFlags } from '../model/week-flags';
 
-// Week overview (S-03): seven day strips, Mon-Sun starting on the locale's first weekday, a 0-6-12-18-24 axis and a
-// colour legend. A "now" marker sits on today's strip (HA time, IR-16). Reusable: it only needs the days and the
-// room's range, and reports which day was chosen.
+interface WeekSegment {
+  left: number;
+  width: number;
+  band: string;
+}
+
+interface WeekRow {
+  day: Weekday;
+  label: string;
+  today: boolean;
+  inGroup: boolean;
+  flag: string | null;
+  segments: WeekSegment[];
+  aria: string;
+}
+
+const PERCENT_PER_MINUTE = 100 / 1440;
+
+// "This week" (README §Week overview): a 44 px row per day with the day label (bold for today), a 10 px mini bar in the
+// band colours and an amber flag (No heating / Differs / a server problem). Rows of the group being edited are raised;
+// tapping a row opens that day (or its group). A legend of the bands in use sits under the card.
 @Component({
   selector: 'hw-week-overview',
   imports: [
-    DayStripComponent,
+    ListGroupComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './week-overview.component.html',
@@ -24,46 +44,54 @@ export class WeekOverviewComponent {
   protected readonly s = inject(STRINGS).schedule;
 
   public readonly days = input.required<ScheduleDays>();
-  public readonly min = input.required<number>();
-  public readonly max = input.required<number>();
-  // Today in HA time: the weekday and the minutes since midnight.
+  public readonly repeat = input.required<RepeatType>();
+  // The group being edited: its rows are raised.
+  public readonly group = input.required<RepeatGroup>();
+  // Today in HA time.
   public readonly today = input<Weekday | null>(null);
-  public readonly nowMinutes = input<number | null>(null);
-  // Days with a server violation get a warning icon and text.
+  // Days with a server violation get a flag.
   public readonly problemDays = input<readonly Weekday[]>([]);
-  // False renders the strips as plain images (no navigation to the day editor).
-  public readonly interactive = input<boolean>(true);
 
   public readonly daySelected = output<Weekday>();
 
-  protected readonly order = computed(() => this._format.weekdays);
-  protected readonly ticks = [
-    0,
-    6,
-    12,
-    18,
-    24,
-  ];
-  protected readonly legendLow = computed(() => this._format.target(this.min()));
-  protected readonly legendHigh = computed(() => this._format.target(this.max()));
-  protected readonly legendGradient = computed(
-    () => `linear-gradient(to right, ${temperatureScaleColor(this.min(), this.min(), this.max())}, `
-      + `${temperatureScaleColor(this.max(), this.min(), this.max())})`,
+  protected readonly rows = computed<WeekRow[]>(() => {
+    const days = this.days();
+    const flags = weekFlags(days, this.repeat());
+    return this._format.weekdays.map(day => {
+      const periods = blocksToPeriods(days[day]);
+      const flag = this.problemDays().includes(day)
+        ? this.s.weekProblem
+        : flags[day].noHeating
+          ? this.s.weekNoHeating
+          : flags[day].differs
+            ? this.s.weekDiffers
+            : null;
+      return {
+        day,
+        label: this._format.dayShort(day),
+        today: this.today() === day,
+        inGroup: this.group().days.includes(day),
+        flag,
+        segments: periods.map(period => ({
+          left: period.start * PERCENT_PER_MINUTE,
+          width: (period.end - period.start) * PERCENT_PER_MINUTE,
+          band: `var(--hw-band-${temperatureBand(period.target)})`,
+        })),
+        aria: this.s.weekRow(this._format.dayLong(day), this.summary(periods), flag),
+      };
+    });
+  });
+  protected readonly legend = computed(() =>
+    weekBands(this.days()).map(band => ({ band, label: this.s.bandNames[band as 'frost' | 'eco' | 'comfort' | 'warm'] })),
   );
 
-  protected shortLabel(day: Weekday): string {
-    return this._format.dayShort(day);
-  }
-
-  protected longLabel(day: Weekday): string {
-    return this._format.dayLong(day);
-  }
-
-  protected nowFor(day: Weekday): number | null {
-    return this.today() === day ? this.nowMinutes() : null;
-  }
-
-  protected hasProblem(day: Weekday): boolean {
-    return this.problemDays().includes(day);
+  private summary(periods: readonly Period[]): string {
+    return periods.length === 0
+      ? this.s.weekNone
+      : periods
+        .map(period =>
+          this.s.weekPeriod(this._format.time(period.start), this._format.time(period.end), String(period.target)),
+        )
+        .join(', ');
   }
 }

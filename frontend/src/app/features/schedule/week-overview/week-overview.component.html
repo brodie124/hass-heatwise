@@ -1,51 +1,52 @@
-<section
-  class="week"
-  [attr.aria-label]="s.weekOverviewLabel"
->
-  <div
-    class="axis"
-    aria-hidden="true"
-  >
-    @for (tick of ticks; track tick) {
-      <span
-        class="tick"
-        [style.left.%]="(tick / 24) * 100"
+<hw-list-group [header]="s.weekHeader">
+  <div class="rows">
+    @for (row of rows(); track row.day) {
+      <button
+        type="button"
+        class="row"
+        [class.in-group]="row.inGroup"
+        [attr.aria-label]="row.aria"
+        (click)="daySelected.emit(row.day)"
       >
-        {{ tick }}
-      </span>
+        <span
+          class="label"
+          [class.today]="row.today"
+          [class.in-group]="row.inGroup"
+        >
+          {{ row.label }}
+        </span>
+        <span
+          class="mini"
+          aria-hidden="true"
+        >
+          @for (segment of row.segments; track $index) {
+            <span
+              class="segment"
+              [style.left.%]="segment.left"
+              [style.width.%]="segment.width"
+              [style.background]="segment.band"
+            ></span>
+          }
+        </span>
+        <span class="flag">{{ row.flag }}</span>
+      </button>
     }
   </div>
-  @for (day of order(); track day) {
-    <hw-day-strip
-      [blocks]="days()[day]"
-      [label]="shortLabel(day)"
-      [fullLabel]="longLabel(day)"
-      [min]="min()"
-      [max]="max()"
-      [nowMinutes]="nowFor(day)"
-      [hasProblem]="hasProblem(day)"
-      [interactive]="interactive()"
-      (selected)="daySelected.emit(day)"
-    />
-  }
-  <div
+</hw-list-group>
+
+@if (legend().length > 0) {
+  <ul
     class="legend"
-    role="group"
-    [attr.aria-label]="s.legend"
+    aria-hidden="true"
   >
-    <span class="legend-value">{{ s.legendLow(legendLow()) }}</span>
-    <span
-      class="legend-bar"
-      aria-hidden="true"
-      [style.background]="legendGradient()"
-    ></span>
-    <span class="legend-value">{{ s.legendHigh(legendHigh()) }}</span>
-    <span class="legend-off">
-      <span
-        class="legend-swatch"
-        aria-hidden="true"
-      ></span>
-      {{ s.legendOff }}
-    </span>
-  </div>
-</section>
+    @for (item of legend(); track item.band) {
+      <li>
+        <span
+          class="swatch"
+          [style.background]="'var(--hw-band-' + item.band + ')'"
+        ></span>
+        {{ item.label }}
+      </li>
+    }
+  </ul>
+}
