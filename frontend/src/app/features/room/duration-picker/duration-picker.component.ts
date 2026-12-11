@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { OverrideEnd } from '../../../core/api/models/common';
 import { STRINGS } from '../../../core/strings/strings';
 import { BottomSheetService, ListRowComponent } from '../../../shared/ui';
-import { formatDuration, formatWhen24 } from '../room-format';
+import { formatDuration } from '../room-format';
 import { normalizeEnd } from './end-choice';
 import { KeepUntilSheetComponent, KeepUntilSheetData } from './keep-until-sheet.component';
 import { optionOf } from './keep-until';
@@ -76,10 +76,6 @@ export class DurationPickerComponent {
     this._open.set(true);
     try {
       const titleId = `hw-keep-until-title-${nextSheetId++}`;
-      const zone = this.timeZone();
-      const now = this.now();
-      const at = (minutes: number): string => formatWhen24(new Date(now + minutes * 60_000).toISOString(), now, zone);
-      const next = this.nextChangeAt();
       const ref = this._sheets.open<KeepUntilSheetComponent, OverrideEnd | undefined, KeepUntilSheetData>(
         KeepUntilSheetComponent,
         {
@@ -87,16 +83,13 @@ export class DurationPickerComponent {
             title: this.s.room.keepTitle(this.targetText()),
             titleId,
             choice: this.choice(),
-            details: {
-              next: next === null ? '' : formatWhen24(next, now, zone),
-              hour: at(60),
-              two_hours: at(120),
-            },
-            formatDuration: minutes => formatDuration(minutes, this.s),
+            nextChangeAt: this.nextChangeAt(),
+            timeZone: this.timeZone(),
+            now: this.now(),
           },
           ariaLabelledBy: titleId,
           panelClass: 'hw-action-sheet-pane',
-          // The rows are list rows (no radio role or .item class): the first tabbable takes the focus (WCAG 2.4.3).
+          // The slider is the first tabbable thing in the sheet (WCAG 2.4.3).
           autoFocus: 'first-tabbable',
         },
       );

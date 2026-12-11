@@ -47,14 +47,15 @@ test.describe('200 % text', { tag: '@e2e' }, () => {
     expect(await layoutIssues(adminPage, { within: '[role="alertdialog"]' })).toEqual([]);
   });
 
-  test('Keep this until sheet: its choices fit the viewport and stay reachable (IR-25, IR-26, NFR-505)', { tag: '@critical' }, async ({ adminPage, ids, probe, scene }) => {
+  test('Keep this until sheet: its slider and buttons fit the viewport and stay reachable (IR-25, IR-26, NFR-505)', { tag: '@critical' }, async ({ adminPage, ids, probe, scene }) => {
     await scene.manual('Study', 22);
     const room = await new RoomScreen(adminPage, 'Study', ids.Study).goto();
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();
     await probe(adminPage).settle();
     expect(await layoutIssues(adminPage, { within: '[role="dialog"]' })).toEqual([]);
-    await expect(room.endSheet.getByRole('button', { name: /^Custom/ })).toBeVisible();
+    await expect(room.endSlider).toBeVisible();
+    await expect(room.endSheet.getByRole('button', { name: 'Apply' })).toBeVisible();
   });
 
   /**

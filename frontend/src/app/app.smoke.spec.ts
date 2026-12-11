@@ -463,12 +463,21 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     await h.until(() => textOf(h.root).includes('Resume schedule'), 'the Resume schedule button');
     expect(textOf(h.root.querySelector('.status') as HTMLElement)).toContain('Manual');
 
-    // "Keep this until" now offers the end; picking one hour in the action sheet re-sends the target with it (NAV-08).
+    // "Keep this until" now offers the end; sliding to one hour and applying in the action sheet re-sends the target with it (NAV-08).
     (h.root.querySelector('hw-duration-picker button') as HTMLElement).click();
     await h.until(() => document.querySelector('hw-keep-until-sheet') !== null, 'the keep-until sheet');
     await h.settle();
+    const slider = document.querySelector('hw-keep-until-sheet input[type="range"]') as HTMLInputElement;
+    // Home is 5 min; eleven stops of 5 min later is one hour.
+    for (const key of [
+      'Home',
+      ...Array<string>(11).fill('ArrowRight'),
+    ])
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+    await h.settle();
     Array.from(document.querySelectorAll<HTMLElement>('hw-keep-until-sheet button'))
-      .find(button => (button.textContent ?? '').trim().startsWith('For 1 hour'))
+      .find(button => (button.textContent ?? '').trim() === 'Apply')
       ?.click();
     await h.until(() => h.ha.sentOfType('heatwise/rooms/override/set').length === 2, 'the second override command');
     expect(h.ha.sentOfType('heatwise/rooms/override/set')[1]).toEqual({

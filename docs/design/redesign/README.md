@@ -211,7 +211,7 @@ A **Copy Monday to other days** action row under Add heating period opens a shee
 - Order in the actions group: Split at, Merge rows, Delete period (last).
 
 ### Override length and Boost (`Room.dc.html`)
-- The "Keep this until" action sheet ends with **Custom**: a row with a − duration + stepper from 5 min to 12 h (5-min steps below an hour, 15-min steps after). Choosing it shows "For 2 h 30 min" as the row value and "until 15:44" in the status line.
+- **Changed 2026-12-11 (product decision): the "Keep this until" sheet uses a slider instead of the list of choices** (5 min to 12 h, then Next schedule change, then I change it; readout above, Apply and Cancel below). The list and the Custom stepper described in the design are replaced. The row value and status line wording are unchanged ("For 2 h 30 min", "until 15:44").
 - While boosting, the Boost button reads **Stop boost** with "28 min left" in 15/400 `tertiary` beside it. It counts down; the status line still says "Boosting until 13:44". Boost length comes from Settings (30 min by default).
 
 ## Behaviour rules

@@ -90,7 +90,7 @@ test.describe('Room detail', { tag: ['@e2e', '@visual', '@critical'] }, () => {
    * @scenario The "Keep this until" sheet
    * @given the Study is on a manual change (until the next schedule change)
    * @when the user opens the "Keep this until" row
-   * @then the action sheet with its choices and Custom matches the baseline
+   * @then the sheet with the duration slider matches the baseline
    */
   test('Keep this until sheet (S-02, FR-541, IR-26)', async ({ shotPage, scene, look, ids }) => {
     await scene.manual('Study', 22);
@@ -98,7 +98,7 @@ test.describe('Room detail', { tag: ['@e2e', '@visual', '@critical'] }, () => {
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();
     // the end times come from the server's clock: masked
-    await look.snap(room.page, 'keep-this-until', { mask: [room.status, room.endChip, room.endSheet.locator('.detail')] });
+    await look.snap(room.page, 'keep-this-until', { mask: [room.status, room.endChip, room.endSheet.locator('.readout')] });
   });
 
   /**

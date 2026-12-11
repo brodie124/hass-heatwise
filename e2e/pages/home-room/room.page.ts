@@ -1,10 +1,21 @@
 /**
  * S-02 Room detail (docs/05 § S-02, redesign Room.html): the dial with − / + and the current reading, the status line,
- * "Keep this until" with its action sheet, Resume schedule, Boost / Stop boost and the Schedule row. Strings: core/strings/en/room.ts.
+ * "Keep this until" with its slider sheet, Resume schedule, Boost / Stop boost and the Schedule row. Strings: core/strings/en/room.ts.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { step } from '../../support/step';
+
+/** Stops of the duration slider: 5 min steps to 1 h, 15 min to 3 h, 30 min to 12 h (mirrors the UI's scale). */
+function timedStopIndex(minutes: number): number {
+  const stops: number[] = [];
+  for (let m = 5; m <= 60; m += 5) stops.push(m);
+  for (let m = 75; m <= 180; m += 15) stops.push(m);
+  for (let m = 210; m <= 720; m += 30) stops.push(m);
+  const index = stops.indexOf(minutes);
+  if (index < 0) throw new Error(`${minutes} min is not a stop of the duration slider`);
+  return index;
+}
 
 export type EndChoice =
   | { type: 'until_next_block' }
@@ -115,9 +126,9 @@ export class RoomScreen extends BasePage {
     return this.page.locator('hw-duration-picker').getByRole('button');
   }
 
-  /** The action sheet opened by the row. */
+  /** The sheet opened by the row: title, readout, the duration slider, Apply and Cancel. */
   get endSheet(): Locator {
-    return this.page.getByRole('dialog').filter({ has: this.page.getByRole('button', { name: 'Custom' }) });
+    return this.page.getByRole('dialog').filter({ has: this.page.getByRole('slider', { name: 'How long the change lasts' }) });
   }
 
   // ---- actions ----
@@ -209,45 +220,36 @@ export class RoomScreen extends BasePage {
     await this.boostButton.click();
   }
 
-  /** Opens "Keep this until" and applies a choice (IR-26); a fixed duration uses Custom and its − / + stepper. */
+  /** The duration slider in the sheet (a native range input): Home is 5 min, End is "I change it". */
+  get endSlider(): Locator {
+    return this.endSheet.getByRole('slider', { name: 'How long the change lasts' });
+  }
+
+  /** Opens "Keep this until", moves the slider by keyboard to the choice and applies it (IR-26). */
   @step()
   async chooseEnd(choice: EndChoice): Promise<void> {
     await this.endChip.click();
     const sheet = this.endSheet;
     await expect(sheet).toBeVisible();
+    const slider = this.endSlider;
+    await slider.focus();
+    // Keyboard only: Home is 5 min, End is "I change it", one step left of that is "Next schedule change".
     switch (choice.type) {
       case 'until_next_block':
-        await sheet.getByRole('button', { name: /^Next schedule change/ }).click();
+        await slider.press('End');
+        await slider.press('ArrowLeft');
         break;
       case 'until_resumed':
-        await sheet.getByRole('button', { name: /^I change it/ }).click();
+        await slider.press('End');
         break;
-      case 'fixed_duration':
-        if (choice.minutes === 60) await sheet.getByRole('button', { name: /^For 1 hour/ }).click();
-        else if (choice.minutes === 120) await sheet.getByRole('button', { name: /^For 2 hours/ }).click();
-        else {
-          await this.stepCustom(sheet, choice.minutes);
-          await sheet.getByRole('button', { name: /^Custom/ }).click();
-        }
+      case 'fixed_duration': {
+        const index = timedStopIndex(choice.minutes);
+        await slider.press('Home');
+        for (let i = 0; i < index; i++) await slider.press('ArrowRight');
         break;
+      }
     }
+    await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(sheet).toBeHidden();
-  }
-
-  /** Steps the Custom length from its start (2 h 30 min) to `minutes`: 5 min steps below 1 h, 15 min from 1 h. */
-  private async stepCustom(sheet: Locator, minutes: number): Promise<void> {
-    const step = (current: number, dir: 1 | -1): number => {
-      const size = (dir > 0 ? current < 60 : current <= 60) ? 5 : 15;
-      return Math.max(5, Math.min(720, current + dir * size));
-    };
-    let current = 150;
-    const dir = minutes > current ? 1 : -1;
-    while (current !== minutes) {
-      const next = step(current, dir);
-      if ((dir > 0 && next > minutes) || (dir < 0 && next < minutes) || next === current)
-        throw new Error(`${minutes} min is not a Custom stop`);
-      await sheet.getByRole('button', { name: dir > 0 ? 'Longer' : 'Shorter' }).click();
-      current = next;
-    }
   }
 }
