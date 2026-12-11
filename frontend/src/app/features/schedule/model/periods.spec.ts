@@ -698,3 +698,29 @@ describe('history', () => {
     expect(canUndo(clearHistory())).toBe(false);
   });
 });
+
+describe('24-block limit for move and delete', () => {
+  // Leading off + 12 periods (the first two touching) + 10 gaps + trailing off = 24 blocks.
+  const day = [
+    p(15, 45),
+    p(45, 75),
+    ...Array.from({ length: 10 }, (_v, i) => p(215 + i * 100, 245 + i * 100)),
+  ];
+
+  it('is exactly at the limit', () => {
+    expect(periodsToBlocks(day).length).toBe(24);
+  });
+
+  it('refuses a move that opens a gap beyond 24 blocks', () => {
+    expect(moveEnd(day, 0, 30)).toBeNull();
+    expect(moveStart(day, 1, 60)).toBeNull();
+  });
+
+  it('allows edits that add no block', () => {
+    expect(moveStart(day, 0, 30)).not.toBeNull();
+    expect(moveEnd(day, 2, 260)).not.toBeNull();
+    // Deleting removes a block as it opens a gap, so the count never grows.
+    expect(deletePeriod(day, 0)).not.toBeNull();
+    expect(periodsToBlocks(deletePeriod(day, 1)!.periods).length).toBeLessThanOrEqual(24);
+  });
+});

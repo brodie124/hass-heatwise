@@ -17,7 +17,8 @@
  *   moveEnd(periods, i, minute)          Snaps to 15, clamps to start + 15 and the next period's start (or 24:00).
  *   setTarget(periods, i, target)        0.5 steps, 5..25 (clamped), never Off.
  *   stepTarget(periods, i, direction)    setTarget by one 0.5 step.
- *   setRespectPresence(periods, i, v)    v=true is the default; "Only when someone's home" in the UI is v=false.
+ *   setRespectPresence(periods, i, v)    v=true is "Only when someone's home" ON (the default; capped at the away temperature
+ *                                        while Away); v=false heats to its target even when everyone's away.
  *   canSplit(periods, i)                 Period is >= 30 min (and the day stays within 24 blocks).
  *   defaultSplitAt(periods, i)           Midpoint rounded to 15 (null when not splittable).
  *   splitPoints(periods, i)              Every allowed split time (start+15 .. end-15, step 15).
@@ -31,7 +32,11 @@
  *   COPY_SHORTCUTS                       Weekdays / Weekend / All days for the copy sheet's pills.
  *   copyShortcutSelected(shortcut, chosen, source)  Whether the chosen set equals the shortcut minus the source day.
  *
- * `add*` and `split` return null instead of building a day that would need more than 24 blocks (SCH-1).
+ * `add*`, `split`, `move*` return null instead of building a day that would need more than 24
+ * blocks (SCH-1): a move next to a touching period opens a gap, i.e. an extra 'off' block.
+ *
+ * New periods (add*) default to respectPresence = true ("Only when someone's home" ON), matching the backend default
+ * of a missing `respect_presence`. This deliberately differs from the prototype, which creates new periods with h:false.
  */
 import { WEEKDAYS, Weekday } from '../../../core/api/models/common';
 import { ScheduleDays } from '../../../core/api/models/config';
@@ -127,6 +132,13 @@ export function periodBounds(periods: readonly Period[], index: number): PeriodB
   };
 }
 
+// Moves and deletes can open a gap between touching periods, which adds an 'off' block. Refuse a result that would
+// exceed 24 blocks, unless the day was already over the limit and the edit adds none.
+function withinLimit(before: readonly Period[], after: readonly Period[]): boolean {
+  const count = periodsToBlocks(after).length;
+  return count <= MAX_BLOCKS_PER_DAY || count <= periodsToBlocks(before).length;
+}
+
 function replaceAt(periods: readonly Period[], index: number, change: Partial<Period>): PeriodEdit | null {
   const before = periods[index];
   const after = { ...before, ...change };
@@ -138,7 +150,8 @@ function replaceAt(periods: readonly Period[], index: number, change: Partial<Pe
   )
     return null;
 
-  return { periods: periods.map((period, i) => (i === index ? after : period)), index };
+  const next = periods.map((period, i) => (i === index ? after : period));
+  return withinLimit(periods, next) ? { periods: next, index } : null;
 }
 
 export function moveStart(periods: readonly Period[], index: number, minute: number): PeriodEdit | null {
@@ -261,7 +274,8 @@ export function deletePeriod(periods: readonly Period[], index: number): PeriodE
   if (!inRange(periods, index))
     return null;
 
-  return { periods: periods.filter((_period, i) => i !== index), index: null };
+  const next = periods.filter((_period, i) => i !== index);
+  return withinLimit(periods, next) ? { periods: next, index: null } : null;
 }
 
 // Copy replaces each target day with the source day's blocks (no merge); see `copyDay` in day-ops.
