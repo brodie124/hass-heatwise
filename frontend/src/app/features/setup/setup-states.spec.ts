@@ -42,6 +42,34 @@ async function renderApp() {
   return fixture.nativeElement as HTMLElement;
 }
 
+describe('Starting screen', () => {
+  it('shows a status loading screen with no banner, no set-up button and no not-set-up screen', async () => {
+    configureApp();
+    const ui = TestBed.inject(UiStateService);
+    ui.tokensFound();
+    ui.starting();
+    const el = await renderApp();
+
+    expect(el.querySelector('hw-starting [role="status"]')).not.toBeNull();
+    expect(el.querySelector('hw-starting h1')?.textContent).toContain('Heatwise is starting…');
+    expect(el.querySelector('hw-starting')?.textContent).toContain('This usually takes a few seconds.');
+    expect(el.querySelector('hw-not-set-up')).toBeNull();
+    expect(el.querySelector('.open-setup')).toBeNull();
+    expect(el.querySelector('hw-banner-slot hw-banner, hw-banner-slot [role="status"], hw-banner-slot [role="alert"]')).toBeNull();
+  });
+
+  it('goes away once the integration loads', async () => {
+    configureApp();
+    const ui = TestBed.inject(UiStateService);
+    ui.tokensFound();
+    ui.starting();
+    const el = await renderApp();
+    ui.integrationLoaded();
+    TestBed.tick();
+    expect(el.querySelector('hw-starting')).toBeNull();
+  });
+});
+
 describe('FR-528 / ST-02 S-08 integration not set up or not loaded', () => {
   it('shows the admin variant with a My Home Assistant config_flow_start button (role from the cache)', async () => {
     configureApp();
@@ -84,15 +112,14 @@ describe('FR-528 / ST-02 S-08 integration not set up or not loaded', () => {
     expect(el.querySelector('hw-not-set-up .open-setup')).not.toBeNull();
   });
 
-  it('replaces the routed screen and shows the "starting" banner with the other banners hidden (ST-02)', async () => {
+  it('replaces the routed screen and shows no "starting" banner next to it (ST-02)', async () => {
     configureApp();
     const ui = TestBed.inject(UiStateService);
     ui.tokensFound();
     ui.notSetUp();
     const el = await renderApp();
     expect(el.querySelector('router-outlet')).toBeNull();
-    expect(el.querySelectorAll('hw-banner').length).toBe(1);
-    expect(el.querySelector('hw-banner')?.textContent).toContain('Heatwise is starting…');
+    expect(el.querySelectorAll('hw-banner').length).toBe(0);
   });
 
   it('goes away once the integration loads (NotSetUp -> Loading)', () => {

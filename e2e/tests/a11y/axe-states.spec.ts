@@ -119,7 +119,7 @@ test.describe('axe on states', { tag: '@e2e' }, () => {
     await probe(adminPage).expectAxeClean();
   });
 
-  test('Heatwise not set up: the setup screen for an admin and for a non-admin (FR-528, IR-19, NFR-501)', { tag: '@critical' }, async ({ adminPage, userPage, ha, world, probe }) => {
+  test('Heatwise not loaded: the starting screen for a known non-admin and the setup screen for an admin (FR-528, IR-19, NFR-501)', { tag: '@critical' }, async ({ adminPage, userPage, ha, world, probe }) => {
     const states = new SetupStatesPage(userPage);
     await states.goto();
     await expect(states.roomList).toBeVisible();
@@ -127,7 +127,8 @@ test.describe('axe on states', { tag: '@e2e' }, () => {
     await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
     try {
       await userPage.reload();
-      await expect(states.notSetUpUser).toBeVisible();
+      // A non-admin cannot read the config entry, but this browser saw Heatwise load: the calm starting screen.
+      await expect(states.starting).toBeVisible();
       await probe(userPage).expectAxeClean();
 
       await new SetupStatesPage(adminPage).goto();

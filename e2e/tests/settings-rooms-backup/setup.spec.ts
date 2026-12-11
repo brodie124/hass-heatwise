@@ -114,9 +114,11 @@ test.describe('S-08 Setup and empty states', { tag: '@e2e' }, () => {
    * @scenario Not loaded, seen by a non-admin who used the app before
    * @given a non-admin opened the app while Heatwise was loaded, then the integration is disabled
    * @when they reload
-   * @then they are told to ask a Home Assistant administrator and are offered no setup button
+   * @then the non-admin cannot ask Home Assistant about the config entry, but this browser has seen Heatwise loaded
+   *       and the grace period has not passed, so the calm "Heatwise is starting…" screen shows: no set-up button, no
+   *       not-set-up text
    */
-  test('Not loaded: a known non-admin is told to ask an administrator (FR-528, IR-13)', { tag: '@edge' }, async ({ userPage, ha, world }) => {
+  test('Not loaded: a known non-admin sees the starting screen within the grace period (FR-528, IR-13)', { tag: '@edge' }, async ({ userPage, ha, world }) => {
     const states = new SetupStatesPage(userPage);
     await states.goto();
     await expect(states.roomList).toBeVisible();
@@ -124,9 +126,10 @@ test.describe('S-08 Setup and empty states', { tag: '@e2e' }, () => {
     await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
     try {
       await userPage.reload();
-      await expect(states.notSetUpUser).toBeVisible();
+      await expect(states.starting).toBeVisible();
       await expect(states.setUpButton).toHaveCount(0);
-      await expectCleanLayout(userPage, 'S-08 not set up (non-admin)');
+      await expect(states.notSetUpUser).toHaveCount(0);
+      await expectCleanLayout(userPage, 'S-08 starting (non-admin)');
     } finally {
       await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: null });
     }

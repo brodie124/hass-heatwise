@@ -11,8 +11,10 @@ import { UnsavedChangesService } from '../navigation/unsaved-changes.service';
 import { ServiceWorkerService } from '../pwa/service-worker.service';
 import { HeatwiseStore } from '../state/heatwise-store';
 import { parseSubscriptionEvent } from '../state/subscription-events';
+import { localStore } from '../platform/safe-storage';
 import { UiStateService } from '../ui-state/ui-state.service';
 import { UI_BUILD_VERSION } from '../version';
+import { STARTING_RETRY_MS, isHeatwiseStartingAsync, markSeenLoaded } from './starting-detection';
 import { VersionEndpointService } from './version-endpoint.service';
 import { decideVersionAction } from './version-guard';
 
@@ -43,6 +45,8 @@ export class ConnectionService {
   private _retryTimer: ReturnType<typeof setTimeout> | null = null;
   private _hiddenSince: number | null = null;
   private _started = false;
+  // When Heatwise was first seen unavailable in the current episode (grace period of the Starting memory signal).
+  private _unavailableSince: number | null = null;
   private readonly _updateAttempted = new Set<string>();
 
   public readonly connection = this._connection.asReadonly();
@@ -136,7 +140,7 @@ export class ConnectionService {
   private async handshakeAsync(): Promise<void> {
     const version = await this._versions.fetchAsync();
     if (version.kind === 'not-found') {
-      this.enterNotSetUp();
+      await this.enterUnavailableAsync();
       return;
     }
     // An unreachable endpoint is not decisive: the server-side guard still rejects a mismatching subscribe.
@@ -146,6 +150,10 @@ export class ConnectionService {
         return;
       }
     }
+    if (version.kind === 'ok') {
+      markSeenLoaded(localStore(), Date.now());
+    }
+    this._unavailableSince = null;
     this._ui.versionResolved();
     this._ui.integrationLoaded();
     await this.subscribeAsync();
@@ -203,7 +211,7 @@ export class ConnectionService {
       return;
     }
     if (isNotSetUp(error)) {
-      this.enterNotSetUp();
+      await this.enterUnavailableAsync();
       return;
     }
     if (error.code === 'connection_lost') {
@@ -252,6 +260,7 @@ export class ConnectionService {
 
   private onDisconnected(): void {
     this.stopPing();
+    this.clearRetryTimer();
     this._ui.socketDisconnected();
   }
 
@@ -290,10 +299,33 @@ export class ConnectionService {
     this._ui.authInvalid('other-tab');
   }
 
-  private enterNotSetUp(): void {
-    this._ui.notSetUp();
+  // Heatwise does not answer: Starting (calm loading screen, fast retry) when there is good reason to believe it is on
+  // its way, otherwise the not-set-up screen (slow retry).
+  private async enterUnavailableAsync(): Promise<void> {
+    const connection = this._connection();
+    const now = Date.now();
+    this._unavailableSince ??= now;
+    const starting =
+      connection !== null
+        && (await isHeatwiseStartingAsync({
+          connection,
+          storage: localStore(),
+          unavailableForMs: now - this._unavailableSince,
+          now,
+        }));
+    if (this._connection() !== connection) {
+      return; // Torn down or replaced while asking Home Assistant.
+    }
+    if (starting) {
+      this._ui.starting();
+    } else {
+      this._ui.notSetUp();
+    }
     this.clearRetryTimer();
-    this._retryTimer = setTimeout(() => void this.handshakeAsync(), NOT_SET_UP_RETRY_MS);
+    this._retryTimer = setTimeout(
+      () => void this.handshakeAsync(),
+      starting ? STARTING_RETRY_MS : NOT_SET_UP_RETRY_MS,
+    );
   }
 
   private scheduleRetry(): void {

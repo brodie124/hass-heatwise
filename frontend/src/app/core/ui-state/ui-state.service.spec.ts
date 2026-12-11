@@ -131,6 +131,19 @@ describe('FR-524 / FR-526 / FR-527 UI state machine', () => {
     expect(ui.state()).toBe('loading');
   });
 
+  it('enters Starting and returns to Loading once the integration is loaded; NotSetUp can follow', () => {
+    ui.tokensFound();
+    ui.starting();
+    expect(ui.state()).toBe('starting');
+    ui.snapshotReceived();
+    expect(ui.state()).toBe('starting');
+    ui.notSetUp();
+    expect(ui.state()).toBe('not-set-up');
+    ui.starting();
+    ui.integrationLoaded();
+    expect(ui.state()).toBe('loading');
+  });
+
   it('FR-814: VersionMismatch is read-only and ends when versions match', () => {
     connect();
     ui.versionMismatchDetected('restart-pending');

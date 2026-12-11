@@ -11,12 +11,11 @@ const BASE: BannerInputs = {
 };
 
 describe('ST-02 banner priority', () => {
-  it('orders SignedOut > VersionMismatch > Unreachable > NotSetUp > Reconnecting > Stale > data reset', () => {
-    expect(BANNER_PRIORITY.slice(0, 7)).toEqual([
+  it('orders SignedOut > VersionMismatch > Unreachable > Reconnecting > Stale > data reset', () => {
+    expect(BANNER_PRIORITY.slice(0, 6)).toEqual([
       'signed-out',
       'version-mismatch',
       'unreachable',
-      'not-set-up',
       'reconnecting',
       'stale',
       'data-reset',

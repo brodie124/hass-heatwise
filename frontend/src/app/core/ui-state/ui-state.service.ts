@@ -9,6 +9,7 @@ export type UiStateName =
   | 'reconnecting'
   | 'unreachable'
   | 'not-set-up'
+  | 'starting'
   | 'signed-out'
   | 'version-mismatch';
 
@@ -87,7 +88,7 @@ export class UiStateService {
   // Socket authenticated, waiting for the first snapshot (or after a reconnect).
   public socketReady(): void {
     const state = this._state();
-    if (state === 'signed-out' || state === 'not-set-up' || state === 'version-mismatch') {
+    if (state === 'signed-out' || state === 'not-set-up' || state === 'starting' || state === 'version-mismatch') {
       return;
     }
     this.clearTimers();
@@ -97,7 +98,7 @@ export class UiStateService {
 
   public snapshotReceived(at: number = Date.now()): void {
     const state = this._state();
-    if (state === 'signed-out' || state === 'version-mismatch' || state === 'not-set-up') {
+    if (state === 'signed-out' || state === 'version-mismatch' || state === 'not-set-up' || state === 'starting') {
       return;
     }
     this._lastUpdatedAt.set(at);
@@ -120,7 +121,7 @@ export class UiStateService {
 
   public socketDisconnected(): void {
     const state = this._state();
-    if (state !== 'connected' && state !== 'stale' && state !== 'loading') {
+    if (state !== 'connected' && state !== 'stale' && state !== 'loading' && state !== 'starting') {
       return;
     }
     this.clearTimers();
@@ -142,8 +143,18 @@ export class UiStateService {
     this._state.set('not-set-up');
   }
 
+  // Home Assistant (re)started and Heatwise is expected back shortly: a calm loading screen, no banner.
+  public starting(): void {
+    if (this._state() === 'signed-out') {
+      return;
+    }
+    this.clearTimers();
+    this._state.set('starting');
+  }
+
   public integrationLoaded(): void {
-    if (this._state() === 'not-set-up') {
+    const state = this._state();
+    if (state === 'not-set-up' || state === 'starting') {
       this._state.set('loading');
     }
   }

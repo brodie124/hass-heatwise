@@ -151,7 +151,7 @@ test.describe('Connection states', { tag: '@e2e' }, () => {
    * @scenario The Heatwise integration is not loaded in Home Assistant
    * @given the Heatwise config entry is disabled in Home Assistant
    * @when an admin opens the app
-   * @then the NotSetUp state shows "Heatwise is starting…" with the setup explanation and controls disabled
+   * @then the NotSetUp state shows the setup explanation (no "starting" banner and no loading screen: the entry is disabled, not starting)
    * @when the entry is enabled again
    * @then the app recovers by itself (retry every 10 s) to the room list
    */
@@ -168,14 +168,15 @@ test.describe('Connection states', { tag: '@e2e' }, () => {
       await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
       try {
         await adminPage.goto('/heatwise/');
-        await expect(connection.shell.banner('Heatwise is starting…')).toBeVisible({ timeout: 30_000 });
-        await expect(connection.notSetUpTitle).toBeVisible();
+        await expect(connection.notSetUpTitle).toBeVisible({ timeout: 30_000 });
+        await expect(connection.startingTitle).toBeHidden();
+        await expect(connection.shell.banner('Heatwise is starting…')).toBeHidden();
       } finally {
         await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: null });
       }
 
       await test.step('When the integration is enabled again the app picks it up by itself', async () => {
-        await expect(connection.shell.banner('Heatwise is starting…')).toBeHidden({ timeout: 60_000 });
+        await expect(connection.notSetUpTitle).toBeHidden({ timeout: 60_000 });
         await new HomePage(adminPage).waitUntilReady();
         await expect(new HomePage(adminPage).roomTiles).toHaveCount(3);
         await env.waitReady();

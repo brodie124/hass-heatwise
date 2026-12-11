@@ -5,7 +5,6 @@ export type BannerKind =
   | 'signed-out'
   | 'version-mismatch'
   | 'unreachable'
-  | 'not-set-up'
   | 'reconnecting'
   | 'stale'
   | 'data-reset'
@@ -15,7 +14,6 @@ export const BANNER_PRIORITY: readonly BannerKind[] = [
   'signed-out',
   'version-mismatch',
   'unreachable',
-  'not-set-up',
   'reconnecting',
   'stale',
   'data-reset',
@@ -58,9 +56,6 @@ export function applicableBanners(input: BannerInputs): BannerKind[] {
       break;
     case 'unreachable':
       kinds.add('unreachable');
-      break;
-    case 'not-set-up':
-      kinds.add('not-set-up');
       break;
     case 'reconnecting':
       if (input.reconnectBannerDue) {
@@ -107,8 +102,6 @@ export function selectBanner(input: BannerInputs): BannerModel | null {
       };
     case 'unreachable':
       return { ...base, tone: 'error', live: 'assertive', action: 'retry' };
-    case 'not-set-up':
-      return { ...base, tone: 'warning' };
     case 'reconnecting':
       return { ...base, tone: 'warning' };
     case 'stale':

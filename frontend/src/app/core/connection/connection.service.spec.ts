@@ -10,6 +10,7 @@ import { makeSnapshot } from '../testing/fixtures';
 import { UiStateService } from '../ui-state/ui-state.service';
 import { UI_BUILD_VERSION } from '../version';
 import { PING_INTERVAL_MS, ConnectionService } from './connection.service';
+import { SEEN_LOADED_KEY, SEEN_LOADED_MAX_AGE_MS, STARTING_GRACE_MS, STARTING_RETRY_MS } from './starting-detection';
 import { VersionEndpointService, VersionFetchResult } from './version-endpoint.service';
 
 // Committed sources hold the 0.0.0-dev placeholder; pin a release-like UI version for the version guard.
@@ -34,7 +35,19 @@ class FakeConnection {
       return Promise.resolve(() => Promise.resolve());
     },
   );
-  public readonly sendMessagePromise = vi.fn().mockResolvedValue(makeSnapshot());
+  public haConfig: unknown = { state: 'RUNNING', components: [] };
+  // Answer of `config_entries/get`; an Error rejects (non-admin: forbidden).
+  public entries: unknown = new Error('unauthorized');
+  public readonly sendMessagePromise = vi.fn((message: { type: string }): Promise<unknown> => {
+    if (message.type === 'get_config') {
+      return Promise.resolve(this.haConfig);
+    }
+    if (message.type === 'config_entries/get') {
+
+      return this.entries instanceof Error ? Promise.reject(this.entries) : Promise.resolve(this.entries);
+    }
+    return Promise.resolve(makeSnapshot());
+  });
   public readonly ping = vi.fn().mockResolvedValue(undefined);
   public readonly reconnect = vi.fn();
   public readonly close = vi.fn();
@@ -129,6 +142,7 @@ describe('FR-814 / FR-815 / FR-527 connection service', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     setVisibility('visible');
+    localStorage.removeItem(SEEN_LOADED_KEY);
   });
 
   afterEach(() => {
@@ -205,6 +219,7 @@ describe('FR-814 / FR-815 / FR-527 connection service', () => {
   it('NotSetUp on not_loaded from heatwise/subscribe, retried every 10 s', async () => {
     const h = setup();
     h.connection.subscribeError = { code: 'not_loaded', message: 'not loaded' };
+    h.connection.entries = []; // The admin's config entry list says: no heatwise entry.
     await h.service.startAsync();
     expect(h.ui.state()).toBe('not-set-up');
 
@@ -213,6 +228,123 @@ describe('FR-814 / FR-815 / FR-527 connection service', () => {
     h.connection.eventCallback?.({ type: 'snapshot', data: makeSnapshot() });
 
     expect(h.ui.state()).toBe('connected');
+  });
+
+  describe('Starting vs NotSetUp', () => {
+    it('HA core state STARTING -> Starting, retried fast, then the app once Heatwise answers; the flag is written', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'STARTING', components: [] };
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+      expect(localStorage.getItem(SEEN_LOADED_KEY)).toBeNull();
+
+      h.versions.fetchAsync.mockResolvedValue(okVersion(UI_VERSION));
+      await vi.advanceTimersByTimeAsync(STARTING_RETRY_MS);
+      h.connection.eventCallback?.({ type: 'snapshot', data: makeSnapshot() });
+
+      expect(h.ui.state()).toBe('connected');
+      expect(localStorage.getItem(SEEN_LOADED_KEY)).not.toBeNull();
+    });
+
+    it.each([
+      'setup_in_progress',
+      'setup_retry',
+      'not_loaded',
+    ])('running HA and an entry in state %s -> Starting', async state => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.entries = [
+        { domain: 'heatwise', state, disabled_by: null },
+      ];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+    });
+
+    it('running HA and no entry -> NotSetUp, even if this browser saw Heatwise before', async () => {
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now()));
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.entries = [];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('a disabled entry -> NotSetUp', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.entries = [
+        { domain: 'heatwise', state: 'not_loaded', disabled_by: 'user' },
+      ];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('non-admin who saw Heatwise before -> Starting within the grace period, NotSetUp after it', async () => {
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now()));
+      const h = setup({ version: { kind: 'not-found' } });
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS + STARTING_RETRY_MS);
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('a loaded component that does not answer is Starting only within the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'RUNNING', components: [
+        'heatwise',
+      ] };
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS + STARTING_RETRY_MS);
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('a long setup_retry entry is Starting only within the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.entries = [
+        { domain: 'heatwise', state: 'setup_retry', disabled_by: null },
+      ];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS + STARTING_RETRY_MS);
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('HA core not RUNNING stays Starting beyond the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'STARTING', components: [] };
+      await h.service.startAsync();
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS * 3);
+      expect(h.ui.state()).toBe('starting');
+    });
+
+    it('a seen-before flag older than 7 days does not count', async () => {
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now() - SEEN_LOADED_MAX_AGE_MS - 1000));
+      const h = setup({ version: { kind: 'not-found' } });
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('every successful handshake refreshes the seen-before timestamp', async () => {
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now() - 1000));
+      const before = Number(localStorage.getItem(SEEN_LOADED_KEY));
+      const h = setup();
+      await vi.advanceTimersByTimeAsync(5000);
+      await h.service.startAsync();
+      expect(Number(localStorage.getItem(SEEN_LOADED_KEY))).toBeGreaterThan(before);
+    });
+
+    it('never seen, HA running, no information -> NotSetUp', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('not_loaded from heatwise/subscribe is decided the same way', async () => {
+      const h = setup();
+      h.connection.subscribeError = { code: 'not_loaded', message: 'not loaded' };
+      h.connection.haConfig = { state: 'STARTING' };
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+    });
   });
 
   it('FR-506 / ST-01: ERR_INVALID_AUTH on connect signs out and drops the tokens', async () => {

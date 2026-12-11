@@ -16,7 +16,6 @@ export const SHELL_STRINGS = {
     reconnecting: 'Reconnecting…',
     stale: 'Updating…',
     unreachable: 'Home Assistant unreachable',
-    notSetUp: 'Heatwise is starting…',
     versionUpdating: 'Updating Heatwise…',
     versionRestartPending: 'Restart Home Assistant to finish updating Heatwise',
     versionReloadToUpdate: 'Reload to update',
