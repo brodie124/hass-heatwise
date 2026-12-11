@@ -239,13 +239,12 @@ describe('design decision: generic UI comes from the shared kit', () => {
     expect(find(templates, /<(input|select|textarea|dialog|a)(\s|>|$)/)).toEqual([]);
   });
 
-  it('has no raw <button> in the screens except the schedule bar, periods list and week rows (domain widgets, 05 S-03)', () => {
+  it('has no raw <button> in the screens except the schedule bar, periods list (domain widgets, 05 S-03)', () => {
     const hits = find(templates, /<button(\s|>|$)/);
     expect(hits.map(hit => hit.split(':')[0]).sort()).toEqual([
       'src/app/features/schedule/day-bar/day-bar.component.html',
       'src/app/features/schedule/day-bar/day-bar.component.html',
       'src/app/features/schedule/period-list/period-list.component.html',
-      'src/app/features/schedule/week-overview/week-overview.component.html',
     ]);
   });
 

@@ -201,15 +201,6 @@
           />
         }
 
-        <hw-week-overview
-          [days]="currentDraft.days()"
-          [repeat]="repeat()"
-          [group]="group()"
-          [today]="today()"
-          [problemDays]="problemDays()"
-          (daySelected)="openWeekDay($event)"
-        />
-
         @if (zoneNote(); as note) {
           <p class="note">{{ note }}</p>
         }

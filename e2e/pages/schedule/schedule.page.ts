@@ -272,25 +272,11 @@ export class SchedulePage extends BasePage {
     return this.page.locator('hw-schedule-page hw-list-group:has(hw-period-list) .header');
   }
 
-  // ---- week overview ("This week") ----
-
-  get weekOverview(): Locator {
-    return this.page.locator('hw-week-overview');
-  }
-
-  /** The row of a day in "This week" (its name has the short day and flag first, then "Monday: ..."). */
-  weekRow(day: DayKey): Locator {
-    return this.weekOverview.getByRole('button', { name: new RegExp(`, ${DAY_NAMES[day]}:`) });
-  }
-
-  dayStrip(day: DayKey): Locator {
-    return this.weekRow(day);
-  }
-
-  /** Opens a day (or its Repeat group) from "This week". */
+  /** Opens a day with its chip (Different each day view). */
   @step()
   async openDay(day: DayKey): Promise<void> {
-    await this.weekRow(day).click();
+    await this.dayChip(day).click();
+    await expect(this.dayChip(day)).toHaveAttribute('aria-pressed', 'true');
     await expect(this.dayEditor).toBeVisible();
   }
 
@@ -373,7 +359,7 @@ export class SchedulePage extends BasePage {
     return this.page.getByRole('button', { name: 'Edit period' });
   }
 
-  /** The footer of the periods list ("Heating is off outside these times, ..."). */
+  /** The footer of the periods list (only "These days currently differ..." when a grouped view's days differ). */
   get listFooter(): Locator {
     return this.page.locator('hw-schedule-page hw-list-group .footer');
   }

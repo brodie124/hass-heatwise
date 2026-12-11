@@ -402,25 +402,15 @@ describe('S-03 schedule editor page (redesign v1.1)', () => {
       await create({ day: 'mon' });
       page['chooseRepeat']('split');
       await settle();
-      expect(footer()).toBe(
-        'These days currently differ. Editing here makes them all match. Heating is off outside these times, 14 h 30 min a day.',
-      );
+      expect(footer()).toBe('These days currently differ. Editing here makes them all match.');
 
       segments()[0].click();
       await settle();
       press(handles()[0], 'ArrowRight');
       await settle();
-      expect(footer()).toBe('Heating is off outside these times, 14 h 15 min a day.');
+      expect(footer()).toBeUndefined();
       const days = page['draft']()?.days() as ScheduleDays;
       expect(periodsOf(days, 'tue')).toEqual(periodsOf(days, 'mon'));
-    });
-
-    it('tapping a day in "This week" opens that day (or its group)', async () => {
-      await create({ day: 'mon' });
-      const thursday = Array.from(root.querySelectorAll<HTMLElement>('hw-week-overview .row'))[3];
-      thursday.click();
-      await settle();
-      expect(chips()[3].getAttribute('aria-pressed')).toBe('true');
     });
 
     it('honours ?day= for the first group shown', async () => {
@@ -565,22 +555,21 @@ describe('S-03 schedule editor page (redesign v1.1)', () => {
   });
 
   describe('periods list, Add, Copy and the footer', () => {
-    it('lists two-line rows and the footer with the heating total (no middots)', async () => {
+    it('lists two-line rows with no footer sentence', async () => {
       await create({ day: 'mon' });
       expect(rows()).toHaveLength(1);
       expect(rows()[0].querySelector('.range')?.textContent).toBe('07:30 – 22:00');
       expect(rows()[0].textContent).toContain('14 h 30 min');
       expect(rows()[0].textContent).toContain('When home');
       expect(rows()[0].querySelector('.temperature')?.textContent).toBe('21.5°');
-      expect(footer()).toBe('Heating is off outside these times, 14 h 30 min a day.');
-      expect(footer()).not.toContain('·');
+      expect(footer()).toBeUndefined();
     });
 
-    it('says "Off all day" and "Add a period to heat this room." for an empty day', async () => {
+    it('says "Off all day" for an empty day', async () => {
       api.getScheduleAsync.mockResolvedValue(ok(makeSchedule(7, makeDays({ mon: [] }))));
       await create({ day: 'mon' });
       expect(root.querySelector('hw-period-list')?.textContent).toContain('Off all day');
-      expect(footer()).toBe('Add a period to heat this room.');
+      expect(footer()).toBeUndefined();
     });
 
     it('tapping a row selects the period and opens the sheet with the contract data', async () => {
@@ -947,12 +936,6 @@ describe('S-03 schedule editor page (redesign v1.1)', () => {
       chips()[1].click();
       await settle();
       expect(root.textContent).toContain('Tuesday, block 1: The first block of a day must start at midnight.');
-      const flags = Array.from(root.querySelectorAll('hw-week-overview .flag')).map(flag => flag.textContent?.trim());
-      expect(flags.slice(0, 3)).toEqual([
-        'Has a problem',
-        'Has a problem',
-        '',
-      ]);
     });
 
     it('drops the violations as soon as the draft is edited again', async () => {

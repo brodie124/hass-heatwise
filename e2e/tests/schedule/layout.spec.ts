@@ -15,12 +15,12 @@ test.describe('S-03 layout', { tag: '@e2e' }, () => {
    * @scenario The week view fits the viewport
    * @given a schedule with five blocks a day
    * @when the admin opens the week view
-   * @then the page does not scroll sideways and every week overview row is inside the viewport
+   * @then the page does not scroll sideways and every day chip is inside the viewport
    */
   test('Week view fits the viewport with no horizontal scroll (IR-25, IR-19, FR-518, issue 1)', { tag: '@critical' }, async ({ schedule }) => {
     const { page } = schedule;
     await schedule.open();
-    await expect(schedule.dayStrip('mon')).toBeVisible();
+    await expect(schedule.dayChip('mon')).toBeVisible();
 
     const { page: sideways, offenders } = await schedule.overflow();
     expect(sideways, `document scrolls sideways (${offenders.join(', ')})`).toBeLessThanOrEqual(0);
@@ -28,7 +28,7 @@ test.describe('S-03 layout', { tag: '@e2e' }, () => {
 
     const viewport = page.viewportSize();
     for (const day of ['mon', 'sun'] as const) {
-      const box = await schedule.dayStrip(day).boundingBox();
+      const box = await schedule.dayChip(day).boundingBox();
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport?.width ?? 0);
     }

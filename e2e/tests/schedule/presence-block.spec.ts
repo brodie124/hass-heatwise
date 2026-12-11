@@ -27,7 +27,8 @@ test.describe('S-03 period presence setting', { tag: '@e2e' }, () => {
 
     const sheet = await schedule.openBlock('08:00', '17:00');
     await expect(sheet.respectPresenceToggle).toBeChecked();
-    await expect(sheet.presenceCaption).toContainText("when someone's home");
+    await expect(sheet.presenceCaption).toContainText("when everyone's away");
+    await expect(sheet.presenceCaption).not.toContainText('even');
     await sheet.respectPresenceToggle.click();
     await expect(sheet.respectPresenceToggle).not.toBeChecked();
     await expect(sheet.presenceCaption).toContainText("even when everyone's away");

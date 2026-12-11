@@ -47,12 +47,8 @@ export class SchedulePage extends BasePage {
       .locator('.subtitle', { hasText: /^Schedule$/ });
   }
 
-  get weekOverview(): Locator {
-    return this.page.getByRole('region', { name: /^Weekly schedule/ });
-  }
-
-  dayStrip(day: string): Locator {
-    return this.page.getByRole('button', { name: new RegExp(`Open ${day}`) });
+  dayChip(day: string): Locator {
+    return this.page.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: new RegExp(`^${day}`) });
   }
 
   /** The day editor region ("Monday schedule"); the day picker is a group of chips since the Issue 1 fix (it was a radio group). */
@@ -71,7 +67,7 @@ export class SchedulePage extends BasePage {
 
   @step()
   async openDay(day: string): Promise<void> {
-    await this.dayStrip(day).click();
+    await this.dayChip(day).click();
     await this.dayEditor.waitFor();
   }
 

@@ -53,7 +53,7 @@ export const SCREENS: readonly ScreenCase[] = [
     open: async (page, ids) => {
       const schedule = new SchedulePage(page, ids.Study, 'Study');
       await schedule.open();
-      await expect(schedule.weekOverview).toBeVisible();
+      await expect(schedule.dayEditor).toBeVisible();
     },
   },
   {

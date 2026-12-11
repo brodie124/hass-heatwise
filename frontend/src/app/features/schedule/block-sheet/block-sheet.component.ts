@@ -152,10 +152,7 @@ export class BlockSheetComponent {
       return this.s.presenceOffCaption(this.targetText());
 
     const away = this.data.awayTemp;
-    return this.s.presenceOnCaption(
-      this.targetText(),
-      typeof away === 'number' ? this.degrees(away) : null,
-    );
+    return this.s.presenceOnCaption(typeof away === 'number' ? this.degrees(away) : null);
   });
 
   private readonly _splitPoints = computed(() => {

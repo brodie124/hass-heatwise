@@ -42,14 +42,14 @@ test.describe('Evidence screenshots', { tag: ['@e2e', '@critical'] }, () => {
   });
 
   /**
-   * @scenario Schedule week overview
+   * @scenario Schedule screen
    * @given the Lounge room has the default schedule
    * @when the admin opens its schedule
-   * @then the seven day strips are shown
+   * @then the day editor is shown
    */
-  test('Schedule week overview (S-03)', async ({ adminPage }, testInfo) => {
+  test('Schedule screen (S-03)', async ({ adminPage }, testInfo) => {
     const schedule = await new RoomNavigation(adminPage).openSchedule('Lounge');
-    await expect(schedule.weekOverview).toBeVisible();
+    await expect(schedule.dayEditor).toBeVisible();
     await shot(adminPage, testInfo.project.name, '03-schedule-week');
   });
 

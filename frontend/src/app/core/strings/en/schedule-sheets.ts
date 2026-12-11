@@ -18,10 +18,8 @@ export const SCHEDULE_SHEET_STRINGS = {
   endLater: 'End 15 minutes later',
   timeValue: (label: string, time: string) => `${label} ${time}`,
   onlyWhenHome: "Only when someone's home",
-  presenceOnCaption: (target: string, away: string | null) => away === null
-    ? `Turns off while everyone's away. Heats to ${target} when someone's home.`
-    : `Drops to ${away} while everyone's away. Heats to ${target} when someone's home.`,
-  presenceOffCaption: (target: string) => `Heats to ${target} even when everyone's away.`,
+  presenceOnCaption: (away: string | null) => (away === null ? "Turns off when everyone's away." : `${away} when everyone's away.`),
+  presenceOffCaption: (target: string) => `${target} even when everyone's away.`,
   splitAt: 'Split at',
   splitEarlier: 'Split 15 minutes earlier',
   splitLater: 'Split 15 minutes later',

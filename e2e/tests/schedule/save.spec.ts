@@ -24,7 +24,7 @@ test.describe('S-03 save', { tag: '@e2e' }, () => {
     await expect(schedule.saveButton).toBeEnabled();
     await schedule.save();
 
-    await expect(schedule.weekOverview).toBeVisible();
+    await expect(schedule.dayEditor).toBeVisible();
     await expect(schedule.saveButton).toBeDisabled();
     await expect(schedule.unsavedBadge).toBeHidden();
     const saved = await serverSchedule.get();
