@@ -15,7 +15,8 @@ import { deletePeriod, mergeWithNext, splitPeriod } from '../model/period-ops';
 import { Period, blocksToPeriods, periodsToBlocks } from '../model/periods';
 import { SCHEDULE_LOCALE } from '../model/schedule-format.service';
 import { scheduleRoutes } from '../schedule.routes';
-import { PeriodSheetData, SchedulePageComponent } from './schedule-page.component';
+import { SchedulePageComponent } from './schedule-page.component';
+import { BlockSheetData } from '../block-sheet/block-sheet.component';
 
 const PERIOD: Period = { start: 450, end: 1320, target: 21.5, respectPresence: true };
 
@@ -171,7 +172,7 @@ describe('S-03 schedule editor page (redesign v1.1)', () => {
     sheets.closedAsync.mockReturnValue(new Promise(() => undefined));
   }
 
-  const sheetData = (): PeriodSheetData => sheets.open.mock.calls[0][1].data as PeriodSheetData;
+  const sheetData = (): BlockSheetData => sheets.open.mock.calls[0][1].data as BlockSheetData;
 
   beforeEach(() => {
     api = {
@@ -739,6 +740,54 @@ describe('S-03 schedule editor page (redesign v1.1)', () => {
       await settle();
       expect(rows()).toHaveLength(1);
       expect(page['isDirty']()).toBe(false);
+    });
+
+    it('new periods (tap on a gap, Add heating period) default to "Only when someone\u2019s home" on', async () => {
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      gapButtons()[1].dispatchEvent(new MouseEvent('click', { clientX: 1380, detail: 1, bubbles: true }));
+      await settle();
+      rowByText('Add heating period').click();
+      await settle();
+
+      const days = page['draft']()?.days() as ScheduleDays;
+      const periods = periodsOf(days, 'mon');
+      expect(periods).toHaveLength(3);
+      expect(periods.filter(period => period.target === 19).every(period => period.respectPresence)).toBe(true);
+      expect(periods.filter(period => period.target === 19)).toHaveLength(2);
+      expect(
+        (days.mon).every(block => block.respect_presence !== false),
+      ).toBe(true);
+    });
+
+    it('passes the room presence settings to the sheet, falling back to the settings away temperature', async () => {
+      api.getRoomAsync.mockResolvedValue(
+        success({ room: { away_temp: null, presence_enabled: true } } as never),
+      );
+      api.getSettingsAsync.mockResolvedValue(
+        success({ settings: { general: { away_temp_default: 16 } } } as never),
+      );
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      rows()[0].click();
+      await settle();
+
+      expect(sheetData().presenceEnabled).toBe(true);
+      expect(sheetData().awayTemp).toBe(16);
+    });
+
+    it('prefers the room away temperature and does not read the settings', async () => {
+      api.getRoomAsync.mockResolvedValue(
+        success({ room: { away_temp: 14.5, presence_enabled: false } } as never),
+      );
+      await create({ day: 'mon' });
+      holdSheetOpen();
+      rows()[0].click();
+      await settle();
+
+      expect(sheetData().presenceEnabled).toBe(false);
+      expect(sheetData().awayTemp).toBe(14.5);
+      expect(api.getSettingsAsync).not.toHaveBeenCalled();
     });
 
     it('an undo from outside sets the sheet index to null', async () => {

@@ -242,8 +242,6 @@ describe('design decision: generic UI comes from the shared kit', () => {
   it('has no raw <button> in the screens except the schedule bar, periods list and week rows (domain widgets, 05 S-03)', () => {
     const hits = find(templates, /<button(\s|>|$)/);
     expect(hits.map(hit => hit.split(':')[0]).sort()).toEqual([
-      'src/app/features/schedule/boundary-strip/boundary-strip.component.html',
-      'src/app/features/schedule/boundary-strip/boundary-strip.component.html',
       'src/app/features/schedule/day-bar/day-bar.component.html',
       'src/app/features/schedule/day-bar/day-bar.component.html',
       'src/app/features/schedule/period-list/period-list.component.html',
@@ -277,11 +275,7 @@ describe('design decision: generic UI comes from the shared kit', () => {
         screenStyles,
         /^\s*(button|input|select|textarea|\.chip|\.pill|\.toggle|\.switch|\.badge|\.modal|\.toast|\.spinner)\s*[,{:.]/,
       ),
-    ).toEqual([
-      // The orphaned boundary strip (kept only for split-control.spec.ts) has its own <button> (see above).
-      expect.stringContaining('boundary-strip.component.less'),
-      expect.stringContaining('boundary-strip.component.less'),
-    ]);
+    ).toEqual([]);
   });
 });
 

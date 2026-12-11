@@ -43,13 +43,11 @@ import { GRID_MINUTES, TARGET_STEP, clamp } from '../model/time';
 // `apply`, which the page binds to the day (or the whole Repeat group), the undo history and the selection.
 export interface BlockSheetData {
   // Live periods of the day/group being edited (what the page shows), and the selected index.
-  periods?: Signal<readonly Period[]>;
-  // @deprecated The old page passes a plain number (and `draft`/`day`); p5 passes the Signal. Remove the number
-  // (and the two legacy fields below) once the redesigned Schedule page is merged.
-  index: Signal<number | null> | number;
+  periods: Signal<readonly Period[]>;
+  index: Signal<number | null>;
   // Applies one edit (a period-op bound to the current periods) to the day or whole group: the page runs
   // editGroup(...), pushes undo history, updates periods/index. Returns false for a no-op.
-  apply?: (edit: (periods: readonly Period[]) => PeriodEdit | null) => boolean;
+  apply: (edit: (periods: readonly Period[]) => PeriodEdit | null) => boolean;
   // Room range (IR-05) and display unit ("°C"/"°F"); presence option hidden when presenceEnabled is false.
   min: number;
   max: number;
@@ -57,10 +55,6 @@ export interface BlockSheetData {
   presenceEnabled?: boolean;
   awayTemp?: number | null;
   readOnly?: boolean;
-  // @deprecated Old page call site only; ignored by the sheet. Remove with the page's old call.
-  draft?: unknown;
-  // @deprecated See `draft`.
-  day?: unknown;
 }
 
 // Close result: 'deleted' when the user deleted the period (the page then shows the "Period deleted" toast with Undo);
@@ -108,10 +102,8 @@ export class BlockSheetComponent {
   protected readonly titleId = BLOCK_SHEET_TITLE_ID;
   protected readonly readOnly = this.data.readOnly === true;
 
-  private readonly _periods: Signal<readonly Period[]> = this.data.periods ?? signal<readonly Period[]>([]);
-  private readonly _index: Signal<number | null> = typeof this.data.index === 'number'
-    ? signal(this.data.index)
-    : this.data.index;
+  private readonly _periods: Signal<readonly Period[]> = this.data.periods;
+  private readonly _index: Signal<number | null> = this.data.index;
 
   protected readonly period = computed<Period | null>(() => {
     const index = this._index();
@@ -260,7 +252,7 @@ export class BlockSheetComponent {
   }
 
   private run(edit: (periods: readonly Period[]) => PeriodEdit | null): boolean {
-    return this.data.apply?.(edit) ?? false;
+    return this.data.apply(edit);
   }
 
   private degrees(value: number): string {

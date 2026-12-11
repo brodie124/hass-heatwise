@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  Signal,
   computed,
   effect,
   inject,
@@ -39,7 +38,7 @@ import {
   SkeletonComponent,
   ToastService,
 } from '../../../shared/ui';
-import { BLOCK_SHEET_TITLE_ID, BlockSheetComponent } from '../block-sheet/block-sheet.component';
+import { BLOCK_SHEET_TITLE_ID, BlockSheetComponent, BlockSheetData, BlockSheetResult } from '../block-sheet/block-sheet.component';
 import {
   ConflictChoice,
   ConflictDialogComponent,
@@ -73,22 +72,6 @@ import { PeriodListComponent } from '../period-list/period-list.component';
 import { WeekOverviewComponent } from '../week-overview/week-overview.component';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'missing';
-
-// The contract shared with the period sheet (package p6): `BlockSheetComponent` is opened with exactly this data and
-// closes with 'deleted' when the user deleted the period. Declared here until the rebuilt sheet's own
-// `BlockSheetData` / `BlockSheetResult` exports land; the shapes are identical, so the orchestrator can swap the import.
-export interface PeriodSheetData {
-  periods: Signal<readonly Period[]>;
-  index: Signal<number | null>;
-  apply: (edit: (periods: readonly Period[]) => PeriodEdit | null) => boolean;
-  min: number;
-  max: number;
-  unit: string;
-  presenceEnabled?: boolean;
-  awayTemp?: number | null;
-  readOnly?: boolean;
-}
-export type PeriodSheetResult = 'deleted' | undefined;
 
 // Fallback range while the room is not in the store yet (05 IR-05: 5-25 °C for Tado V3+).
 const DEFAULT_MIN = 5;
@@ -465,7 +448,7 @@ export class SchedulePageComponent implements HasUnsavedChanges {
 
   private openSheet(index: number): void {
     this._sheetIndex.set(index);
-    const data: PeriodSheetData = {
+    const data: BlockSheetData = {
       periods: this.periods,
       index: this._sheetIndex.asReadonly(),
       apply: edit => this.applySheetEdit(edit),
@@ -482,7 +465,7 @@ export class SchedulePageComponent implements HasUnsavedChanges {
     });
     void this._sheets.closedAsync(ref).then(result => {
       this._sheetIndex.set(null);
-      if ((result as PeriodSheetResult) === 'deleted')
+      if ((result as BlockSheetResult) === 'deleted')
         this.showUndoToast(this.s.periodDeleted);
     });
   }
