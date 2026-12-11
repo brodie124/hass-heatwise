@@ -12,10 +12,17 @@
   animation: none;
 }
 
-// No size/position morph of the group: the pages differ in height, so it would squash or stretch them.
+// No size/position morph of the group: the pages differ in height, so it would squash or stretch them. The group is
+// pinned to the viewport below the chrome (--hw-nav-top: the content's document offset, set by the handler), not to
+// the old page's box, so a page scrolled down does not drag the incoming page up and a taller new page is not cut.
 ::view-transition-group(hw-page) {
   animation: none;
   overflow: clip;
+  top: var(--hw-nav-top, 0px);
+  left: 0;
+  width: 100%;
+  height: calc(100% - var(--hw-nav-top, 0px));
+  transform: none;
 }
 
 ::view-transition-image-pair(hw-page) {
@@ -33,6 +40,12 @@
   animation-duration: var(--hw-motion-page);
   animation-timing-function: var(--hw-ease-page);
   animation-fill-mode: both;
+}
+
+// The old page is drawn as the user saw it: top-aligned, shifted up by its scroll offset (--hw-nav-scroll, set by
+// the handler) and as tall as the viewport area plus that offset, so the bottom is not empty.
+::view-transition-old(hw-page) {
+  height: calc(100% + var(--hw-nav-scroll, 0px));
 }
 
 html[data-hw-nav='forward'] {
@@ -66,15 +79,23 @@ html[data-hw-nav='back'] {
 }
 
 @keyframes hw-page-push-out {
+  from {
+    transform: translateY(calc(-1 * var(--hw-nav-scroll, 0px)));
+  }
+
   to {
-    transform: translateX(var(--hw-page-parallax));
+    transform: translate(var(--hw-page-parallax), calc(-1 * var(--hw-nav-scroll, 0px)));
     filter: brightness(0.92);
   }
 }
 
 @keyframes hw-page-pop-out {
+  from {
+    transform: translateY(calc(-1 * var(--hw-nav-scroll, 0px)));
+  }
+
   to {
-    transform: translateX(100%);
+    transform: translate(100%, calc(-1 * var(--hw-nav-scroll, 0px)));
   }
 }
 

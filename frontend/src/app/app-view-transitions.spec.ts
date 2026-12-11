@@ -104,6 +104,36 @@ describe('view transitions', () => {
       expect(attr(el)).toBeNull();
     });
 
+    it('a late settlement of an earlier transition does not clear the attribute of a newer one', async () => {
+      const el = document.createElement('div');
+      const handler = createViewTransitionHandler(() => false, () => false, el);
+      const first = info(root(), root('room', '1'));
+      const second = info(root('room', '1'), root('room', '1', 'schedule'));
+      handler(first);
+      handler(second);
+      first.finish();
+      await first.transition.finished;
+      expect(attr(el)).toBe('forward');
+      second.finish();
+      await second.transition.finished;
+      expect(attr(el)).toBeNull();
+    });
+
+    it('a skipped navigation resets a stale attribute', () => {
+      const el = document.createElement('div');
+      const handler = createViewTransitionHandler(() => false, () => false, el);
+      handler(info(root(), root('room', '1')));
+      handler(info(root('room', '1'), root('room', '2')));
+      expect(attr(el)).toBeNull();
+    });
+
+    it('publishes the scroll offset and content offset as custom properties while running', () => {
+      const el = document.createElement('div');
+      createViewTransitionHandler(() => false, () => false, el)(info(root(), root('room', '1')));
+      expect(el.style.getPropertyValue('--hw-nav-scroll')).toBe('0px');
+      expect(el.style.getPropertyValue('--hw-nav-top')).toBe('0px');
+    });
+
     it('is back for a shallower route', () => {
       const el = document.createElement('div');
       createViewTransitionHandler(() => false, () => false, el)(info(root('room', '1', 'schedule'), root('room', '1')));

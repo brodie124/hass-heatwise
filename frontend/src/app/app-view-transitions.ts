@@ -25,6 +25,9 @@ export type NavDirection = 'forward' | 'back' | 'none';
 
 // Attribute on <html> while a page transition runs; _motion.less picks the slide direction from it.
 export const NAV_ATTRIBUTE = 'data-hw-nav';
+// Custom properties for the old page's scroll offset and the content's document offset (see _motion.less).
+export const NAV_SCROLL_PROPERTY = '--hw-nav-scroll';
+export const NAV_TOP_PROPERTY = '--hw-nav-top';
 
 // Route depth = number of url segments (`` home 0, `room/1` 2, `room/1/schedule` 3, `settings/rooms/1` 3).
 export function pathDepth(path: string): number {
@@ -55,17 +58,40 @@ export function createViewTransitionHandler(
   isPopstate: () => boolean = () => false,
   root?: HTMLElement,
 ): (info: ViewTransitionInfo) => void {
+  let generation = 0;
+  const reset = () => {
+    root?.removeAttribute(NAV_ATTRIBUTE);
+    root?.style.removeProperty(NAV_SCROLL_PROPERTY);
+    root?.style.removeProperty(NAV_TOP_PROPERTY);
+  };
   return info => {
     const direction = shouldSkipViewTransition(info, reducedMotion())
       ? 'none'
       : navigationDirection(snapshotPath(info.from), snapshotPath(info.to), isPopstate());
     if (direction === 'none') {
+      generation++;
+      reset();
       info.transition.skipTransition();
       return;
     }
 
-    root?.setAttribute(NAV_ATTRIBUTE, direction);
-    const clear = () => root?.removeAttribute(NAV_ATTRIBUTE);
+    if (root) {
+      // Measured now: the router calls this before the DOM update, so the old page is still in place.
+      const content = root.ownerDocument.querySelector('.content');
+      const scroll = root.ownerDocument.defaultView?.scrollY ?? 0;
+      const top = (content?.getBoundingClientRect().top ?? 0) + scroll;
+      root.style.setProperty(NAV_SCROLL_PROPERTY, `${scroll}px`);
+      root.style.setProperty(NAV_TOP_PROPERTY, `${Math.max(top, 0)}px`);
+      root.setAttribute(NAV_ATTRIBUTE, direction);
+    }
+
+    // Only the latest transition may clear: a late settlement of an earlier (skipped) one must not wipe the
+    // attribute a newer navigation just set.
+    const mine = ++generation;
+    const clear = () => {
+      if (mine === generation)
+        reset();
+    };
     // `finished` settles when the animation ends or the transition is skipped.
     void info.transition.finished?.then(clear, clear);
   };
