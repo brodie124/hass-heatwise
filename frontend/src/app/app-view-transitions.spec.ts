@@ -30,7 +30,8 @@ function info(from: ActivatedRouteSnapshot, to: ActivatedRouteSnapshot): Info {
   const skip = vi.fn();
   let finish: () => void = () => undefined;
   const finished = new Promise<void>(resolve => (finish = resolve));
-  const transition = { skipTransition: skip, finished } as unknown as ViewTransition;
+  const updateCallbackDone = Promise.resolve();
+  const transition = { skipTransition: skip, finished, updateCallbackDone } as unknown as ViewTransition;
   return { transition, from, to, skip, finish };
 }
 
@@ -127,11 +128,43 @@ describe('view transitions', () => {
       expect(attr(el)).toBeNull();
     });
 
-    it('publishes the scroll offset and content offset as custom properties while running', () => {
+    it('publishes the content rect as custom properties while running and removes them after', async () => {
       const el = document.createElement('div');
-      createViewTransitionHandler(() => false, () => false, el)(info(root(), root('room', '1')));
-      expect(el.style.getPropertyValue('--hw-nav-scroll')).toBe('0px');
+      const i = info(root(), root('room', '1'));
+      createViewTransitionHandler(() => false, () => false, el)(i);
+      expect(el.style.getPropertyValue('--hw-nav-width')).toBe('0px');
       expect(el.style.getPropertyValue('--hw-nav-top')).toBe('0px');
+      i.finish();
+      await i.transition.finished;
+      expect(el.style.getPropertyValue('--hw-nav-width')).toBe('');
+    });
+
+    it('starts a forward page at the top and restores the scroll of the page it goes back to', async () => {
+      const el = document.createElement('div');
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+      const scrollY = vi.spyOn(window, 'scrollY', 'get');
+      const handler = createViewTransitionHandler(() => false, () => false, el);
+      scrollY.mockReturnValue(300);
+      const forward = info(root('room', '1'), root('room', '1', 'schedule'));
+      handler(forward);
+      await forward.transition.updateCallbackDone;
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+      scrollY.mockReturnValue(50);
+      const back = info(root('room', '1', 'schedule'), root('room', '1'));
+      handler(back);
+      await back.transition.updateCallbackDone;
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
+      scrollTo.mockRestore();
+      scrollY.mockRestore();
+    });
+
+    it('does not touch the scroll for query-only changes', async () => {
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+      const i = info(root('room', '1'), root('room', '1'));
+      createViewTransitionHandler(() => false, () => false, document.createElement('div'))(i);
+      await i.transition.updateCallbackDone;
+      expect(scrollTo).not.toHaveBeenCalled();
+      scrollTo.mockRestore();
     });
 
     it('is back for a shallower route', () => {

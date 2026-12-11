@@ -25,9 +25,15 @@ export type NavDirection = 'forward' | 'back' | 'none';
 
 // Attribute on <html> while a page transition runs; _motion.less picks the slide direction from it.
 export const NAV_ATTRIBUTE = 'data-hw-nav';
-// Custom properties for the old page's scroll offset and the content's document offset (see _motion.less).
-export const NAV_SCROLL_PROPERTY = '--hw-nav-scroll';
-export const NAV_TOP_PROPERTY = '--hw-nav-top';
+// Custom properties on <html> while a transition runs (see _motion.less): the content's viewport rect (left, width,
+// the visible top below any sticky banner) and the vertical offset of the old and the new page inside that rect.
+export const NAV_PROPERTIES = [
+  '--hw-nav-left',
+  '--hw-nav-width',
+  '--hw-nav-top',
+  '--hw-nav-old-y',
+  '--hw-nav-new-y',
+] as const;
 
 // Route depth = number of url segments (`` home 0, `room/1` 2, `room/1/schedule` 3, `settings/rooms/1` 3).
 export function pathDepth(path: string): number {
@@ -53,21 +59,52 @@ export function shouldSkipViewTransition(info: ViewTransitionInfo, reducedMotion
   return reducedMotion || snapshotPath(info.from) === snapshotPath(info.to);
 }
 
+// The visible part of the page starts at the top of the viewport, or below a sticky banner.
+function visibleTop(doc: Document): number {
+  const slot = doc.querySelector('.banner-slot');
+  const sticky = slot && doc.defaultView?.getComputedStyle(slot).position === 'sticky';
+  return sticky ? Math.max(slot.getBoundingClientRect().bottom, 0) : 0;
+}
+
 export function createViewTransitionHandler(
   reducedMotion: () => boolean,
   isPopstate: () => boolean = () => false,
   root?: HTMLElement,
 ): (info: ViewTransitionInfo) => void {
   let generation = 0;
+  // Scroll position per page path: going back restores it, going forward starts at the top (iOS push/pop).
+  const scrolls = new Map<string, number>();
   const reset = () => {
     root?.removeAttribute(NAV_ATTRIBUTE);
-    root?.style.removeProperty(NAV_SCROLL_PROPERTY);
-    root?.style.removeProperty(NAV_TOP_PROPERTY);
+    for (const name of NAV_PROPERTIES)
+      root?.style.removeProperty(name);
   };
   return info => {
-    const direction = shouldSkipViewTransition(info, reducedMotion())
-      ? 'none'
-      : navigationDirection(snapshotPath(info.from), snapshotPath(info.to), isPopstate());
+    const from = snapshotPath(info.from);
+    const to = snapshotPath(info.to);
+    const doc = root?.ownerDocument;
+    const view = doc?.defaultView;
+    const queryOnly = from === to;
+    const direction = shouldSkipViewTransition(info, reducedMotion()) ? 'none' : navigationDirection(from, to, isPopstate());
+    const content = doc?.querySelector('main.content') ?? null;
+    if (!queryOnly)
+      scrolls.set(from, view?.scrollY ?? 0);
+
+    // Measured now: the router calls this before the DOM update, so the old page is still in place.
+    const oldRect = content?.getBoundingClientRect();
+    const top = Math.max(oldRect?.top ?? 0, doc ? visibleTop(doc) : 0);
+    // The scroll change runs right after the DOM update and before the new page is captured, so the new snapshot
+    // matches the page that settles.
+    void info.transition.updateCallbackDone?.then(() => {
+      if (queryOnly)
+        return;
+
+      view?.scrollTo(0, direction === 'back' ? (scrolls.get(to) ?? 0) : 0);
+      const newRect = content?.getBoundingClientRect();
+      if (direction !== 'none')
+        root?.style.setProperty('--hw-nav-new-y', `${(newRect?.top ?? top) - top}px`);
+    });
+
     if (direction === 'none') {
       generation++;
       reset();
@@ -76,12 +113,11 @@ export function createViewTransitionHandler(
     }
 
     if (root) {
-      // Measured now: the router calls this before the DOM update, so the old page is still in place.
-      const content = root.ownerDocument.querySelector('.content');
-      const scroll = root.ownerDocument.defaultView?.scrollY ?? 0;
-      const top = (content?.getBoundingClientRect().top ?? 0) + scroll;
-      root.style.setProperty(NAV_SCROLL_PROPERTY, `${scroll}px`);
-      root.style.setProperty(NAV_TOP_PROPERTY, `${Math.max(top, 0)}px`);
+      root.style.setProperty('--hw-nav-left', `${oldRect?.left ?? 0}px`);
+      root.style.setProperty('--hw-nav-width', `${oldRect?.width ?? 0}px`);
+      root.style.setProperty('--hw-nav-top', `${top}px`);
+      root.style.setProperty('--hw-nav-old-y', `${(oldRect?.top ?? 0) - top}px`);
+      root.style.setProperty('--hw-nav-new-y', '0px');
       root.setAttribute(NAV_ATTRIBUTE, direction);
     }
 
@@ -106,15 +142,23 @@ export function createViewTransitionHandler(
 // The factory and the options sit in the feature's provider list; when that shape is not found (Angular changed it)
 // the built-in `skipInitialTransition` stays in force instead (correct, one macrotask later).
 export function withPageTransitions() {
+  // The handler restores the scroll position itself (forward: top, back: where the page was left). The browser's own
+  // restoration on popstate would move the scroll before the old page is measured and capture the wrong offset.
+  if (typeof document !== 'undefined' && 'startViewTransition' in document && 'scrollRestoration' in history)
+    history.scrollRestoration = 'manual';
+
+  let handler: ((info: ViewTransitionInfo) => void) | undefined;
   const feature = withViewTransitions({
     skipInitialTransition: true,
+    // One handler for the app's lifetime: it keeps the scroll positions and the "latest transition" counter.
     onViewTransitionCreated: info => {
       const router = inject(Router);
-      createViewTransitionHandler(
+      handler ??= createViewTransitionHandler(
         inject(PREFERS_REDUCED_MOTION),
         () => router.currentNavigation()?.trigger === 'popstate',
         inject(DOCUMENT).documentElement,
-      )(info);
+      );
+      handler(info);
     },
   });
   const providers = feature.ɵproviders as { useValue?: unknown }[];
