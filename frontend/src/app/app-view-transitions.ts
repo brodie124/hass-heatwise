@@ -1,6 +1,6 @@
 import { InjectionToken, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { ActivatedRouteSnapshot, ViewTransitionInfo, withViewTransitions } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, ViewTransitionInfo, withViewTransitions } from '@angular/router';
 
 // True when the user asked for reduced motion. A token so unit tests (no matchMedia) can swap it.
 export const PREFERS_REDUCED_MOTION = new InjectionToken<() => boolean>('PREFERS_REDUCED_MOTION', {
@@ -21,20 +21,57 @@ export function snapshotPath(root: ActivatedRouteSnapshot): string {
   return segments.join('/');
 }
 
-// Pages cross-fade only on a real route change: not with reduced motion, and not when only the query params or the
+export type NavDirection = 'forward' | 'back' | 'none';
+
+// Attribute on <html> while a page transition runs; _motion.less picks the slide direction from it.
+export const NAV_ATTRIBUTE = 'data-hw-nav';
+
+// Route depth = number of url segments (`` home 0, `room/1` 2, `room/1/schedule` 3, `settings/rooms/1` 3).
+export function pathDepth(path: string): number {
+  return path.split('/').filter(Boolean).length;
+}
+
+// Pages push (deeper) or pop (shallower). Equal depth is a sibling move: it only slides as a back when the browser
+// history (`popstate`: back button, edge swipe) says so, otherwise it does not animate.
+export function navigationDirection(from: string, to: string, popstate: boolean): NavDirection {
+  const delta = pathDepth(to) - pathDepth(from);
+  if (delta > 0)
+    return 'forward';
+
+  if (delta < 0 || popstate)
+    return 'back';
+
+  return 'none';
+}
+
+// Pages animate only on a real route change: not with reduced motion, and not when only the query params or the
 // fragment change on the same path (in-page state, no animation).
 export function shouldSkipViewTransition(info: ViewTransitionInfo, reducedMotion: boolean): boolean {
   return reducedMotion || snapshotPath(info.from) === snapshotPath(info.to);
 }
 
-export function createViewTransitionHandler(reducedMotion: () => boolean): (info: ViewTransitionInfo) => void {
+export function createViewTransitionHandler(
+  reducedMotion: () => boolean,
+  isPopstate: () => boolean = () => false,
+  root?: HTMLElement,
+): (info: ViewTransitionInfo) => void {
   return info => {
-    if (shouldSkipViewTransition(info, reducedMotion()))
+    const direction = shouldSkipViewTransition(info, reducedMotion())
+      ? 'none'
+      : navigationDirection(snapshotPath(info.from), snapshotPath(info.to), isPopstate());
+    if (direction === 'none') {
       info.transition.skipTransition();
+      return;
+    }
+
+    root?.setAttribute(NAV_ATTRIBUTE, direction);
+    const clear = () => root?.removeAttribute(NAV_ATTRIBUTE);
+    // `finished` settles when the animation ends or the transition is skipped.
+    void info.transition.finished?.then(clear, clear);
   };
 }
 
-// `withViewTransitions` for the page cross-fade, but the FIRST navigation (load / reload) bypasses it completely.
+// `withViewTransitions` for the page push/pop, but the FIRST navigation (load / reload) bypasses it completely.
 // Angular's own `skipInitialTransition` still returns a `setTimeout` promise for that navigation, which delays the
 // first render by one macrotask. That changes the order in which the first render, the sticky banner and the load event
 // happen, so the browser's scroll anchoring (banner inserted above already-rendered content) no longer behaves as
@@ -45,7 +82,14 @@ export function createViewTransitionHandler(reducedMotion: () => boolean): (info
 export function withPageTransitions() {
   const feature = withViewTransitions({
     skipInitialTransition: true,
-    onViewTransitionCreated: info => createViewTransitionHandler(inject(PREFERS_REDUCED_MOTION))(info),
+    onViewTransitionCreated: info => {
+      const router = inject(Router);
+      createViewTransitionHandler(
+        inject(PREFERS_REDUCED_MOTION),
+        () => router.currentNavigation()?.trigger === 'popstate',
+        inject(DOCUMENT).documentElement,
+      )(info);
+    },
   });
   const providers = feature.ɵproviders as { useValue?: unknown }[];
   const factory = providers.find(p => typeof p.useValue === 'function');
