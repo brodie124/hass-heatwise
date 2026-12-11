@@ -11,6 +11,7 @@ Person and zone states are set in the HA state machine; time moves with the froz
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
 
@@ -268,6 +269,41 @@ async def test_restart_is_a_resync_never_approaching(hass, hass_storage, sim, fr
     await env.restart()
     assert _phones(env) == {A: "away", B: "away"}
     assert _state(env)["house_presence"] == "away"
+
+
+async def test_mode_auto_survives_a_restart(hass, hass_storage, sim, freezer):
+    """FR-312: the presence source set by mode/auto is stored and drives the mode again."""
+    env = await _env(hass, hass_storage, sim, freezer)
+    env.service.set_mode("off", env.ctx())
+    env.service.set_mode_auto(env.ctx())
+    await env.advance(seconds=1)
+    await env.restart()
+    glob = env.data["global"]
+    assert glob["mode_source"] == "presence" and glob["mode"] == "home"
+
+    await _all_leave(hass, env)
+    assert env.data["global"]["mode"] == "away"
+
+
+async def test_mode_auto_when_already_automatic_is_a_no_op(
+    hass, hass_storage, sim, freezer
+):
+    """mode/auto on a presence-driven house changes, saves and publishes nothing."""
+    env = await _env(hass, hass_storage, sim, freezer)
+    env.service.set_mode_auto(env.ctx())
+    await env.advance(seconds=1)
+    before = dict(env.data["global"])
+
+    with (
+        patch.object(env.coordinator.runtime, "async_schedule_save") as save,
+        patch.object(env.coordinator.hub, "global_changed") as published,
+    ):
+        result = env.service.set_mode_auto(env.ctx())
+
+    assert env.data["global"] == before
+    assert result["global_state"]["mode_source"] == "presence"
+    save.assert_not_called()
+    published.assert_not_called()
 
 
 async def test_presence_settings_change_resyncs_participants(
