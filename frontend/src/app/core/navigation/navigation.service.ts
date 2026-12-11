@@ -59,7 +59,7 @@ export class NavigationService {
     });
   }
 
-  // NAV-10: opening a day from the week overview adds exactly one history entry so Back returns to the week.
+  // NAV-10: picking a day on the schedule adds no history entry (it is local state).
   public async pushQueryParamsAsync(queryParams: Params): Promise<boolean> {
     return this._router.navigate([], {
       queryParams,

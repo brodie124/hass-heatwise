@@ -107,15 +107,15 @@ describe('Period edit sheet', () => {
   describe('Only when someone is home', () => {
     const toggle = () => sheet().querySelector<HTMLButtonElement>('button[role="switch"]');
 
-    it('is on with a caption that mentions the away temperature', async () => {
+    it('is on with a short caption that gives the away temperature', async () => {
       await open({ awayTemp: 16 });
       expect(toggle()?.getAttribute('aria-checked')).toBe('true');
-      expect(sheet().textContent).toContain("Drops to 16.0° while everyone's away. Heats to 21.0° when someone's home.");
+      expect(sheet().textContent).toContain("16.0° when everyone's away.");
     });
 
-    it('without an away temperature says it turns off', async () => {
+    it('without an away temperature says it is off', async () => {
       await open();
-      expect(sheet().textContent).toContain("Turns off while everyone's away.");
+      expect(sheet().textContent).toContain("Turns off when everyone's away.");
     });
 
     it('turns off through apply and updates the caption', async () => {
@@ -124,7 +124,7 @@ describe('Period edit sheet', () => {
       await settle();
       expect(page.periods()[1].respectPresence).toBe(false);
       expect(toggle()?.getAttribute('aria-checked')).toBe('false');
-      expect(sheet().textContent).toContain("Heats to 21.0° even when everyone's away.");
+      expect(sheet().textContent).toContain("21.0° even when everyone's away.");
     });
 
     it('is hidden when presence is disabled for the room', async () => {

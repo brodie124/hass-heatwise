@@ -1,7 +1,7 @@
 import { DAYS, expect, FLAT_DAY, STANDARD_DAY, test, week } from '../../fixtures/schedule';
 
 /**
- * @feature S-03 navigation: Repeat views, the week overview, history and back behaviour (05 § URL routes, NAV-07..NAV-10)
+ * @feature S-03 navigation: Repeat views, the day chips, history and back behaviour (05 § URL routes, NAV-07..NAV-10)
  * The redesigned screen is one route: the Repeat view, the day and the selected period are local state (no history entry
  * per day). The optional `?day=` deep link only chooses the day whose group is shown when the screen first loads.
  */
@@ -56,23 +56,17 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
   });
 
   /**
-   * @scenario The week overview lists seven days and a tap opens that day on the same screen
+   * @scenario The day chips list seven days and a tap opens that day on the same screen
    * @given a week whose Sunday differs (Different each day)
-   * @when the admin taps Tuesday in "This week"
+   * @when the admin taps Tuesday's chip
    * @then Tuesday's periods show with no new history entry and no ?day= in the URL
    */
-  test('The week overview lists seven days; a row opens that day without a history entry (S-03, NAV-10, FR-518)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+  test('The day chips list seven days; a chip opens that day without a history entry (S-03, NAV-10, FR-518)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
     await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
     const { page } = schedule;
     await schedule.open();
     await expect(schedule.subtitle).toHaveText('Study');
-    for (const day of DAYS) await expect(schedule.weekRow(day)).toBeVisible();
-    await expect(schedule.weekRow('sun')).not.toContainText('Differs'); // Different each day: nothing differs from anything
-    // Under a grouped view the row that no longer matches the first day of its group says so (the data are untouched)
-    await schedule.chooseRepeat('split');
-    await expect(schedule.weekRow('sun')).toContainText('Differs');
-    await expect(schedule.weekRow('sat')).not.toContainText('Differs');
-    await schedule.chooseRepeat('each');
+    for (const day of DAYS) await expect(schedule.dayChip(day)).toBeVisible();
     await expect(schedule.saveButton).toBeDisabled();
 
     const before = await page.evaluate(() => history.length);
@@ -80,7 +74,7 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
     await expect(schedule.dayTitle).toHaveText('Sunday');
     await expect(schedule.dayChip('sun')).toHaveAttribute('aria-pressed', 'true');
     await expect(schedule.blocks).toHaveCount(1);
-    await schedule.weekRow('tue').click();
+    await schedule.dayChip('tue').click();
     await expect(schedule.dayTitle).toHaveText('Tuesday');
     await expect(schedule.blocks).toHaveCount(5);
     await expect(page).toHaveURL(/\/schedule$/);
@@ -109,13 +103,16 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
   /**
    * @scenario A day with no heating is flagged
    * @given a week whose Wednesday is off all day
-   * @then its overview row says "No heating"
+   * @then its day shows "Off all day" in the periods list, and Monday does not
    */
-  test('A day without periods is flagged "No heating" in the week overview (S-03, FR-518)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
+  test('A day without periods says "Off all day" (S-03, FR-518)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
     await serverSchedule.set(week(STANDARD_DAY, { wed: [{ start: '00:00', target: 'off' }] }));
     await schedule.open();
-    await expect(schedule.weekRow('wed')).toContainText('No heating');
-    await expect(schedule.weekRow('mon')).not.toContainText('No heating');
+    const list = schedule.page.locator('hw-period-list');
+    await schedule.openDay('wed');
+    await expect(list).toContainText('Off all day');
+    await schedule.openDay('mon');
+    await expect(list).not.toContainText('Off all day');
   });
 
   /**
@@ -150,7 +147,7 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
     await page.goto(`/heatwise/room/${schedule.roomId}`);
     await page.getByRole('link', { name: /Schedule/ }).first().click();
     await schedule.waitUntilReady();
-    await schedule.weekRow('tue').click();
+    await schedule.dayChip('tue').click();
 
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/heatwise/room/${schedule.roomId}$`));

@@ -49,10 +49,6 @@ test.describe('S-03 invalid schedule', { tag: '@e2e' }, () => {
       await expect(schedule.block('06:30', '08:00')).toHaveAccessibleName(/, 24 degrees/);
       expect((await serverSchedule.get()).days.mon).toEqual(MILD_DAY);
 
-      // The week overview flags the affected day.
-      await expect(schedule.weekRow('mon')).toContainText('Has a problem');
-      await expect(schedule.weekRow('tue')).toContainText('Has a problem');
-
       // Editing makes the list stale; a valid draft saves.
       const fix = await schedule.openBlock('06:30', '08:00');
       // The stepper clamps into the room's new range (the first step may land on 20 °C at once), so step until it is there.

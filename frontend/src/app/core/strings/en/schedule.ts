@@ -18,15 +18,6 @@ export const SCHEDULE_STRINGS = {
   title: 'Schedule',
   subtitle: 'Schedule',
   dayView: (dayName: string) => `${dayName} schedule`,
-  // Week overview
-  weekOverviewLabel: 'Weekly schedule: one strip per day. Choose a day to edit it.',
-  openDay: (dayName: string) => `Open ${dayName}`,
-  // The button's name starts with the day label the strip shows ("Tue"): WCAG 2.5.3 Label in Name, a whole word of it.
-  dayStripName: (shownLabel: string, spoken: string) => `${shownLabel}, ${spoken}`,
-  legend: 'Colour scale',
-  legendLow: (value: string) => `Coolest ${value}`,
-  legendHigh: (value: string) => `Warmest ${value}`,
-  legendOff: 'Off',
   nowMarker: 'Now',
   timeAxisLabel: 'Time of day, 0 to 24 hours',
   timeZoneNote: (zone: string) => `Times shown in Home Assistant's time zone (${zone})`,
@@ -36,12 +27,6 @@ export const SCHEDULE_STRINGS = {
     `${start} to ${end}, ${target}${ignoresPresence ? ', ignores presence' : ''}`,
   moreOptions: 'More options',
   ignoresPresenceChip: 'Ignores presence',
-  respectPresenceLabel: "Only when someone's home",
-  respectPresenceOn: (awayTemp: string | null) =>
-    awayTemp === null
-      ? "Lowers to the away temperature while everyone's away"
-      : `Drops to ${awayTemp} while everyone's away`,
-  respectPresenceOff: (target: string) => `Heats to ${target} even when everyone's away`,
   daySummary: (dayName: string, blocks: string) => `${dayName}: ${blocks}`,
   // Day editor
   allDays: 'All days',
@@ -128,7 +113,7 @@ export const SCHEDULE_STRINGS = {
   conflictOverwrite: 'Overwrite',
   conflictKeep: 'Keep editing',
   reloaded: 'Showing the current schedule',
-  // Redesigned screen (v1.1): nav, Repeat, day picker, 24-hour bar, periods list, week overview
+  // Redesigned screen (v1.1): nav, Repeat, day picker, 24-hour bar, periods list
   backFallback: 'Back',
   repeat: 'Repeat',
   repeatMenu: 'Repeat',
@@ -161,18 +146,6 @@ export const SCHEDULE_STRINGS = {
   addPeriod: 'Add heating period',
   copyDayTo: (dayName: string) => `Copy ${dayName} to other days`,
   footerDiffer: 'These days currently differ. Editing here makes them all match.',
-  footerHeating: (duration: string) => `Heating is off outside these times, ${duration} a day.`,
-  footerEmpty: 'Add a period to heat this room.',
-  weekHeader: 'This week',
-  weekNoHeating: 'No heating',
-  weekDiffers: 'Differs',
-  weekProblem: 'Has a problem',
-  // Starts with the visible text (short day, flag) so the name contains it (WCAG 2.5.3).
-  weekRow: (shortDay: string, dayName: string, summary: string, flag: string | null) =>
-    `${shortDay}${flag === null ? '' : ` ${flag}`}, ${dayName}: ${summary}. Open`,
-  weekPeriod: (start: string, end: string, temperature: string) => `${start} to ${end} at ${temperature} degrees`,
-  weekNone: 'no heating',
-  bandNames: { frost: 'Frost', eco: 'Eco', comfort: 'Comfort', warm: 'Warm' },
   periodDeleted: 'Period deleted',
   copiedDays: (count: number) => `Copied to ${count} ${count === 1 ? 'day' : 'days'}`,
 };

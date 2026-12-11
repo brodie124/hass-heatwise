@@ -37,7 +37,6 @@ import {
 } from './periods';
 import { deriveRepeat, editGroup, groupDiffers, groupIndexOf, groupPeriods, repeatGroups } from './repeat';
 import { canUndo, clearHistory, emptyHistory, MAX_HISTORY, pushHistory, pushIfChanged, undo } from './schedule-history';
-import { weekBands, weekFlags } from './week-flags';
 
 function p(start: number, end: number, target = 21, respectPresence = true): Period {
   return { start, end, target, respectPresence };
@@ -610,48 +609,6 @@ describe('repeat', () => {
 
   it('returns null for a no-op operation', () => {
     expect(editGroup(week(base), repeatGroups('all')[0], () => null)).toBeNull();
-  });
-});
-
-describe('week flags', () => {
-  const base = [
-    p(450, 1320),
-  ];
-
-  it('flags days without heating', () => {
-    const flags = weekFlags(week(base, { tue: [] }), 'each');
-    expect(flags.tue.noHeating).toBe(true);
-    expect(flags.mon.noHeating).toBe(false);
-    expect(flags.tue.differs).toBe(false);
-  });
-
-  it('flags differing days only when Repeat is not Each day', () => {
-    const days = week(base, { wed: [
-      p(0, 60),
-    ], sun: [
-      p(0, 60),
-    ] });
-    const split = weekFlags(days, 'split');
-    expect(split.wed.differs).toBe(true);
-    expect(split.mon.differs).toBe(false);
-    expect(split.sat.differs).toBe(false);
-    expect(split.sun.differs).toBe(true);
-    expect(weekFlags(days, 'all').sun.differs).toBe(true);
-    expect(weekFlags(days, 'each').wed.differs).toBe(false);
-  });
-
-  it('lists the bands in use in band order', () => {
-    expect(weekBands(week([
-      p(0, 60, 22),
-      p(120, 180, 10),
-    ], { tue: [
-      p(0, 60, 16),
-    ] }))).toEqual([
-      'frost',
-      'eco',
-      'warm',
-    ]);
-    expect(weekBands(week([]))).toEqual([]);
   });
 });
 

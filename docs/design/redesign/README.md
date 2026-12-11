@@ -142,7 +142,7 @@ A 12–13px droplet outline in `accent.humidity`, then the value (for example 48
 - **Menu row:** label, value, then an up/down chevron. Tapping opens a popover or an action sheet.
 - **Action row:** the label alone in `accent.action` (Add heating period, Resume schedule).
 - **Destructive row:** the label in `accent.destructive`, kept in its own group at the bottom.
-- **Footer:** 13pt `caption`, inset 32, explaining the section ("Heating is off outside these times · 14 h 30 min a day.").
+- **Footer:** 13pt `caption`, inset 32, explaining the section (for the schedule list, only "These days currently differ. Editing here makes them all match.").
 
 ### Two-line period row (`Simple.dc.html`)
 Height 56. A 10px band-colour dot, then the time range in body (07:30 – 22:00), with the duration underneath in footnote and an optional house icon + "When home". The temperature is on the right in headline, then a chevron.
@@ -197,7 +197,9 @@ Name row chips sit after the name, which truncates with an ellipsis; chips never
 - Tap an empty part of the bar to add a 2-hour period at 19° centred where you tapped (it fits itself into the gap).
 - Under the axis, a 13pt caption explains what to do, or shows the selected range with an **Edit period** text button that opens the sheet.
 
-### Week overview
+### Week overview (removed)
+Removed by product decision 2026-12-11; the section described below no longer exists.
+
 A "This week" section below the periods list: one 44-tall row per day with the day name (bold for today), a 10px mini bar with the band colours, and an amber flag on the right when something needs attention (**No heating**, or **Differs** when a day no longer matches its Weekdays/Weekend/Every day group). Rows in the group being edited get the `raised` background. Tapping a row opens that day (or its group). A legend of the bands in use sits under the card.
 
 ### Copy day to other days (Each day only)
@@ -235,7 +237,7 @@ A **Copy Monday to other days** action row under Add heating period opens a shee
 - **Times:** 24-hour clock with a colon (07:30, 22:00). Ranges use an en dash with spaces: "07:30 – 22:00".
 - **Temperatures:** one decimal and a degree sign, no "C" (21.5°). Durations look like "14 h 30 min".
 - **Words:** spell days out in full ("Weekdays", "Weekend", "Monday") or use single letters in the day chips. Never "Wkday".
-- **Tone:** plain verbs: "Heating to", "Set to", "Off while everyone's away", "Turns off while everyone's away".
+- **Tone:** plain verbs: "Heating to", "Set to", "Off while everyone's away", "Turns off when everyone's away".
 - **Punctuation:** curly apostrophes (’).
 
 ## Icons

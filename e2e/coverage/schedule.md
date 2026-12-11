@@ -15,8 +15,8 @@ All specs run in all nine projects (desktop-light/dark, m360/m390/m412 light/dar
 |---|---|---|
 | `navigation.spec.ts` | Repeat follows from the days: Same every day, Weekdays & weekend, Different each day | S-03, FR-518 |
 | | Choosing a Repeat view is view-only: nothing becomes unsaved | S-03, 05 § S-03 Repeat |
-| | The week overview lists seven days; a row opens that day without a history entry | S-03, NAV-10, FR-518 |
-| | A day without periods is flagged "No heating" | S-03, FR-518 |
+| | The day chips list seven days; a chip opens that day without a history entry | S-03, NAV-10, FR-518 |
+| | A day without periods says "Off all day" | S-03, FR-518 |
 | | Switching days adds no history entry; Browser Back after picking a day leaves the schedule in one step | NAV-10, S-03 |
 | | Browser Back closes the period sheet; the copy sheet | NAV-08, FR-518, FR-519 |
 | | Back arrow after a deep link replaces the entry with the room | NAV-07, S-03 |
@@ -48,8 +48,8 @@ All specs run in all nine projects (desktop-light/dark, m360/m390/m412 light/dar
 | | Browser Back, Discard leaves; Keep editing stays | NAV-08, NAV-09, IR-11, FR-520 |
 | | Undo takes back the unsaved edit and Save is disabled again | FR-519, FR-520 |
 | | Closing the tab raises `beforeunload` | NAV-09, IR-11 |
-| `invalid-schedule.spec.ts` | Real `invalid_schedule` (SCH-5) flagged "Has a problem" in the week overview, draft kept, fix and save | FR-520, 04 invalid_schedule, SCH-5 |
-| `layout.spec.ts` | Week view fits, no sideways scroll | IR-25, IR-19, issue 1 |
+| `invalid-schedule.spec.ts` | Real `invalid_schedule` (SCH-5) violations listed, draft kept, fix and save | FR-520, 04 invalid_schedule, SCH-5 |
+| `layout.spec.ts` | Schedule screen fits, no sideways scroll | IR-25, IR-19, issue 1 |
 | | Day bar fits; handles never leave the viewport | IR-25, IR-22, issue 1 |
 | | A period row shows its range and temperature whole | IR-23, IR-25, issue 1 |
 | | Period sheet fits; **Split is aligned with its stepper** (bounding boxes) | issue 5, IR-20, IR-25 |

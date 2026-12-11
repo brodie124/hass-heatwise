@@ -15,10 +15,7 @@ describe('IR-25 / IR-20 schedule page layout (redesign v1.1)', () => {
     expect(css).not.toMatch(/\.track\s*\{[^}]*overflow: hidden/);
   });
 
-  it('makes the week rows and the periods rows at least a touch target tall', () => {
-    expect(read('src/app/features/schedule/week-overview/week-overview.component.less')).toMatch(
-      /\.row\s*\{[^}]*min-height: var\(--hw-tap\)/,
-    );
+  it('makes the periods rows at least a touch target tall', () => {
     expect(read('src/app/features/schedule/period-list/period-list.component.less')).toMatch(
       /\.row\s*\{[^}]*min-height: var\(--hw-size-row-two-line\)/,
     );

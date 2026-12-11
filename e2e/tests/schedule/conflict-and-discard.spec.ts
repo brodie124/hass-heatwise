@@ -83,7 +83,7 @@ test.describe('S-03 revision conflict', { tag: '@e2e' }, () => {
 
     await expect(other.conflictDialog).toBeHidden();
     await expect(other.savedToast).toBeVisible();
-    await expect(other.weekOverview).toBeVisible();
+    await expect(other.dayEditor).toBeVisible();
     const stored = await serverSchedule.get();
     expect(stored.revision).toBe(afterFirstSave.revision + 1);
     expect(stored.days.mon).toEqual(MONDAY_MORNING(20));

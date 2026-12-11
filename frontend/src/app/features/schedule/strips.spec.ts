@@ -1,13 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WEEKDAYS, Weekday } from '../../core/api/models/common';
-import { ScheduleBlock, ScheduleDays } from '../../core/api/models/config';
 import { BarEdgeMove, DayBarComponent } from './day-bar/day-bar.component';
-import { Period, periodsToBlocks } from './model/periods';
+import { Period } from './model/periods';
 import { SCHEDULE_LOCALE } from './model/schedule-format.service';
 import { PeriodListComponent } from './period-list/period-list.component';
-import { WeekOverviewComponent } from './week-overview/week-overview.component';
-import { repeatGroups } from './model/repeat';
 
 const MORNING: Period = { start: 450, end: 1320, target: 21.5, respectPresence: true };
 
@@ -251,120 +247,5 @@ describe('periods list rows', () => {
     fixture.detectChanges();
     expect(root.querySelectorAll('button')).toHaveLength(0);
     expect(rows()).toHaveLength(2);
-  });
-});
-
-function weekDays(overrides: Partial<Record<Weekday, ScheduleBlock[]>> = {}): ScheduleDays {
-  const days = {} as ScheduleDays;
-  for (const day of WEEKDAYS)
-    days[day] = overrides[day] ?? periodsToBlocks([
-      MORNING,
-    ]);
-
-  return days;
-}
-
-describe('week overview ("This week")', () => {
-  let fixture: ComponentFixture<WeekOverviewComponent>;
-  let root: HTMLElement;
-
-  function create(
-    days: ScheduleDays,
-    repeat: 'all' | 'split' | 'each',
-    groupIndex: number,
-    extra: { problemDays?: Weekday[]; locale?: string } = {},
-  ): void {
-    TestBed.configureTestingModule({ providers: [
-      { provide: SCHEDULE_LOCALE, useValue: extra.locale ?? 'en-GB' },
-    ] });
-    fixture = TestBed.createComponent(WeekOverviewComponent);
-    root = fixture.nativeElement as HTMLElement;
-    fixture.componentRef.setInput('days', days);
-    fixture.componentRef.setInput('repeat', repeat);
-    fixture.componentRef.setInput('group', repeatGroups(repeat)[groupIndex]);
-    fixture.componentRef.setInput('today', 'tue');
-    fixture.componentRef.setInput('problemDays', extra.problemDays ?? []);
-    fixture.detectChanges();
-  }
-
-  const rows = () => Array.from(root.querySelectorAll<HTMLButtonElement>('.row'));
-
-  it('lists the seven days with mini bars, bold today and a "This week" header', () => {
-    create(weekDays(), 'each', 1);
-    expect(root.textContent).toContain('This week');
-    expect(rows().map(row => row.querySelector('.label')?.textContent?.trim())).toEqual([
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-      'Sun',
-    ]);
-    expect(rows()[1].querySelector('.label')?.classList.contains('today')).toBe(true);
-    expect(rows()[0].querySelector('.label')?.classList.contains('today')).toBe(false);
-    expect(rows()[0].querySelectorAll('.segment')).toHaveLength(1);
-  });
-
-  it('starts on Sunday in a Sunday-first locale (IR-17)', () => {
-    create(weekDays(), 'each', 1, { locale: 'en-US' });
-    expect(rows()[0].querySelector('.label')?.textContent?.trim()).toBe('Sun');
-  });
-
-  it('raises the rows of the group being edited', () => {
-    create(weekDays(), 'split', 1);
-    expect(rows().map(row => row.classList.contains('in-group'))).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      true,
-      true,
-    ]);
-  });
-
-  it('flags an empty day "No heating" and, unless Repeat is Each day, a day that differs from its group "Differs"', () => {
-    create(weekDays({ wed: periodsToBlocks([]), thu: periodsToBlocks([
-      { ...MORNING, end: 600 },
-    ]) }), 'split', 0);
-    const flags = rows().map(row => row.querySelector('.flag')?.textContent?.trim());
-    expect(flags).toEqual([
-      '',
-      '',
-      'No heating',
-      'Differs',
-      '',
-      '',
-      '',
-    ]);
-    expect(rows()[3].getAttribute('aria-label')).toBe('Thu Differs, Thursday: 07:30 to 10:00 at 21.5 degrees. Open');
-  });
-
-  it('never says "Differs" for Each day', () => {
-    create(weekDays({ thu: periodsToBlocks([
-      { ...MORNING, end: 600 },
-    ]) }), 'each', 0);
-    expect(rows().some(row => row.querySelector('.flag')?.textContent?.includes('Differs'))).toBe(false);
-  });
-
-  it('flags a day with a server problem', () => {
-    create(weekDays(), 'each', 0, { problemDays: [
-      'fri',
-    ] });
-    expect(rows()[4].querySelector('.flag')?.textContent?.trim()).toBe('Has a problem');
-  });
-
-  it('draws a legend of the bands in use only and reports the tapped day', () => {
-    create(weekDays(), 'each', 0);
-    expect(Array.from(root.querySelectorAll('.legend li')).map(item => item.textContent?.trim())).toEqual([
-      'Comfort',
-    ]);
-    const chosen: Weekday[] = [];
-    fixture.componentInstance.daySelected.subscribe(day => chosen.push(day));
-    rows()[2].click();
-    expect(chosen).toEqual([
-      'wed',
-    ]);
   });
 });

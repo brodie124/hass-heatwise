@@ -57,7 +57,7 @@ test.describe('Schedule editor', { tag: ['@e2e', '@visual', '@critical'] }, () =
   /**
    * @scenario Repeat views
    * @given every day has the same periods
-   * @then "Same every day" is shown with the week overview and the periods list
+   * @then "Same every day" is shown with the periods list
    * @and "Different each day" shows one row per day
    */
   test('Repeat views: same every day and different each day (S-03, FR-518)', async ({ shotPage, look, ids }) => {

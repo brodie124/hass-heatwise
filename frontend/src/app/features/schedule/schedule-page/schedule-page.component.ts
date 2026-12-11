@@ -53,7 +53,7 @@ import {
 import { BarEdgeMove, DayBarComponent } from '../day-bar/day-bar.component';
 import { daysEqual } from '../model/day-ops';
 import { PeriodEdit, addAtTime, addInLargestGap, copyDayToDays, moveEnd, moveStart } from '../model/period-ops';
-import { Period, formatDuration, formatHeatingTotal, totalMinutes } from '../model/periods';
+import { Period, formatHeatingTotal } from '../model/periods';
 import {
   RepeatGroup,
   RepeatType,
@@ -69,7 +69,6 @@ import { ScheduleFormatService } from '../model/schedule-format.service';
 import { ScheduleHistory, canUndo, emptyHistory, pushHistory, undo } from '../model/schedule-history';
 import { HaNow, haNow, isWeekday } from '../model/time';
 import { PeriodListComponent } from '../period-list/period-list.component';
-import { WeekOverviewComponent } from '../week-overview/week-overview.component';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'missing';
 
@@ -84,7 +83,7 @@ interface ViolationLine {
 }
 
 // S-03 Schedule editor, redesigned (design system v1.1): Repeat, day/group picker, 24-hour bar with day-bar editing,
-// periods list, copy, week overview, undo. The canonical state stays `ScheduleDays` (blocks) in a local draft; every
+// periods list, copy, undo. The canonical state stays `ScheduleDays` (blocks) in a local draft; every
 // edit is a period operation applied to the shown day or Repeat group (`editGroup`), recorded in an undo history, and
 // Save sends the whole week with `expected_revision`. Non-admins see everything read-only and nothing is ever sent for
 // them (DF-03). Only `kind=room` schedules are edited.
@@ -105,7 +104,6 @@ interface ViolationLine {
     PopoverMenuComponent,
     SegmentedControlComponent,
     SkeletonComponent,
-    WeekOverviewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './schedule-page.component.html',
@@ -254,12 +252,7 @@ export class SchedulePageComponent implements HasUnsavedChanges {
   });
   protected readonly barNow = computed(() => (this.group().days.includes(this.today()) ? this.nowMinutes() : null));
   protected readonly copyLabel = computed(() => this.s.copyDayTo(this._format.dayLong(this.group().days[0])));
-  protected readonly footer = computed(() => {
-    const periods = this.periods();
-    const head = this.differs() ? `${this.s.footerDiffer} ` : '';
-    return head
-      + (periods.length === 0 ? this.s.footerEmpty : this.s.footerHeating(formatDuration(totalMinutes(periods))));
-  });
+  protected readonly footer = computed(() => (this.differs() ? this.s.footerDiffer : ''));
   protected readonly heatingTotal = computed(() => formatHeatingTotal(this.periods()));
   // IR-16: a note when the device's time zone differs from HA's.
   protected readonly zoneNote = computed(() => {
@@ -279,9 +272,6 @@ export class SchedulePageComponent implements HasUnsavedChanges {
       text: this.s.violationLine(this._format.dayLong(violation.day), violation.index + 1, violation.rule),
     })),
   );
-  protected readonly problemDays = computed(() => [
-    ...new Set(this.violationLines().map(line => line.day)),
-  ]);
   protected readonly dayViolationLines = computed(() => {
     const days = this.group().days;
     return this.violationLines().filter(line => days.includes(line.day));
@@ -344,10 +334,6 @@ export class SchedulePageComponent implements HasUnsavedChanges {
       this._groupIndex.set(index);
       this.clearSelection();
     }
-  }
-
-  protected openWeekDay(day: Weekday): void {
-    this.selectGroupOf(day);
   }
 
   private selectGroupOf(day: Weekday): void {
