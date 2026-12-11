@@ -43,6 +43,11 @@ export class ConnectionView {
     return this.page.getByText('Heatwise is not set up in Home Assistant yet.');
   }
 
+  /** The "Starting" loading screen shown while Home Assistant restarts (05 UI states). */
+  get startingTitle(): Locator {
+    return this.page.getByRole('heading', { name: 'Heatwise is starting…' });
+  }
+
   /** Values are dimmed while the data is not live: the main region's opacity drops below 1 (05 UI states). */
   async expectDimmed(dimmed: boolean): Promise<void> {
     const main = this.shell.main;

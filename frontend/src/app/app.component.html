@@ -21,6 +21,8 @@
       >
         @if (ui.state() === 'not-set-up') {
           <hw-not-set-up />
+        } @else if (ui.state() === 'starting') {
+          <hw-starting />
         } @else {
           <router-outlet />
         }

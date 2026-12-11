@@ -1,0 +1,82 @@
+import { Connection } from 'home-assistant-js-websocket';
+import { StorageLike, readItem, writeItem } from '../platform/safe-storage';
+
+// Heatwise was loaded in this browser at least once (written when the version handshake succeeds).
+export const SEEN_LOADED_KEY = 'hw.heatwise-seen-loaded';
+// How long "we have seen Heatwise before" alone keeps the calm Starting screen after it became unavailable.
+export const STARTING_GRACE_MS = 120_000;
+// Retry cadence while Starting (NOT_SET_UP_RETRY_MS applies to the real not-set-up screen).
+export const STARTING_RETRY_MS = 2_500;
+
+// Config entry states that mean "Home Assistant is on its way to loading this entry".
+const LOADING_ENTRY_STATES: ReadonlySet<string> = new Set([
+  'not_loaded',
+  'setup_in_progress',
+  'setup_retry',
+]);
+
+export function markSeenLoaded(store: StorageLike | null, now: number): void {
+  writeItem(store, SEEN_LOADED_KEY, String(now));
+}
+
+export function hasSeenLoaded(store: StorageLike | null): boolean {
+  return readItem(store, SEEN_LOADED_KEY) !== null;
+}
+
+interface HaConfig {
+  state?: unknown;
+  components?: unknown;
+}
+
+interface HaConfigEntry {
+  state?: unknown;
+  disabled_by?: unknown;
+}
+
+// A signal about Heatwise being on its way: true/false when known, null when HA could not tell us.
+async function readHaConfigAsync(connection: Connection): Promise<HaConfig | null> {
+  try {
+    return await connection.sendMessagePromise<HaConfig>({ type: 'get_config' });
+  } catch {
+    return null;
+  }
+}
+
+// `config_entries/get` is admin-only; null when unavailable or forbidden.
+async function readEntriesAsync(connection: Connection): Promise<HaConfigEntry[] | null> {
+  try {
+    const entries = await connection.sendMessagePromise<unknown>({ type: 'config_entries/get', domain: 'heatwise' });
+    return Array.isArray(entries) ? (entries as HaConfigEntry[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface StartingInputs {
+  connection: Connection;
+  storage: StorageLike | null;
+  // Time since Heatwise was first seen unavailable in this episode.
+  unavailableForMs: number;
+}
+
+// Decides "starting" vs "not set up" for an unavailable Heatwise, from the strongest signal to the weakest:
+//  1. get_config `state` (HA core: NOT_RUNNING / STARTING / RUNNING / STOPPING ...) is not RUNNING;
+//  2. HA is running: `heatwise` already in `components`, or (admin) its config entry is being set up / not loaded yet;
+//     no entry, or a disabled one, means really not set up;
+//  3. memory: loaded in this browser before and still within the grace period.
+export async function isHeatwiseStartingAsync(input: StartingInputs): Promise<boolean> {
+  const config = await readHaConfigAsync(input.connection);
+  if (typeof config?.state === 'string' && config.state !== 'RUNNING') {
+    return true;
+  }
+  if (Array.isArray(config?.components) && config.components.includes('heatwise')) {
+    return true;
+  }
+  const entries = await readEntriesAsync(input.connection);
+  if (entries !== null) {
+    return entries.some(
+      entry => entry.disabled_by == null && typeof entry.state === 'string' && LOADING_ENTRY_STATES.has(entry.state),
+    );
+  }
+  return hasSeenLoaded(input.storage) && input.unavailableForMs < STARTING_GRACE_MS;
+}

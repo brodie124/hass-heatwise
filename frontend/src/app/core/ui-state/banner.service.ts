@@ -80,8 +80,6 @@ export class BannerService {
         return model.detail === 'reload-to-update' ? banner.versionReloadToUpdate : banner.versionUpdating;
       case 'unreachable':
         return banner.unreachable;
-      case 'not-set-up':
-        return banner.notSetUp;
       case 'reconnecting':
         return banner.reconnecting;
       case 'stale':

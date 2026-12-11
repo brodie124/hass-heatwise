@@ -6,6 +6,9 @@ export const SETUP_STRINGS = {
   notSetUpNonAdmin: 'Heatwise is not set up yet. Ask a Home Assistant administrator.',
   notSetUpStarting: 'If Home Assistant has just started, this page checks again every few seconds.',
   openSetup: 'Set up Heatwise',
+  // Starting: Home Assistant (re)started and Heatwise is not answering yet
+  startingTitle: 'Heatwise is starting…',
+  startingMessage: 'This usually takes a few seconds.',
   // 05 S-08: My Home Assistant redirect (domain heatwise)
   configFlowStartUrl: 'https://my.home-assistant.io/redirect/config_flow_start/?domain=heatwise',
 

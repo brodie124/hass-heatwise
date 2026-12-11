@@ -11,7 +11,7 @@ export class SetupStatesPage extends BasePage {
   }
   /** Ready when any of the S-08 headings (or the room list) is shown. */
   get ready(): Locator {
-    return this.notSetUp.or(this.noRoomsAdmin).or(this.noRoomsUser).or(this.notSetUpUser).or(this.roomList);
+    return this.notSetUp.or(this.starting).or(this.noRoomsAdmin).or(this.noRoomsUser).or(this.notSetUpUser).or(this.roomList);
   }
   get roomList(): Locator {
     return this.page.getByRole('list', { name: 'Rooms' });
@@ -23,6 +23,10 @@ export class SetupStatesPage extends BasePage {
   }
   get notSetUpUser(): Locator {
     return this.page.getByRole('heading', { name: 'Heatwise is not set up yet. Ask a Home Assistant administrator.' });
+  }
+  /** The calm "starting" screen: shown instead of not-set-up while Heatwise is expected back (no set-up button). */
+  get starting(): Locator {
+    return this.page.getByRole('heading', { name: 'Heatwise is starting…' });
   }
   get setUpButton(): Locator {
     return this.page.getByRole('button', { name: 'Set up Heatwise' });
