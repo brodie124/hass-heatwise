@@ -2,26 +2,74 @@
   display: block;
 }
 
+.header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: var(--hw-tap);
+}
+
+.title {
+  margin: 0;
+  font: var(--hw-type-headline);
+  text-align: center;
+}
+
+.cancel {
+  justify-self: start;
+}
+
 .shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hw-space-2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  gap: var(--hw-gap-inline);
   margin-top: var(--hw-space-3);
 }
 
-.days {
-  display: flex;
-  flex-direction: column;
-  margin: var(--hw-space-3) 0 0;
-  padding: 0;
-  list-style: none;
+// The kit chip drawn as the design's 36 px pill through its own custom properties: raised when off, inverse when
+// selected (the chip reads these from its host).
+.shortcut {
+  --hw-size-chip: 2.25rem;
+  --hw-type-chip: var(--hw-type-callout-strong);
+  --hw-chip-neutral: var(--hw-raised);
+  --hw-text-secondary: var(--hw-text-primary);
 }
 
-.hint {
-  margin-top: var(--hw-space-3);
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
-  line-height: 1.5;
-  // Reserve one line so the hint appearing or clearing causes no layout shift.
-  min-height: 1.5em;
+.shortcut.selected {
+  --hw-chip-neutral: var(--hw-inverse);
+  --hw-text-secondary: var(--hw-on-inverse);
+}
+
+hw-list-group {
+  margin-top: var(--hw-space-4);
+}
+
+// The kit checkbox drawn as the design's round tick: radius, colours and surface come from its own custom properties.
+.day {
+  --hw-radius-sm: 50%;
+  --hw-border: var(--hw-text-tertiary);
+  --hw-surface: transparent;
+  --hw-text: var(--hw-action);
+  --hw-bg: var(--hw-sheet);
+  padding: 0 var(--hw-row-pad-x);
+
+  & + & {
+    border-top: 1px solid var(--hw-sep-raised);
+  }
+}
+
+.day .name {
+  flex: 1;
+}
+
+.note {
+  margin-inline-start: var(--hw-space-3);
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-footnote);
+}
+
+.confirm {
+  display: block;
+  margin-top: var(--hw-space-4);
 }

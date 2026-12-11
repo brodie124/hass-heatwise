@@ -1,71 +1,24 @@
 import { DialogRef } from '@angular/cdk/dialog';
-import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Weekday, WEEKDAYS } from '../../core/api/models/common';
-import { ScheduleBlock, ScheduleDays } from '../../core/api/models/config';
+import { Weekday } from '../../core/api/models/common';
 import { BottomSheetService, OverlayHistoryService } from '../../shared/ui';
-import { BlockSheetComponent, BlockSheetData } from './block-sheet/block-sheet.component';
+import { BlockSheetComponent, BlockSheetData, BlockSheetResult } from './block-sheet/block-sheet.component';
 import { CopyDaysSheetComponent, CopyDaysSheetData } from './copy-days-sheet/copy-days-sheet.component';
-import { ScheduleDraft } from './model/schedule-draft';
 import { SCHEDULE_LOCALE } from './model/schedule-format.service';
+import { FakePage, button, buttonByText, settle, sheet } from './sheets.testing';
 
-const MONDAY: ScheduleBlock[] = [
-  { start: '00:00', target: 17 },
-  { start: '06:00', target: 17 },
-  { start: '08:00', target: 21 },
-  { start: '17:00', target: 'off' },
-];
+describe('Period edit sheet', () => {
+  let page: FakePage;
+  let ref: DialogRef<BlockSheetResult, BlockSheetComponent>;
+  let result: Promise<BlockSheetResult | undefined>;
 
-function week(): ScheduleDays {
-  const days = {} as ScheduleDays;
-  for (const day of WEEKDAYS)
-    days[day] = MONDAY.map(block => ({ ...block }));
-
-  return days;
-}
-
-async function settle(): Promise<void> {
-  TestBed.inject(ApplicationRef).tick();
-  await new Promise(resolve => setTimeout(resolve, 0));
-  TestBed.inject(ApplicationRef).tick();
-}
-
-const sheet = () => document.querySelector<HTMLElement>('.cdk-dialog-container');
-
-function click(selector: string): void {
-  (document.querySelector(selector) as HTMLElement).click();
-}
-
-function buttonWithText(text: string): HTMLElement | undefined {
-  return Array.from(document.querySelectorAll<HTMLElement>('hw-button, hw-icon-button, hw-chip, button.segment')).find(
-    el => (el.textContent ?? '').trim().includes(text) || el.querySelector(`[aria-label="${text}"]`) !== null,
-  );
-}
-
-function press(label: string): void {
-  const target = buttonWithText(label);
-  if (target === undefined)
-    throw new Error(`No control "${label}"`);
-
-  (target.querySelector('button') ?? target).click();
-}
-
-describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () => {
-  let draft: ScheduleDraft;
-  let ref: DialogRef<unknown, BlockSheetComponent>;
-
-  async function open(
-    index: number,
-    day: Weekday = 'mon',
-    min = 5,
-    max = 25,
-    extra: Partial<BlockSheetData> = {},
-  ): Promise<void> {
-    const data: BlockSheetData = { draft, day, index, min, max, unit: '°C', ...extra };
-    ref = TestBed.inject(BottomSheetService).open<BlockSheetComponent, unknown, BlockSheetData>(BlockSheetComponent, {
-      data,
+  async function open(extra: Partial<BlockSheetData> = {}): Promise<void> {
+    const sheets = TestBed.inject(BottomSheetService);
+    ref = sheets.open<BlockSheetComponent, BlockSheetResult, BlockSheetData>(BlockSheetComponent, {
+      data: page.data(extra),
       ariaLabelledBy: 'hw-block-sheet-title',
     });
+    result = sheets.closedAsync(ref);
     await settle();
   }
 
@@ -73,7 +26,7 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
     TestBed.configureTestingModule({ providers: [
       { provide: SCHEDULE_LOCALE, useValue: 'en-GB' },
     ] });
-    draft = new ScheduleDraft(week());
+    page = new FakePage();
   });
 
   afterEach(async () => {
@@ -81,202 +34,189 @@ describe('FR-518 block sheet (NAV-08: opened as a history-pushing sheet)', () =>
     await TestBed.inject(OverlayHistoryService).whenSettled();
   });
 
-  it('shows the block time range as the sheet title and the target with its unit', async () => {
-    await open(2);
-    expect(sheet()?.querySelector('h2')?.textContent).toContain('Block 08:00–17:00');
-    expect(sheet()?.querySelector('.target')?.textContent?.trim()).toBe('21 °C');
-    expect(sheet()?.getAttribute('aria-labelledby')).toBe('hw-block-sheet-title');
+  it('is labelled by its title (the range), has Done and no Cancel, and no Off toggle', async () => {
+    await open();
+    expect(sheet().getAttribute('aria-labelledby')).toBe('hw-block-sheet-title');
+    expect(sheet().querySelector('h2')?.textContent).toContain('08:00 – 17:00');
+    expect(buttonByText('Done')).toBeDefined();
+    expect(buttonByText('Cancel')).toBeUndefined();
+    expect(sheet().textContent).not.toContain('Off');
   });
 
-  describe('respect presence (More options)', () => {
-    const more = () => sheet()?.querySelector<HTMLButtonElement>('.more button') ?? null;
-    const chip = () => sheet()?.querySelector('.presence-chip') ?? null;
-    const body = () => sheet()?.querySelector<HTMLElement>('.more-body') ?? null;
-
-    it('is collapsed by default, with no chip for a default block', async () => {
-      await open(2, 'mon', 5, 25, { awayTemp: 16 });
-      expect(more()?.textContent).toContain('More options');
-      expect(more()?.getAttribute('aria-expanded')).toBe('false');
-      expect(body()?.hidden).toBe(true);
-      expect(chip()).toBeNull();
-    });
-
-    it('expands to the toggle and an away-temperature hint', async () => {
-      await open(2, 'mon', 5, 25, { awayTemp: 16 });
-      more()?.click();
-      await settle();
-      expect(more()?.getAttribute('aria-expanded')).toBe('true');
-      expect(body()?.hidden).toBe(false);
-      expect(body()?.textContent).toContain("Only when someone's home");
-      expect(body()?.textContent).toContain("Drops to 16 °C while everyone's away");
-    });
-
-    it('turns presence off in the draft, shows the chip while collapsed and omits the key again when turned on', async () => {
-      await open(2);
-      more()?.click();
-      await settle();
-      body()?.querySelector<HTMLElement>('button')?.click();
-      await settle();
-      expect(draft.days().mon[2].respect_presence).toBe(false);
-      expect(draft.isDirty()).toBe(true);
-      expect(body()?.textContent).toContain("Heats to 21 °C even when everyone's away");
-
-      more()?.click();
-      await settle();
-      expect(chip()?.textContent).toContain('Ignores presence');
-
-      more()?.click();
-      await settle();
-      body()?.querySelector<HTMLElement>('button')?.click();
-      await settle();
-      expect('respect_presence' in draft.days().mon[2]).toBe(false);
-      expect(draft.isDirty()).toBe(false);
-      expect(chip()).toBeNull();
-    });
-
-    it('shows the chip for a block that already ignores presence, still collapsed', async () => {
-      draft.setRespectPresence('mon', 2, false);
-      await open(2);
-      expect(chip()).not.toBeNull();
-      expect(more()?.getAttribute('aria-expanded')).toBe('false');
-    });
-
-    it('is hidden for an Off block and for a room with presence disabled', async () => {
-      await open(3);
-      expect(more()).toBeNull();
-      ref.close();
-      await TestBed.inject(OverlayHistoryService).whenSettled();
-
-      await open(2, 'mon', 5, 25, { presenceEnabled: false });
-      expect(more()).toBeNull();
-      expect(chip()).toBeNull();
-    });
+  it('shows the big temperature and steps it by 0.5 within the room range', async () => {
+    await open();
+    expect(sheet().querySelector('.temperature')?.textContent?.trim()).toBe('21.0°');
+    button('Raise temperature').click();
+    await settle();
+    expect(page.periods()[1].target).toBe(21.5);
+    expect(sheet().querySelector('.temperature')?.textContent?.trim()).toBe('21.5°');
+    button('Lower temperature').click();
+    button('Lower temperature').click();
+    await settle();
+    expect(page.periods()[1].target).toBe(20.5);
   });
 
-  it('steps the target by 0.5 with the + and − buttons, writing to the draft only (IR-04)', async () => {
-    await open(2);
-
-    press('Raise by 0.5');
-    await settle();
-    expect(draft.days().mon[2].target).toBe(21.5);
-    expect(sheet()?.querySelector('.target')?.textContent?.trim()).toBe('21.5 °C');
-
-    press('Lower by 0.5');
-    press('Lower by 0.5');
-    await settle();
-    expect(draft.days().mon[2].target).toBe(20.5);
-    expect(draft.isDirty()).toBe(true);
-  });
-
-  it('stops at the room range: + is disabled at the maximum (IR-05)', async () => {
-    await open(2, 'mon', 5, 21);
-    const plus = buttonWithText('Raise by 0.5') as HTMLElement;
-    expect(plus.classList.contains('hw-inactive')).toBe(true);
-    press('Raise by 0.5');
-    expect(draft.days().mon[2].target).toBe(21);
-  });
-
-  it('switches a block to Off and back to the last temperature', async () => {
-    await open(2);
-
-    press('Off');
-    await settle();
-    expect(draft.days().mon[2].target).toBe('off');
-    expect(sheet()?.querySelector('.target')?.textContent?.trim()).toBe('Off');
-    expect(buttonWithText('Raise by 0.5')).toBeUndefined();
-
-    press('Temperature');
-    await settle();
-    expect(draft.days().mon[2].target).toBe(21);
-  });
-
-  it('splits the block in the middle on the grid and keeps editing the first half', async () => {
-    await open(2);
-
-    press('Split this block');
-    await settle();
-    press('Split');
-    await settle();
-
-    expect(draft.days().mon.map(block => block.start)).toEqual([
-      '00:00',
-      '06:00',
-      '08:00',
-      '12:30',
-      '17:00',
+  it('disables - at the room minimum and + at the maximum, and never reaches Off', async () => {
+    page.periods.set([
+      { start: 0, end: 60, target: 5.5, respectPresence: true },
     ]);
-    expect(draft.days().mon[3].target).toBe(21);
-    expect(sheet()?.querySelector('h2')?.textContent).toContain('Block 08:00–12:30');
-    // Split returns to the block screen, on the first half.
-    expect(buttonWithText('Done')).toBeDefined();
-    expect(sheet()?.querySelector('.split-title')).toBeNull();
-  });
-
-  it('offers Merge only next to a block with the same target, and merges on request', async () => {
-    await open(1);
-    expect(buttonWithText('Merge with previous')).toBeDefined();
-    expect(buttonWithText('Merge with next')).toBeUndefined();
-
-    press('Merge with previous');
+    page.index.set(0);
+    await open();
+    button('Lower temperature').click();
     await settle();
+    expect(page.periods()[0].target).toBe(5);
+    expect(button('Lower temperature').disabled).toBe(true);
+    button('Lower temperature').click();
+    expect(page.periods()[0].target).toBe(5);
 
-    expect(draft.days().mon.map(block => block.start)).toEqual([
-      '00:00',
-      '08:00',
-      '17:00',
+    page.periods.set([
+      { start: 0, end: 60, target: 24.5, respectPresence: true },
     ]);
-    expect(sheet()).toBeNull();
-  });
-
-  it('deletes a block into the previous one and closes the sheet', async () => {
-    await open(2);
-    press('Delete block');
     await settle();
-    expect(draft.days().mon.map(block => block.start)).toEqual([
-      '00:00',
-      '06:00',
-      '17:00',
-    ]);
-    expect(sheet()).toBeNull();
+    ref.close();
+    await TestBed.inject(OverlayHistoryService).whenSettled();
+    await open({ max: 24.5 });
+    expect(button('Raise temperature').disabled).toBe(true);
   });
 
-  it('fixes the first start and the last end, and lists only grid times that keep the neighbours valid', async () => {
-    await open(0);
-    const first = ref.componentInstance as unknown as { startFixed(): boolean; endOptions(): { value: number }[] };
-    expect(first.startFixed()).toBe(true);
-    expect(first.endOptions()[0].value).toBe(15);
-    expect(first.endOptions()[first.endOptions().length - 1].value).toBe(465);
+  it('moves start and end by 15 minutes, clamped by the neighbours', async () => {
+    await open();
+    button('Start 15 minutes later').click();
+    await settle();
+    expect(page.periods()[1].start).toBe(495);
+    expect(button('Start 15 minutes earlier').disabled).toBe(false);
+    // The previous period ends at 08:00 and touches: the start can reach it, no further, and the end stops at 17:00 (gap).
+    button('End 15 minutes earlier').click();
+    await settle();
+    expect(page.periods()[1].end).toBe(1005);
+    expect(sheet().querySelector('[aria-label="Starts 08:15"]')).not.toBeNull();
+    expect(sheet().querySelector('[aria-label="Ends 16:45"]')).not.toBeNull();
   });
 
-  it('moves the start and end through the time fields (keyboard alternative to dragging)', async () => {
-    await open(2);
-    const instance = ref.componentInstance as unknown as { setStart(v: number): void; setEnd(v: number): void };
+  it('disables the steppers at the bounds', async () => {
+    page.index.set(0);
+    await open();
+    // The first period of this fake day starts at 06:00 with free time before it.
+    expect(button('Start 15 minutes earlier').disabled).toBe(false);
+    // It ends where the next one starts.
+    expect(button('End 15 minutes later').disabled).toBe(true);
+    // 2 h long: the start may move later.
+    expect(button('Start 15 minutes later').disabled).toBe(false);
+  });
 
-    instance.setStart(450);
-    expect(draft.days().mon[2].start).toBe('07:30');
-    instance.setEnd(1000);
-    expect(draft.days().mon[3].start).toBe('16:40'.replace('16:40', '16:45'));
+  describe('Only when someone is home', () => {
+    const toggle = () => sheet().querySelector<HTMLButtonElement>('button[role="switch"]');
+
+    it('is on with a caption that mentions the away temperature', async () => {
+      await open({ awayTemp: 16 });
+      expect(toggle()?.getAttribute('aria-checked')).toBe('true');
+      expect(sheet().textContent).toContain("Drops to 16.0° while everyone's away. Heats to 21.0° when someone's home.");
+    });
+
+    it('without an away temperature says it turns off', async () => {
+      await open();
+      expect(sheet().textContent).toContain("Turns off while everyone's away.");
+    });
+
+    it('turns off through apply and updates the caption', async () => {
+      await open();
+      toggle()?.click();
+      await settle();
+      expect(page.periods()[1].respectPresence).toBe(false);
+      expect(toggle()?.getAttribute('aria-checked')).toBe('false');
+      expect(sheet().textContent).toContain("Heats to 21.0° even when everyone's away.");
+    });
+
+    it('is hidden when presence is disabled for the room', async () => {
+      await open({ presenceEnabled: false });
+      expect(toggle()).toBeNull();
+    });
+  });
+
+  describe('merge', () => {
+    it('offers both neighbours with their merged range', async () => {
+      await open();
+      expect(sheet().textContent).toContain('Merge with previous');
+      expect(sheet().textContent).toContain('06:00 – 17:00');
+      expect(sheet().textContent).toContain('Merge with next');
+      expect(sheet().textContent).toContain('08:00 – 22:00');
+    });
+
+    it('offers only the existing neighbour', async () => {
+      page.index.set(0);
+      await open();
+      expect(sheet().textContent).not.toContain('Merge with previous');
+      expect(sheet().textContent).toContain('Merge with next');
+    });
+
+    it('keeps the sheet open on the merged period', async () => {
+      await open();
+      sheet().querySelectorAll<HTMLButtonElement>('hw-list-row button')[0].click();
+      await settle();
+      expect(page.periods().length).toBe(2);
+      expect(page.index()).toBe(0);
+      expect(sheet()).not.toBeNull();
+      expect(sheet().querySelector('h2')?.textContent).toContain('06:00 – 17:00');
+    });
+  });
+
+  it('Delete closes with deleted', async () => {
+    await open();
+    buttonByText('Delete period')?.click();
+    await settle();
+    expect(page.periods().length).toBe(2);
+    expect(await result).toBe('deleted');
+  });
+
+  it('Done closes without a result', async () => {
+    await open();
+    buttonByText('Done')?.click();
+    expect(await result).toBeUndefined();
+  });
+
+  it('closes when the selection disappears (undo from outside)', async () => {
+    await open();
+    page.index.set(null);
+    await settle();
+    expect(await result).toBeUndefined();
+  });
+
+  it('read-only disables every edit', async () => {
+    await open({ readOnly: true });
+    for (const label of [
+      'Lower temperature',
+      'Raise temperature',
+      'Start 15 minutes later',
+      'End 15 minutes earlier',
+    ])
+      expect(button(label).disabled).toBe(true);
+
+    expect(buttonByText('Split')?.disabled).toBe(true);
+    expect(buttonByText('Delete period')?.disabled).toBe(true);
+    sheet().querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
+    expect(page.applied.length).toBe(0);
   });
 });
 
-describe('FR-519 copy-to sheet: Weekdays, Weekend and All days shortcuts', () => {
+describe('Copy days sheet', () => {
   let ref: DialogRef<Weekday[], CopyDaysSheetComponent>;
+  let result: Promise<Weekday[] | undefined>;
 
-  async function open(source: Weekday): Promise<void> {
-    const data: CopyDaysSheetData = { source };
-    const service = TestBed.inject(BottomSheetService);
-    ref = service.open<CopyDaysSheetComponent, Weekday[], CopyDaysSheetData>(CopyDaysSheetComponent, {
-      data,
+  async function open(source: Weekday = 'mon'): Promise<void> {
+    const sheets = TestBed.inject(BottomSheetService);
+    ref = sheets.open<CopyDaysSheetComponent, Weekday[], CopyDaysSheetData>(CopyDaysSheetComponent, {
+      data: { source },
       ariaLabelledBy: 'hw-copy-sheet-title',
     });
+    result = sheets.closedAsync(ref);
     await settle();
   }
 
-  const checked = () =>
-    Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
-      .map((input, i) => (input.checked ? i : -1))
-      .filter(i => i >= 0);
-  const names = () => Array.from(document.querySelectorAll('hw-checkbox')).map(el => el.textContent?.trim());
+  const rows = () => Array.from(sheet().querySelectorAll<HTMLElement>('hw-checkbox'));
+  const input = (name: string) =>
+    rows().find(r => r.textContent?.includes(name))?.querySelector('input') as HTMLInputElement;
+  const pill = (text: string) => buttonByText(text) as HTMLButtonElement;
+  const confirm = () => sheet().querySelector<HTMLButtonElement>('hw-button.confirm button') as HTMLButtonElement;
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [
@@ -289,66 +229,66 @@ describe('FR-519 copy-to sheet: Weekdays, Weekend and All days shortcuts', () =>
     await TestBed.inject(OverlayHistoryService).whenSettled();
   });
 
-  it('lists the other six days and never the source day', async () => {
-    await open('tue');
-    expect(names()).toEqual([
-      'Monday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ]);
-    expect(sheet()?.querySelector('h2')?.textContent).toContain('Copy Tuesday to…');
+  it('is titled and has Cancel, three pills and seven day rows with the source ticked and greyed', async () => {
+    await open();
+    expect(sheet().querySelector('h2')?.textContent).toContain('Copy Monday to…');
+    expect(buttonByText('Cancel')).toBeDefined();
+    expect(rows().length).toBe(7);
+    expect(input('Monday').disabled).toBe(true);
+    expect(input('Monday').checked).toBe(true);
+    expect(rows()[0].textContent).toContain('Copying from');
+    expect(input('Tuesday').checked).toBe(false);
   });
 
-  it('Weekdays selects Monday to Friday except the source', async () => {
-    await open('tue');
-    click('.shortcut-weekdays button');
+  it('shows Choose days, disabled, until a day is picked, then the count', async () => {
+    await open();
+    expect(confirm().textContent?.trim()).toBe('Choose days');
+    expect(confirm().disabled).toBe(true);
+    input('Tuesday').click();
     await settle();
-    expect(checked()).toEqual([
-      0,
-      1,
-      2,
-      3,
-    ]);
+    expect(confirm().textContent?.trim()).toBe('Copy to 1 day');
+    input('Friday').click();
+    await settle();
+    expect(confirm().textContent?.trim()).toBe('Copy to 2 days');
   });
 
-  it('Weekend selects Saturday and Sunday and All days selects every other day', async () => {
-    await open('tue');
-    click('.shortcut-weekend button');
+  it('shortcuts select their days without the source and show as pressed', async () => {
+    await open();
+    pill('Weekdays').click();
     await settle();
-    expect(checked()).toEqual([
-      4,
-      5,
-    ]);
-
-    click('.shortcut-all button');
+    expect(pill('Weekdays').getAttribute('aria-pressed')).toBe('true');
+    expect(input('Monday').checked).toBe(true);
+    expect(confirm().textContent?.trim()).toBe('Copy to 4 days');
+    pill('All days').click();
     await settle();
-    expect(checked()).toEqual([
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-    ]);
+    expect(confirm().textContent?.trim()).toBe('Copy to 6 days');
+    expect(pill('All days').getAttribute('aria-pressed')).toBe('true');
+    expect(pill('Weekdays').getAttribute('aria-pressed')).toBe('false');
+    pill('All days').click();
+    await settle();
+    expect(confirm().textContent?.trim()).toBe('Choose days');
   });
 
-  it('keeps Copy disabled until a day is chosen and closes with the chosen days', async () => {
-    await open('tue');
-    const copy = buttonWithText('Copy') as HTMLElement;
-    expect(copy.classList.contains('hw-inactive')).toBe(true);
-
-    (document.querySelectorAll('hw-checkbox input')[1] as HTMLInputElement).click();
+  it('closes with the chosen days, never the source', async () => {
+    await open();
+    pill('All days').click();
     await settle();
-    expect(copy.classList.contains('hw-inactive')).toBe(false);
-
-    const closed = TestBed.inject(BottomSheetService).closedAsync(ref);
-    (copy.querySelector('button') as HTMLElement).click();
-    const result = await closed;
-    expect(result).toEqual([
+    confirm().click();
+    expect(await result).toEqual([
+      'tue',
       'wed',
+      'thu',
+      'fri',
+      'sat',
+      'sun',
     ]);
+  });
+
+  it('Cancel closes with nothing', async () => {
+    await open();
+    pill('Weekend').click();
+    await settle();
+    buttonByText('Cancel')?.click();
+    expect(await result).toBeUndefined();
   });
 });

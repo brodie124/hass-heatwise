@@ -1,168 +1,167 @@
 <hw-sheet-header
   [heading]="title()"
   [headingId]="titleId"
+  [done]="true"
 />
 
-@if (screen() === 'main') {
-  <div class="section">
-    <hw-segmented-control
-      [label]="s.targetMode"
-      [options]="modeOptions"
-      [value]="mode()"
-      (valueChange)="setMode($event)"
-    />
-    @if (!isOff()) {
-      <hw-stepper
-        [label]="s.targetMode"
-        [valueText]="targetText()"
-        [decreaseLabel]="s.decrease"
-        [increaseLabel]="s.increase"
-        [canDecrease]="canLower()"
-        [canIncrease]="canRaise()"
-        (decrease)="step(-1)"
-        (increase)="step(1)"
-      />
-    } @else {
-      <p
-        class="target"
-        aria-live="polite"
-      >
-        {{ targetText() }}
-      </p>
-    }
-  </div>
-
-  <div class="section times">
-    <hw-select
-      [label]="s.startTime"
-      [options]="startOptions()"
-      [value]="view()?.start ?? null"
-      [disabled]="startFixed()"
-      [hint]="startFixed() ? s.firstBlockFixed : null"
-      (valueChange)="setStart($event)"
-    />
-    <hw-select
-      [label]="s.endTime"
-      [options]="endOptions()"
-      [value]="view()?.end ?? null"
-      [disabled]="endFixed()"
-      (valueChange)="setEnd($event)"
-    />
-  </div>
-
-  @if (showPresence()) {
-    <div class="section options">
-      <div class="options-head">
-        <hw-button
-          class="more"
-          variant="text"
-          [icon]="moreOpen() ? 'chevron-down' : 'chevron-right'"
-          [ariaExpanded]="moreOpen()"
-          ariaControls="hw-block-more"
-          (click)="toggleMore()"
-        >
-          {{ s.moreOptions }}
-        </hw-button>
-        @if (!respectPresence()) {
-          <span class="presence-chip">{{ s.ignoresPresenceChip }}</span>
-        }
-      </div>
-      <div
-        id="hw-block-more"
-        class="more-body"
-        [hidden]="!moreOpen()"
-      >
-        <hw-toggle
-          [checked]="respectPresence()"
-          (checkedChange)="setRespectPresence($event)"
-        >
-          {{ s.respectPresenceLabel }}
-        </hw-toggle>
-        <p class="hint">{{ presenceHint() }}</p>
-      </div>
-    </div>
-  }
-
-  <div class="section">
-    @if (canSplit()) {
-      <hw-button
-        class="open-split"
-        variant="secondary"
-        (click)="openSplit()"
-      >
-        {{ s.splitDisclosure }}
-      </hw-button>
-    } @else {
-      <p class="hint">{{ s.splitHintFull }}</p>
-    }
-    <p class="hint">{{ s.deleteHint }}</p>
-  </div>
-
-  <hw-sheet-action-bar>
-    <hw-button
-      hwActionStart
-      variant="danger"
-      icon="trash"
-      [disabled]="!canDelete()"
-      (click)="delete()"
+<div class="value">
+  <hw-icon-button
+    icon="minus"
+    variant="raised"
+    size="lg"
+    [label]="s.decreaseTemperature"
+    [disabled]="!canLower()"
+    (click)="stepTemperature(-1)"
+  />
+  <div class="reading">
+    <div
+      class="temperature"
+      aria-live="polite"
+      [style.color]="bandColour()"
     >
-      {{ s.deleteBlock }}
-    </hw-button>
-    @if (canMergePrevious()) {
-      <hw-button
-        variant="secondary"
-        (click)="merge(-1)"
-      >
-        {{ s.mergePrevious }}
-      </hw-button>
-    }
-    @if (canMergeNext()) {
-      <hw-button
-        variant="secondary"
-        (click)="merge(1)"
-      >
-        {{ s.mergeNext }}
-      </hw-button>
-    }
-    <hw-button
-      variant="primary"
-      (click)="done()"
-    >
-      {{ s.done }}
-    </hw-button>
-  </hw-sheet-action-bar>
-} @else {
-  <div class="section split-screen">
-    <div class="split-head">
-      <hw-button
-        variant="secondary"
-        icon="back"
-        (click)="closeSplit()"
-      >
-        {{ s.splitBack }}
-      </hw-button>
-      <h3
-        class="split-title"
-        tabindex="-1"
-      >
-        {{ s.splitTitle }}
-      </h3>
+      {{ targetText() }}
     </div>
-    <hw-field-action-row>
-      <hw-select
-        [label]="s.splitAt"
-        [options]="splitOptions()"
-        [value]="splitAt()"
-        [hint]="s.splitHint"
-        (valueChange)="chooseSplit($event)"
-      />
-      <hw-button
-        hwFieldAction
-        variant="secondary"
-        (click)="split()"
-      >
-        {{ s.split }}
-      </hw-button>
-    </hw-field-action-row>
+    <div class="band">{{ bandName() }}</div>
   </div>
+  <hw-icon-button
+    icon="plus"
+    variant="raised"
+    size="lg"
+    [label]="s.increaseTemperature"
+    [disabled]="!canRaise()"
+    (click)="stepTemperature(1)"
+  />
+</div>
+
+<hw-list-group [raised]="true">
+  <div
+    class="stepper-row"
+    role="group"
+    [attr.aria-label]="startLabel()"
+  >
+    <span class="label">{{ s.starts }}</span>
+    <hw-icon-button
+      icon="minus"
+      tone="muted"
+      [label]="s.startEarlier"
+      [disabled]="!canStartEarlier()"
+      (click)="moveStartBy(-1)"
+    />
+    <span class="time">{{ startText() }}</span>
+    <hw-icon-button
+      icon="plus"
+      tone="muted"
+      [label]="s.startLater"
+      [disabled]="!canStartLater()"
+      (click)="moveStartBy(1)"
+    />
+  </div>
+  <div
+    class="stepper-row"
+    role="group"
+    [attr.aria-label]="endLabel()"
+  >
+    <span class="label">{{ s.ends }}</span>
+    <hw-icon-button
+      icon="minus"
+      tone="muted"
+      [label]="s.endEarlier"
+      [disabled]="!canEndEarlier()"
+      (click)="moveEndBy(-1)"
+    />
+    <span class="time">{{ endText() }}</span>
+    <hw-icon-button
+      icon="plus"
+      tone="muted"
+      [label]="s.endLater"
+      [disabled]="!canEndLater()"
+      (click)="moveEndBy(1)"
+    />
+  </div>
+</hw-list-group>
+
+@if (showPresence()) {
+  <hw-list-group
+    [raised]="true"
+    [footer]="presenceCaption()"
+  >
+    <hw-toggle
+      [row]="true"
+      [checked]="respectPresence()"
+      [disabled]="readOnly"
+      (checkedChange)="setPresence($event)"
+    >
+      <hw-icon name="house" />
+      {{ s.onlyWhenHome }}
+    </hw-toggle>
+  </hw-list-group>
 }
+
+<hw-list-group [raised]="true">
+  <div
+    class="stepper-row split-row"
+    role="group"
+    [attr.aria-label]="s.splitAt + ' ' + splitText()"
+  >
+    <span
+      class="label"
+      [class.muted]="!canSplit()"
+    >
+      {{ s.splitAt }}
+    </span>
+    <hw-icon-button
+      icon="minus"
+      tone="muted"
+      [label]="s.splitEarlier"
+      [disabled]="!canSplitEarlier()"
+      (click)="moveSplit(-1)"
+    />
+    <span
+      class="time"
+      [class.muted]="!canSplit()"
+    >
+      {{ splitText() }}
+    </span>
+    <hw-icon-button
+      icon="plus"
+      tone="muted"
+      [label]="s.splitLater"
+      [disabled]="!canSplitLater()"
+      (click)="moveSplit(1)"
+    />
+    <hw-button
+      variant="text"
+      [disabled]="!canSplit()"
+      (click)="split()"
+    >
+      {{ s.split }}
+    </hw-button>
+  </div>
+  @if (mergePrevious(); as range) {
+    <hw-list-row
+      kind="action"
+      [interactive]="true"
+      [text]="s.mergePrevious"
+      [value]="range"
+      [disabled]="readOnly"
+      (click)="merge(-1)"
+    />
+  }
+  @if (mergeNext(); as range) {
+    <hw-list-row
+      kind="action"
+      [interactive]="true"
+      [text]="s.mergeNext"
+      [value]="range"
+      [disabled]="readOnly"
+      (click)="merge(1)"
+    />
+  }
+  <hw-list-row
+    kind="destructive"
+    [interactive]="true"
+    [text]="s.deletePeriod"
+    [disabled]="readOnly"
+    (click)="delete()"
+  />
+</hw-list-group>

@@ -2,71 +2,64 @@
   display: block;
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-3);
-  margin-top: var(--hw-space-4);
+hw-list-group {
+  margin-top: var(--hw-space-3);
 }
 
-.target {
-  flex: 1;
-  font-size: var(--hw-font-size-xl);
-  font-weight: var(--hw-font-weight-bold);
+.value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-top: var(--hw-space-3);
+}
+
+.reading {
+  width: 132px;
   text-align: center;
 }
 
-.times {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+.temperature {
+  font: var(--hw-type-display);
+  font-size: 3.5rem;
+  font-weight: 300;
+  letter-spacing: var(--hw-ls-display);
+  line-height: 1;
 }
 
-.hint {
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
+.band {
+  margin-top: var(--hw-space-2);
+  color: var(--hw-text-secondary);
+  font: var(--hw-type-footnote);
 }
 
-.split-head {
+.stepper-row {
   display: flex;
   align-items: center;
-  gap: var(--hw-space-3);
-}
+  min-height: var(--hw-size-row-sheet);
+  padding: 0 6px 0 var(--hw-row-pad-x);
 
-.split-title {
-  margin: 0;
-  font-size: var(--hw-font-size-lg);
-  font-weight: var(--hw-font-weight-bold);
-
-  &:focus {
-    outline: none;
+  & + & {
+    border-top: 1px solid var(--hw-sep-raised);
   }
 }
 
-.options {
-  gap: var(--hw-space-2);
+.label {
+  flex: 1;
+  min-width: 0;
+  font: var(--hw-type-body);
 }
 
-.options-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--hw-space-3);
+.time {
+  min-width: 56px;
+  font: var(--hw-type-callout-strong);
+  text-align: center;
 }
 
-.presence-chip {
-  padding: var(--hw-space-1) var(--hw-space-2);
-  border: 1px solid var(--hw-border);
-  border-radius: var(--hw-radius-pill);
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
+.muted {
+  color: var(--hw-text-disabled);
 }
 
-.more-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-2);
-
-  &[hidden] {
-    display: none;
-  }
+.split-row {
+  border-top: 0;
 }

@@ -1,73 +1,93 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
+  Signal,
   computed,
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { Weekday } from '../../../core/api/models/common';
-import { STRINGS } from '../../../core/strings/strings';
+import { SCHEDULE_SHEET_STRINGS } from '../../../core/strings/en/schedule-sheets';
 import {
   ButtonComponent,
-  FieldActionRowComponent,
   HW_DIALOG_DATA,
   HwDialogRef,
-  OptionValue,
-  SegmentOption,
-  SegmentedControlComponent,
-  SelectComponent,
-  SelectOption,
-  SheetActionBarComponent,
+  IconButtonComponent,
+  IconComponent,
+  ListGroupComponent,
+  ListRowComponent,
   SheetHeaderComponent,
-  StepperComponent,
   ToggleComponent,
 } from '../../../shared/ui';
 import {
-  boundaryRange,
-  canMerge,
-  clampTarget,
-  middleSplit,
+  PeriodEdit,
+  defaultSplitAt,
+  deletePeriod,
+  mergeWithNext,
+  mergeWithPrevious,
+  mergedRange,
+  moveEnd,
+  moveStart,
+  periodBounds,
+  setRespectPresence,
+  setTarget,
+  splitPeriod,
   splitPoints,
-  stepTarget,
-  toBlockViews,
-} from '../model/day-ops';
-import { ScheduleDraft } from '../model/schedule-draft';
+} from '../model/period-ops';
+import { Period, TemperatureBand, temperatureBand } from '../model/periods';
 import { ScheduleFormatService } from '../model/schedule-format.service';
-import { GRID_MINUTES } from '../model/time';
+import { GRID_MINUTES, TARGET_STEP, clamp } from '../model/time';
 
+// SHEET CONTRACT with the Schedule page: the sheet reads the live periods and selection and runs every edit through
+// `apply`, which the page binds to the day (or the whole Repeat group), the undo history and the selection.
 export interface BlockSheetData {
-  draft: ScheduleDraft;
-  day: Weekday;
-  // Index of the block in the day's list when the sheet opened.
-  index: number;
-  // The room's range (IR-05) and the display unit ("°C").
+  // Live periods of the day/group being edited (what the page shows), and the selected index.
+  periods?: Signal<readonly Period[]>;
+  // @deprecated The old page passes a plain number (and `draft`/`day`); p5 passes the Signal. Remove the number
+  // (and the two legacy fields below) once the redesigned Schedule page is merged.
+  index: Signal<number | null> | number;
+  // Applies one edit (a period-op bound to the current periods) to the day or whole group: the page runs
+  // editGroup(...), pushes undo history, updates periods/index. Returns false for a no-op.
+  apply?: (edit: (periods: readonly Period[]) => PeriodEdit | null) => boolean;
+  // Room range (IR-05) and display unit ("°C"/"°F"); presence option hidden when presenceEnabled is false.
   min: number;
   max: number;
   unit: string;
-  // The room's presence setting; the "respect presence" option is hidden when it is off. Omitted means on.
   presenceEnabled?: boolean;
-  // The room's away temperature in the display unit, for the hint; null/omitted when not known.
   awayTemp?: number | null;
+  readOnly?: boolean;
+  // @deprecated Old page call site only; ignored by the sheet. Remove with the page's old call.
+  draft?: unknown;
+  // @deprecated See `draft`.
+  day?: unknown;
 }
+
+// Close result: 'deleted' when the user deleted the period (the page then shows the "Period deleted" toast with Undo);
+// undefined otherwise (Done / scrim / Back).
+export type BlockSheetResult = 'deleted' | undefined;
 
 export const BLOCK_SHEET_TITLE_ID = 'hw-block-sheet-title';
 
-// The block sheet (S-03, NAV-08: opened through BottomSheetService, so Back closes it). Edits apply to the draft
-// at once (Undo is on the page); the sheet is closed with Done. Delete and Merge close it, because the block is gone.
+const BAND_COLOURS: Record<TemperatureBand, string> = {
+  frost: 'var(--hw-band-frost)',
+  eco: 'var(--hw-band-eco)',
+  comfort: 'var(--hw-band-comfort)',
+  warm: 'var(--hw-band-warm)',
+  off: 'var(--hw-text-primary)',
+};
+
+// The Period edit sheet (S-03, NAV-08: opened through BottomSheetService, so Back closes it). Edits apply live, there is
+// no Cancel; Done closes. Off is the gap between periods, so there is no Off toggle any more.
 @Component({
   selector: 'hw-block-sheet',
   imports: [
     ButtonComponent,
-    FieldActionRowComponent,
-    SegmentedControlComponent,
-    SelectComponent,
-    SheetActionBarComponent,
+    IconButtonComponent,
+    IconComponent,
+    ListGroupComponent,
+    ListRowComponent,
     SheetHeaderComponent,
-    StepperComponent,
     ToggleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,197 +95,201 @@ export const BLOCK_SHEET_TITLE_ID = 'hw-block-sheet-title';
   styleUrl: './block-sheet.component.less',
 })
 export class BlockSheetComponent {
-  private readonly _ref = inject<HwDialogRef<void, BlockSheetComponent>>(HwDialogRef);
+  private readonly _ref = inject<HwDialogRef<BlockSheetResult, BlockSheetComponent>>(HwDialogRef);
   private readonly _format = inject(ScheduleFormatService);
   private readonly _chosenSplit = signal<number | null>(null);
-  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly _injector = inject(Injector);
-
-  // The sheet swaps its content between the block screen and the split screen; the header (and so the dialog's
-  // accessible name) stays the same on both.
-  protected readonly screen = signal<'main' | 'split'>('main');
+  private readonly _numbers = new Intl.NumberFormat(this._format.locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   protected readonly data = inject<BlockSheetData>(HW_DIALOG_DATA);
-  protected readonly s = inject(STRINGS).schedule;
+  protected readonly s = SCHEDULE_SHEET_STRINGS;
   protected readonly titleId = BLOCK_SHEET_TITLE_ID;
+  protected readonly readOnly = this.data.readOnly === true;
 
-  private readonly _blocks = computed(() => this.data.draft.days()[this.data.day]);
-  private readonly _lastNumeric = signal<number>(clampTarget(20, this.data.min, this.data.max));
+  private readonly _periods: Signal<readonly Period[]> = this.data.periods ?? signal<readonly Period[]>([]);
+  private readonly _index: Signal<number | null> = typeof this.data.index === 'number'
+    ? signal(this.data.index)
+    : this.data.index;
 
-  protected readonly view = computed(() => toBlockViews(this._blocks())[this.data.index] ?? null);
-  protected readonly isOff = computed(() => this.view()?.target === 'off');
-  // Presence cannot change Off, and a room with presence disabled never goes Away: no option then.
-  protected readonly showPresence = computed(() => !this.isOff() && this.data.presenceEnabled !== false);
-  protected readonly respectPresence = computed(() => this.view()?.respectPresence !== false);
-  protected readonly moreOpen = signal(false);
-  protected readonly presenceHint = computed(() => {
+  protected readonly period = computed<Period | null>(() => {
+    const index = this._index();
+    return index === null ? null : (this._periods()[index] ?? null);
+  });
+  protected readonly title = computed(() => {
+    const period = this.period();
+    return period === null ? '' : this.s.periodTitle(this._format.time(period.start), this._format.time(period.end));
+  });
+
+  protected readonly targetText = computed(() => this.degrees(this.period()?.target ?? 0));
+  protected readonly band = computed(() => temperatureBand(this.period()?.target ?? 0));
+  protected readonly bandColour = computed(() => BAND_COLOURS[this.band()]);
+  protected readonly bandName = computed(() => {
+    switch (this.band()) {
+      case 'frost':
+        return this.s.bandFrost;
+      case 'eco':
+        return this.s.bandEco;
+      case 'comfort':
+        return this.s.bandComfort;
+      default:
+        return this.s.bandWarm;
+    }
+  });
+  protected readonly canLower = computed(() => !this.readOnly && (this.period()?.target ?? 0) > this.data.min);
+  protected readonly canRaise = computed(() => !this.readOnly && (this.period()?.target ?? 0) < this.data.max);
+
+  protected readonly startText = computed(() => this._format.time(this.period()?.start ?? 0));
+  protected readonly endText = computed(() => this._format.time(this.period()?.end ?? 0));
+  protected readonly startLabel = computed(() => this.s.timeValue(this.s.starts, this.startText()));
+  protected readonly endLabel = computed(() => this.s.timeValue(this.s.ends, this.endText()));
+  private readonly _bounds = computed(() => {
+    const index = this._index();
+    return index === null ? null : periodBounds(this._periods(), index);
+  });
+  protected readonly canStartEarlier = computed(() => this.canMove(this.period()?.start, this._bounds()?.startMin, -1));
+  protected readonly canStartLater = computed(() => this.canMove(this.period()?.start, this._bounds()?.startMax, 1));
+  protected readonly canEndEarlier = computed(() => this.canMove(this.period()?.end, this._bounds()?.endMin, -1));
+  protected readonly canEndLater = computed(() => this.canMove(this.period()?.end, this._bounds()?.endMax, 1));
+
+  protected readonly showPresence = computed(() => this.data.presenceEnabled !== false);
+  protected readonly respectPresence = computed(() => this.period()?.respectPresence !== false);
+  protected readonly presenceCaption = computed(() => {
     if (!this.respectPresence())
-      return this.s.respectPresenceOff(this.targetText());
+      return this.s.presenceOffCaption(this.targetText());
 
     const away = this.data.awayTemp;
-    return this.s.respectPresenceOn(
-      typeof away === 'number' ? this._format.targetWithUnit(away, this.data.unit) : null,
+    return this.s.presenceOnCaption(
+      this.targetText(),
+      typeof away === 'number' ? this.degrees(away) : null,
     );
   });
-  protected readonly mode = computed<OptionValue>(() => (this.isOff() ? 'off' : 'temperature'));
-  protected readonly modeOptions: SegmentOption[] = [
-    { value: 'temperature', label: this.s.modeTemperature },
-    { value: 'off', label: this.s.modeOff },
-  ];
-  protected readonly title = computed(() => {
-    const view = this.view();
-    return view === null ? '' : this.s.blockTitle(this._format.time(view.start), this._format.time(view.end));
-  });
-  protected readonly targetText = computed(() => {
-    const view = this.view();
-    return view === null ? '' : this._format.targetWithUnit(view.target, this.data.unit);
-  });
-  protected readonly canLower = computed(() => {
-    const target = this.view()?.target;
-    return typeof target === 'number' && target > this.data.min;
-  });
-  protected readonly canRaise = computed(() => {
-    const target = this.view()?.target;
-    return typeof target === 'number' && target < this.data.max;
-  });
 
-  // Start and end are keyboard-accessible alternatives to dragging; only grid times that keep the neighbours valid
-  // are offered (SCH-3, SCH-4). The first start and the last end are fixed (00:00, 24:00).
-  protected readonly startOptions = computed<SelectOption[]>(() => {
-    const view = this.view();
-    const range = boundaryRange(this._blocks(), this.data.index);
-    if (view === null)
-      return [];
-
-    return range === null ? [
-      { value: view.start, label: this._format.time(view.start) },
-    ] : this.timesBetween(range);
+  private readonly _splitPoints = computed(() => {
+    const index = this._index();
+    return index === null ? [] : splitPoints(this._periods(), index);
   });
-  protected readonly endOptions = computed<SelectOption[]>(() => {
-    const view = this.view();
-    const range = boundaryRange(this._blocks(), this.data.index + 1);
-    if (view === null)
-      return [];
-
-    return range === null ? [
-      { value: view.end, label: this._format.time(view.end) },
-    ] : this.timesBetween(range);
-  });
-  protected readonly startFixed = computed(() => this.data.index === 0);
-  protected readonly endFixed = computed(() => this.data.index + 1 >= this._blocks().length);
-
-  protected readonly splitOptions = computed<SelectOption[]>(() =>
-    splitPoints(this._blocks(), this.data.index).map(at => ({ value: at, label: this._format.time(at) })),
-  );
   protected readonly splitAt = computed<number | null>(() => {
-    const points = splitPoints(this._blocks(), this.data.index);
     const chosen = this._chosenSplit();
-    return chosen !== null && points.includes(chosen) ? chosen : middleSplit(this._blocks(), this.data.index);
+    if (chosen !== null && this._splitPoints().includes(chosen))
+      return chosen;
+
+    const index = this._index();
+    return index === null ? null : defaultSplitAt(this._periods(), index);
   });
-  protected readonly canSplit = computed(() => this.splitAt() !== null);
-  protected readonly canMergePrevious = computed(() => canMerge(this._blocks(), this.data.index, -1));
-  protected readonly canMergeNext = computed(() => canMerge(this._blocks(), this.data.index, 1));
-  protected readonly canDelete = computed(() => this._blocks().length > 1);
+  protected readonly canSplit = computed(() => !this.readOnly && this.splitAt() !== null);
+  protected readonly splitText = computed(() => {
+    const at = this.splitAt();
+    return at === null ? '–' : this._format.time(at);
+  });
+  protected readonly canSplitEarlier = computed(() => this.canSplit() && this.splitNeighbour(-1) !== null);
+  protected readonly canSplitLater = computed(() => this.canSplit() && this.splitNeighbour(1) !== null);
+
+  protected readonly mergePrevious = computed(() => this.mergeHint(-1));
+  protected readonly mergeNext = computed(() => this.mergeHint(1));
 
   constructor() {
-    // The block can disappear underneath the sheet (undo from elsewhere, a reload): close instead of showing nothing.
+    // The period can disappear underneath the sheet (undo from outside, a reload): close instead of showing nothing.
     effect(() => {
-      if (this.view() === null)
-        this._ref.close();
+      if (this.period() === null)
+        untracked(() => this._ref.close(undefined));
     });
-    const start = this.view()?.target;
-    if (typeof start === 'number')
-      this._lastNumeric.set(start);
   }
 
-  protected setMode(value: OptionValue): void {
-    if (value === 'off') {
-      this.data.draft.setTarget(this.data.day, this.data.index, 'off');
-    } else {
-      this.data.draft.setTarget(this.data.day, this.data.index, this._lastNumeric());
-    }
-  }
-
-  protected step(direction: -1 | 1): void {
-    const target = this.view()?.target;
-    if (target === undefined)
+  protected stepTemperature(direction: -1 | 1): void {
+    const period = this.period();
+    const index = this._index();
+    if (period === null || index === null || this.readOnly)
       return;
 
-    const next = stepTarget(target, direction, this.data.min, this.data.max);
-    this._lastNumeric.set(next);
-    this.data.draft.setTarget(this.data.day, this.data.index, next);
+    const next = clamp(period.target + direction * TARGET_STEP, this.data.min, this.data.max);
+    this.run(periods => setTarget(periods, index, next));
   }
 
-  protected toggleMore(): void {
-    this.moreOpen.update(open => !open);
+  protected moveStartBy(direction: -1 | 1): void {
+    const period = this.period();
+    const index = this._index();
+    if (period !== null && index !== null && !this.readOnly)
+      this.run(periods => moveStart(periods, index, period.start + direction * GRID_MINUTES));
   }
 
-  protected setRespectPresence(respect: boolean): void {
-    this.data.draft.setRespectPresence(this.data.day, this.data.index, respect);
+  protected moveEndBy(direction: -1 | 1): void {
+    const period = this.period();
+    const index = this._index();
+    if (period !== null && index !== null && !this.readOnly)
+      this.run(periods => moveEnd(periods, index, period.end + direction * GRID_MINUTES));
   }
 
-  protected setStart(value: OptionValue): void {
-    if (typeof value === 'number')
-      this.data.draft.moveBoundary(this.data.day, this.data.index, value);
+  protected setPresence(respect: boolean): void {
+    const index = this._index();
+    if (index !== null && !this.readOnly)
+      this.run(periods => setRespectPresence(periods, index, respect));
   }
 
-  protected setEnd(value: OptionValue): void {
-    if (typeof value === 'number')
-      this.data.draft.moveBoundary(this.data.day, this.data.index + 1, value);
-  }
-
-  protected openSplit(): void {
-    if (this.canSplit()) {
-      this.screen.set('split');
-      this.focusAfterRender('.split-title');
-    }
-  }
-
-  protected closeSplit(): void {
-    this._chosenSplit.set(null);
-    this.screen.set('main');
-    this.focusAfterRender('.open-split button');
-  }
-
-  protected chooseSplit(value: OptionValue): void {
-    if (typeof value === 'number')
-      this._chosenSplit.set(value);
+  protected moveSplit(direction: -1 | 1): void {
+    const next = this.splitNeighbour(direction);
+    if (next !== null)
+      this._chosenSplit.set(next);
   }
 
   protected split(): void {
     const at = this.splitAt();
-    if (at !== null)
-      this.data.draft.splitBlock(this.data.day, this.data.index, at);
+    const index = this._index();
+    if (at === null || index === null || this.readOnly)
+      return;
 
-    // Back on the block screen, now showing the first half (as before).
-    this.closeSplit();
+    // The page keeps the selection on the first half (splitPeriod returns it).
+    if (this.run(periods => splitPeriod(periods, index, at)))
+      this._chosenSplit.set(null);
   }
 
   protected merge(direction: -1 | 1): void {
-    if (this.data.draft.mergeBlocks(this.data.day, this.data.index, direction))
-      this._ref.close();
+    const index = this._index();
+    if (index === null || this.readOnly)
+      return;
+
+    // The sheet stays open on the merged period (the page moves the selection).
+    this.run(periods => (direction === -1 ? mergeWithPrevious(periods, index) : mergeWithNext(periods, index)));
   }
 
   protected delete(): void {
-    if (this.data.draft.deleteBlock(this.data.day, this.data.index))
-      this._ref.close();
+    const index = this._index();
+    if (index !== null && !this.readOnly && this.run(periods => deletePeriod(periods, index)))
+      this._ref.close('deleted');
   }
 
-  protected done(): void {
-    this._ref.close();
+  private run(edit: (periods: readonly Period[]) => PeriodEdit | null): boolean {
+    return this.data.apply?.(edit) ?? false;
   }
 
-  private focusAfterRender(selector: string): void {
-    afterNextRender(() => this._host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this._injector,
-    });
+  private degrees(value: number): string {
+    return `${this._numbers.format(value)}°`;
   }
 
-  private timesBetween(range: { min: number; max: number }): SelectOption[] {
-    const options: SelectOption[] = [];
-    for (let at = range.min; at <= range.max; at += GRID_MINUTES)
-      options.push({ value: at, label: this._format.time(at) });
+  private canMove(current: number | undefined, limit: number | undefined, direction: -1 | 1): boolean {
+    if (this.readOnly || current === undefined || limit === undefined)
+      return false;
 
-    return options;
+    return direction === -1 ? current > limit : current < limit;
+  }
+
+  private splitNeighbour(direction: -1 | 1): number | null {
+    const at = this.splitAt();
+    if (at === null)
+      return null;
+
+    const points = this._splitPoints();
+    const next = points[points.indexOf(at) + direction];
+    return next ?? null;
+  }
+
+  private mergeHint(direction: -1 | 1): string | null {
+    const index = this._index();
+    if (index === null)
+      return null;
+
+    const range = mergedRange(this._periods(), index, direction);
+    return range === null ? null : this.s.periodTitle(this._format.time(range.start), this._format.time(range.end));
   }
 }

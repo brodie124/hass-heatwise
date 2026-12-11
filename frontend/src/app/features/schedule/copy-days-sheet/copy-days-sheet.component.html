@@ -1,67 +1,61 @@
-<hw-sheet-header
-  [heading]="title()"
-  [headingId]="titleId"
-/>
+<div class="header">
+  <hw-button
+    class="cancel"
+    variant="text"
+    (click)="cancel()"
+  >
+    {{ s.cancel }}
+  </hw-button>
+  <h2
+    class="title"
+    [attr.id]="titleId"
+  >
+    {{ title() }}
+  </h2>
+  <span class="spacer"></span>
+</div>
 
 <div
   class="shortcuts"
   role="group"
-  [attr.aria-label]="s.copyTo"
+  [attr.aria-label]="s.copyShortcuts"
 >
-  <hw-chip
-    class="shortcut-weekdays"
-    [interactive]="true"
-    [pressed]="weekdaysPressed()"
-    (click)="chooseWeekdays()"
-  >
-    {{ s.copyWeekdays }}
-  </hw-chip>
-  <hw-chip
-    class="shortcut-weekend"
-    [interactive]="true"
-    [pressed]="weekendPressed()"
-    (click)="chooseWeekend()"
-  >
-    {{ s.copyWeekend }}
-  </hw-chip>
-  <hw-chip
-    class="shortcut-all"
-    [interactive]="true"
-    [pressed]="allPressed()"
-    (click)="chooseAll()"
-  >
-    {{ s.copyAllDays }}
-  </hw-chip>
+  @for (item of shortcuts; track item.shortcut.id) {
+    <hw-chip
+      class="shortcut"
+      [class.selected]="item.selected()"
+      [class]="'shortcut-' + item.shortcut.id"
+      [interactive]="true"
+      [pressed]="item.selected()"
+      (click)="choose(item.shortcut)"
+    >
+      {{ item.label }}
+    </hw-chip>
+  }
 </div>
 
-<ul class="days">
-  @for (day of days(); track day) {
-    <li>
-      <hw-checkbox
-        [checked]="isSelected(day)"
-        (checkedChange)="toggle(day, $event)"
-      >
-        {{ dayName(day) }}
-      </hw-checkbox>
-    </li>
+<hw-list-group [raised]="true">
+  @for (day of days; track day) {
+    <hw-checkbox
+      class="day"
+      [checked]="isChecked(day)"
+      [disabled]="isSource(day)"
+      (checkedChange)="toggle(day)"
+    >
+      <span class="name">{{ dayName(day) }}</span>
+      @if (isSource(day)) {
+        <span class="note">{{ s.copyingFrom }}</span>
+      }
+    </hw-checkbox>
   }
-</ul>
+</hw-list-group>
 
-<!-- Always rendered with reserved height so ticking the first day never shifts the rows; the live region keeps its
-     node and only its text changes, so the message is announced and no stale text remains. -->
-<p
-  class="hint"
-  aria-live="polite"
+<hw-button
+  class="confirm"
+  variant="primary"
+  [fullWidth]="true"
+  [disabled]="chosen().length === 0"
+  (click)="confirm()"
 >
-  {{ selectedCount() === 0 ? s.copyNone : '' }}
-</p>
-
-<hw-sheet-action-bar>
-  <hw-button
-    variant="primary"
-    [disabled]="selectedCount() === 0"
-    (click)="confirm()"
-  >
-    {{ s.copyConfirm }}
-  </hw-button>
-</hw-sheet-action-bar>
+  {{ buttonText() }}
+</hw-button>
