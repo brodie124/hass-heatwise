@@ -7,19 +7,20 @@ import { NavigationService } from './core/navigation/navigation.service';
 import { ServiceWorkerService } from './core/pwa/service-worker.service';
 import { ThemeService } from './core/theme/theme.service';
 import { OverlayHistoryService } from './shared/ui';
-import { withPageTransitions } from './app-view-transitions';
+import { providePageScroll, withPageTransitions } from './app-view-transitions';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // Page cross-fade (styles/_motion.less). Overlay Back (NAV-08) pops a same-URL history entry that the router
+    // Page push/pop (styles/_motion.less) and scroll handling (providePageScroll). Overlay Back (NAV-08) pops a same-URL history entry that the router
     // ignores, so it never starts a navigation and never a view transition.
     provideRouter(
       routes,
       withComponentInputBinding(),
       withPageTransitions(),
     ),
+    providePageScroll(),
     // NAV-08: first of all, so its popstate listener runs before the router's (it hides the pop of its own history
     // entries from the router, which would otherwise cancel a navigation that waits on a "Discard changes?" dialog).
     provideAppInitializer(() => {

@@ -1,30 +1,121 @@
-// Page transitions (Router withViewTransitions). Only <main class="content"> has a view-transition-name (hw-page,
-// app.component.less); the root snapshot, i.e. all the chrome, does not animate. Opacity only, so the sticky page header (inside the page) looks still.
-// Reduced motion is skipped in code too (app-view-transitions.ts); the global `*` rule in _base.less does not match
-// pseudo-elements, so it is repeated here.
+// Page transitions (Router withViewTransitions): an iOS-style push/pop. Only <main class="content"> has a
+// view-transition-name (hw-page, app.component.less); the root snapshot, i.e. all the chrome, does not animate.
+// app-view-transitions.ts sets data-hw-nav="forward|back" on <html> for the duration:
+//   forward: the new page slides in from the right over the old one, which shifts left a little underneath;
+//   back: the exact reverse (the old page slides out to the right over the new one).
+// Both snapshots are opaque and unscaled, never two translucent pages at once. Sibling moves, reduced motion and
+// browsers without View Transitions do not animate. Reduced motion is skipped in code too; the global `*` rule in
+// _base.less does not match pseudo-elements, so it is repeated here.
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
 }
 
+// No size/position morph of the group: the pages differ in height, so it would squash or stretch them. The group is
+// pinned to the content's viewport rect (--hw-nav-left/-width/-top, set by the handler; top is the visible top, below a sticky banner), not to
+// the old page's box, so a page scrolled down does not drag the incoming page up and a taller new page is not cut.
+::view-transition-group(hw-page) {
+  animation: none;
+  overflow: clip;
+  top: var(--hw-nav-top, 0px);
+  left: var(--hw-nav-left, 0px);
+  width: var(--hw-nav-width, 100%);
+  height: calc(100% - var(--hw-nav-top, 0px));
+  transform: none;
+}
+
+::view-transition-image-pair(hw-page) {
+  isolation: auto;
+}
+
+::view-transition-old(hw-page),
+::view-transition-new(hw-page) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+  mix-blend-mode: normal;
+  background: var(--hw-bg);
+  animation-duration: var(--hw-motion-page);
+  animation-timing-function: var(--hw-ease-page);
+  animation-fill-mode: both;
+}
+
+// Each snapshot is drawn where its page really is inside the group: shifted by --hw-nav-old-y / --hw-nav-new-y (the
+// page's top relative to the group: negative when it is scrolled up, positive below non-sticky chrome) and, when
+// shifted up, as much taller so the bottom is not empty.
 ::view-transition-old(hw-page) {
-  animation: hw-page-out var(--hw-motion-fast) var(--hw-ease-in) both;
+  height: calc(100% - min(var(--hw-nav-old-y, 0px), 0px));
 }
 
 ::view-transition-new(hw-page) {
-  animation: hw-page-in var(--hw-motion-fast) var(--hw-ease-out) both;
+  height: calc(100% - min(var(--hw-nav-new-y, 0px), 0px));
 }
 
-@keyframes hw-page-out {
-  to {
-    opacity: 0;
+html[data-hw-nav='forward'] {
+  &::view-transition-old(hw-page) {
+    z-index: 1;
+    animation-name: hw-page-push-out;
+  }
+
+  &::view-transition-new(hw-page) {
+    z-index: 2;
+    animation-name: hw-page-push-in;
   }
 }
 
-@keyframes hw-page-in {
+html[data-hw-nav='back'] {
+  &::view-transition-old(hw-page) {
+    z-index: 2;
+    animation-name: hw-page-pop-out;
+  }
+
+  &::view-transition-new(hw-page) {
+    z-index: 1;
+    animation-name: hw-page-pop-in;
+  }
+}
+
+@keyframes hw-page-push-in {
   from {
-    opacity: 0;
+    transform: translate(100%, var(--hw-nav-new-y, 0px));
+  }
+
+  to {
+    transform: translate(0, var(--hw-nav-new-y, 0px));
+  }
+}
+
+@keyframes hw-page-push-out {
+  from {
+    transform: translate(0, var(--hw-nav-old-y, 0px));
+  }
+
+  to {
+    transform: translate(var(--hw-page-parallax), var(--hw-nav-old-y, 0px));
+    filter: brightness(0.92);
+  }
+}
+
+@keyframes hw-page-pop-out {
+  from {
+    transform: translate(0, var(--hw-nav-old-y, 0px));
+  }
+
+  to {
+    transform: translate(100%, var(--hw-nav-old-y, 0px));
+  }
+}
+
+@keyframes hw-page-pop-in {
+  from {
+    transform: translate(var(--hw-page-parallax), var(--hw-nav-new-y, 0px));
+    filter: brightness(0.92);
+  }
+
+  to {
+    transform: translate(0, var(--hw-nav-new-y, 0px));
   }
 }
 
