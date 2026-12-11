@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OverrideEnd } from '../../../core/api/models/common';
 import { DurationPickerComponent } from './duration-picker.component';
 import { isValidDuration, normalizeEnd, sameEnd } from './end-choice';
-import { DEFAULT_CUSTOM_MIN, customStart, endOf, optionOf, stepCustom } from './keep-until';
+import { optionOf } from './keep-until';
 
 async function settle(): Promise<void> {
   TestBed.inject(ApplicationRef).tick();
@@ -38,12 +38,22 @@ function setup(choice: OverrideEnd = { type: 'until_next_block' }, disabled = fa
 const row = (fixture: ComponentFixture<DurationPickerComponent>) =>
   (fixture.nativeElement as HTMLElement).querySelector('hw-list-row button') as HTMLButtonElement;
 const sheet = () => document.querySelector<HTMLElement>('hw-keep-until-sheet');
-const choices = () =>
-  Array.from(document.querySelectorAll<HTMLButtonElement>('hw-keep-until-sheet hw-list-row button, hw-keep-until-sheet .custom-pick button'));
-const radio = (text: string) => choices().find(item => item.textContent?.includes(text)) as HTMLButtonElement;
-const stepper = (label: string) =>
-  document.querySelector<HTMLButtonElement>(`hw-keep-until-sheet [aria-label="${label}"]`) as HTMLButtonElement;
-const customValue = () => document.querySelector('hw-keep-until-sheet .custom-value')?.textContent?.trim();
+const slider = () =>
+  document.querySelector<HTMLInputElement>('hw-keep-until-sheet input[type="range"]') as HTMLInputElement;
+const readout = () =>
+  Array.from(document.querySelectorAll('hw-keep-until-sheet .readout span'))
+    .map(item => item.textContent?.trim())
+    .join(' ');
+const press = async (key: string, times = 1) => {
+  for (let i = 0; i < times; i++) {
+    slider().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await settle();
+  }
+};
+const button = (text: string) =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>('hw-keep-until-sheet button')).find(item =>
+    item.textContent?.trim() === text,
+  ) as HTMLButtonElement;
 
 async function open(fixture: ComponentFixture<DurationPickerComponent>): Promise<void> {
   row(fixture).click();
@@ -67,26 +77,16 @@ describe('Keep this until row and action sheet', () => {
     expect(value({ type: 'fixed_duration', duration_min: 150 })).toContain('For 2 h 30 min');
   });
 
-  it('opens a sheet titled with the target, with five choices and their end times', async () => {
+  it('opens a sheet titled with the target, with the slider, a readout, Apply and Cancel', async () => {
     const { fixture } = setup();
     await open(fixture);
     expect(sheet()?.querySelector('.title')?.textContent?.trim()).toBe('Keep 22.0\u00b0 until');
-    // the names are the visible text (WCAG 2.5.3); the chosen row says so with aria-current
-    expect(choices().map(item => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Next schedule change 22:00',
-      'For 1 hour 14:14',
-      'For 2 hours 15:14',
-      'I change it',
-      'Custom',
-    ]);
-    expect(choices()[0].getAttribute('aria-current')).toBe('true');
-    const text = sheet()?.textContent ?? '';
-    expect(text).toContain('Next schedule change');
-    expect(text).toContain('22:00');
-    expect(text).toContain('14:14');
-    expect(text).toContain('15:14');
-    expect(text).toContain('I change it');
-    expect(text).toContain('Custom');
+    expect(slider().getAttribute('aria-label')).toBe('How long the change lasts');
+    // the slider starts on "Next schedule change", with the time of the next change
+    expect(slider().getAttribute('aria-valuetext')).toBe('Next schedule change, 22:00');
+    expect(readout()).toBe('Until 22:00 Next schedule change');
+    expect(button('Apply')).toBeTruthy();
+    expect(button('Cancel')).toBeTruthy();
   });
 
   it('does not open while disabled', async () => {
@@ -97,111 +97,97 @@ describe('Keep this until row and action sheet', () => {
 
   it.each([
     [
+      'a timed stop',
+      { type: 'fixed_duration', duration_min: 45 },
+      'Home',
+      0,
+      { type: 'fixed_duration', duration_min: 5 },
+    ],
+    [
+      'one step shorter',
+      { type: 'fixed_duration', duration_min: 120 },
+      'ArrowLeft',
+      0,
+      { type: 'fixed_duration', duration_min: 105 },
+    ],
+    [
       'Next schedule change',
+      { type: 'fixed_duration', duration_min: 45 },
+      'End',
+      1,
       { type: 'until_next_block' },
     ],
     [
-      'For 1 hour',
-      { type: 'fixed_duration', duration_min: 60 },
-    ],
-    [
-      'For 2 hours',
-      { type: 'fixed_duration', duration_min: 120 },
-    ],
-    [
       'I change it',
+      { type: 'fixed_duration', duration_min: 45 },
+      'End',
+      0,
       { type: 'until_resumed' },
     ],
-  ] as [string, OverrideEnd][])('choosing %s closes the sheet with its end', async (label, end) => {
-    const { fixture, chosen } = setup({ type: 'fixed_duration', duration_min: 45 });
+  ] as [string, OverrideEnd, string, number, OverrideEnd][])(
+    'Apply returns the end of %s',
+    async (_label, start, key, back, end) => {
+      const { fixture, chosen } = setup(start);
+      await open(fixture);
+      await press(key);
+      await press('ArrowLeft', back);
+      button('Apply').click();
+      await settleClosed();
+      expect(chosen).toEqual([
+        end,
+      ]);
+      expect(sheet()).toBeNull();
+    },
+  );
+
+  it('starts on the stop nearest the current duration and reads out the length and the end time', async () => {
+    const { fixture } = setup({ type: 'fixed_duration', duration_min: 150 });
     await open(fixture);
-    radio(label).click();
-    await settleClosed();
-    expect(chosen).toEqual([
-      end,
-    ]);
-    expect(sheet()).toBeNull();
+    expect(slider().getAttribute('aria-valuetext')).toBe('2 h 30 min, Until 15:44');
+    expect(readout()).toBe('Until 15:44 2 h 30 min');
+    await press('ArrowRight');
+    expect(readout()).toBe('Until 15:59 2 h 45 min');
+    await press('Home');
+    expect(readout()).toBe('Until 13:19 5 min');
   });
 
-  it('Custom starts at 2 h 30 min, steps 5 min below an hour and 15 min from an hour, and keeps the sheet open', async () => {
+  it('keyboard steps stop by stop, End is "I change it" and one step back is the next schedule change', async () => {
+    const { fixture } = setup({ type: 'fixed_duration', duration_min: 60 });
+    await open(fixture);
+    await press('End');
+    expect(slider().getAttribute('aria-valuetext')).toBe('I change it');
+    await press('ArrowLeft');
+    expect(slider().getAttribute('aria-valuetext')).toBe('Next schedule change, 22:00');
+    await press('ArrowLeft');
+    expect(slider().getAttribute('aria-valuetext')).toBe('12 h, Until Mon 01:14');
+  });
+
+  it('shows no time for the next change when it is unknown', async () => {
+    const { fixture } = setup();
+    fixture.componentRef.setInput('nextChangeAt', null);
+    fixture.detectChanges();
+    await open(fixture);
+    expect(slider().getAttribute('aria-valuetext')).toBe('Next schedule change');
+  });
+
+  it('Cancel closes without a choice, discarding slider moves', async () => {
     const { fixture, chosen } = setup();
     await open(fixture);
-    expect(customValue()).toBe('2 h 30 min');
-    stepper('Longer').click();
-    await settle();
-    expect(customValue()).toBe('2 h 45 min');
-    expect(sheet()).not.toBeNull();
-    for (let i = 0; i < 7; i++) {
-      stepper('Shorter').click();
-      await settle();
-    }
-    expect(customValue()).toBe('1 h');
-    stepper('Shorter').click();
-    await settle();
-    expect(customValue()).toBe('55 min');
-    expect(chosen).toEqual([]);
-    radio('Custom').click();
-    await settleClosed();
-    expect(chosen).toEqual([
-      { type: 'fixed_duration', duration_min: 55 },
-    ]);
-  });
-
-  it('Custom is checked and starts at the current length when the end is a custom duration', async () => {
-    const { fixture } = setup({ type: 'fixed_duration', duration_min: 90 });
-    await open(fixture);
-    expect(radio('Custom').getAttribute('aria-label')).toBe('Custom, selected');
-    expect(customValue()).toBe('1 h 30 min');
-  });
-
-  it('Cancel closes without a choice, discarding Custom steps', async () => {
-    const { fixture, chosen } = setup();
-    await open(fixture);
-    stepper('Longer').click();
-    await settle();
-    (document.querySelector('hw-keep-until-sheet .cancel-group button') as HTMLButtonElement).click();
+    await press('Home');
+    button('Cancel').click();
     await settleClosed();
     expect(chosen).toEqual([]);
     expect(sheet()).toBeNull();
   });
 });
 
-describe('Custom length steps', () => {
-  it('is 5 minutes below one hour and 15 minutes from one hour, within 5 min to 12 h', () => {
-    expect(stepCustom(5, 1)).toBe(10);
-    expect(stepCustom(55, 1)).toBe(60);
-    expect(stepCustom(60, 1)).toBe(75);
-    expect(stepCustom(75, -1)).toBe(60);
-    expect(stepCustom(60, -1)).toBe(55);
-    expect(stepCustom(10, -1)).toBe(5);
-    expect(stepCustom(5, -1)).toBe(5);
-    expect(stepCustom(705, 1)).toBe(720);
-    expect(stepCustom(720, 1)).toBe(720);
-  });
-
-  it('reaches every minute count from 5 to 720 in valid steps', () => {
-    let minutes = 5;
-    const seen = [
-      minutes,
-    ];
-    while (minutes < 720) {
-      minutes = stepCustom(minutes, 1);
-      seen.push(minutes);
-    }
-    expect(seen.every(isValidDuration)).toBe(true);
-    expect(seen.filter(value => value < 60).length).toBe(11);
-  });
-
-  it('maps options to backend end payloads and back', () => {
-    expect(endOf('next', 150)).toEqual({ type: 'until_next_block' });
-    expect(endOf('ever', 150)).toEqual({ type: 'until_resumed' });
-    expect(endOf('hour', 150)).toEqual({ type: 'fixed_duration', duration_min: 60 });
-    expect(endOf('two_hours', 150)).toEqual({ type: 'fixed_duration', duration_min: 120 });
-    expect(endOf('custom', 95)).toEqual({ type: 'fixed_duration', duration_min: 95 });
+describe('Keep until end options', () => {
+  it('names the current end', () => {
     expect(optionOf({ type: 'fixed_duration', duration_min: 95 })).toBe('custom');
     expect(optionOf({ type: 'fixed_duration', duration_min: 60 })).toBe('hour');
-    expect(customStart({ type: 'until_next_block' })).toBe(DEFAULT_CUSTOM_MIN);
-    expect(customStart({ type: 'fixed_duration', duration_min: 95 })).toBe(95);
+    expect(optionOf({ type: 'fixed_duration', duration_min: 120 })).toBe('two_hours');
+    expect(optionOf({ type: 'until_next_block' })).toBe('next');
+    expect(optionOf({ type: 'until_resumed' })).toBe('ever');
   });
 });
 

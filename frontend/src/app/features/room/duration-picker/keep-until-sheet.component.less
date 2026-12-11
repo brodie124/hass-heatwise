@@ -1,4 +1,4 @@
-// Same look as the kit's action sheet (raised group, title line, 56 px rows, separate Cancel group), built from kit parts.
+// Same look as the kit's action sheet (raised group, title line, separate Cancel group), with the slider in the body.
 :host {
   display: flex;
   flex-direction: column;
@@ -20,36 +20,34 @@
   text-align: center;
 }
 
-.custom {
+.body {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--hw-space-4);
+  padding: var(--hw-space-4);
+}
+
+// Fixed two-line box (caption + main), so the sheet is the same height whichever stop is selected; the caption keeps
+// its line even when empty.
+.readout {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--hw-space-1);
-  min-height: var(--hw-size-row-two-line);
-  padding: 0 var(--hw-space-2) 0 var(--hw-space-4);
-  border-top: 1px solid var(--hw-sep-raised);
-}
-
-.check {
-  display: inline-flex;
-  flex: none;
-  width: 1.25rem;
-  color: var(--hw-action);
-
-  hw-icon {
-    --hw-icon-size: 1.25rem;
-  }
-}
-
-.custom-pick {
-  flex: 1 1 5rem;
-  white-space: nowrap;
-  text-align: start;
-}
-
-.custom-value {
-  min-width: 5.25rem;
-  color: var(--hw-text-primary);
-  font: var(--hw-type-callout-strong);
+  justify-content: flex-end;
+  min-height: 4.5rem;
+  margin: 0;
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  min-height: 1.25em;
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-footnote);
+}
+
+.main {
+  color: var(--hw-text-primary);
+  font: var(--hw-type-large-title);
+  font-variant-numeric: tabular-nums;
 }

@@ -156,10 +156,10 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
    * @scenario The "Keep this until" sheet
    * @given the Study is on a manual change
    * @when the user opens the "Keep this until" row
-   * @then the action sheet with its choices and Custom row fits the viewport without clipping
+   * @then the sheet with the slider, its readout, Apply and Cancel fits the viewport without clipping
    */
   test(
-    'Keep this until sheet: choices and Custom fit the viewport (issue 1, IR-20, IR-25, IR-26)',
+    'Keep this until sheet: slider, Apply and Cancel fit the viewport (issue 1, IR-20, IR-25, IR-26)',
     { tag: '@critical' },
     async ({ openRoom, adminPage, ha, world }) => {
       await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Study'), target: 23, end: { type: 'until_resumed' } });
@@ -167,7 +167,7 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
       await room.endChip.click();
       const sheet = room.endSheet;
       await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole('button', { name: /^Custom/ })).toBeVisible();
+      await expect(room.endSlider).toBeVisible();
 
       const viewport = adminPage.viewportSize()!;
       const box = await boxOf(sheet);
@@ -176,14 +176,13 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
       const overflow = await documentOverflows(adminPage);
       expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
       expect(await layoutIssues(adminPage, { within: '.hw-sheet-pane' })).toEqual([]);
-      // every choice is a full-width row inside the sheet (it scrolls at 200 % text)
-      for (const name of [/^Next schedule change/, /^For 1 hour/, /^For 2 hours/, /^I change it/, /^Custom/]) {
-        const row = sheet.getByRole('button', { name });
-        await row.scrollIntoViewIfNeeded();
-        const rowBox = await boxOf(row);
-        expect(rowBox.x).toBeGreaterThanOrEqual(box.x - 1);
-        expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
-        expect(rowBox.height).toBeGreaterThanOrEqual(43.5);
+      // the slider and both buttons sit inside the sheet (it scrolls at 200 % text); the slider is a 44 px target
+      for (const control of [room.endSlider, sheet.getByRole('button', { name: 'Apply' }), sheet.getByRole('button', { name: 'Cancel' })]) {
+        await control.scrollIntoViewIfNeeded();
+        const controlBox = await boxOf(control);
+        expect(controlBox.x).toBeGreaterThanOrEqual(box.x - 1);
+        expect(controlBox.x + controlBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        expect(controlBox.height).toBeGreaterThanOrEqual(43.5);
       }
     },
   );
