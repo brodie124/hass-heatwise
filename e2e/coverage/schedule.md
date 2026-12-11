@@ -1,4 +1,4 @@
-# S-03 Schedule editor: browser e2e coverage (package p5)
+# S-03 Schedule editor: browser e2e coverage (package p5, redesigned in p7)
 
 Simulated Home Assistant 2026.11.2 only (no Tado hardware): nothing here counts as hardware verification.
 Instance `hw-bt-p5` (port 8133). Specs in `e2e/tests/schedule/`, page objects in `e2e/pages/schedule/`, fixture in
@@ -13,53 +13,55 @@ All specs run in all nine projects (desktop-light/dark, m360/m390/m412 light/dar
 
 | Spec | Test | IDs |
 |---|---|---|
-| `navigation.spec.ts` | Week view lists seven days, opens the day editor without a history entry | S-03, NAV-10, FR-518 |
-| | `?day=mon…sun` deep links; unknown day shows the week | 05 URL routes, FR-518 |
-| | Switching days / All days use replaceState | NAV-10, S-03 |
-| | Browser Back closes the block sheet; the copy sheet | NAV-08, FR-518, FR-519 |
+| `navigation.spec.ts` | Repeat follows from the days: Same every day, Weekdays & weekend, Different each day | S-03, FR-518 |
+| | Choosing a Repeat view is view-only: nothing becomes unsaved | S-03, 05 § S-03 Repeat |
+| | The week overview lists seven days; a row opens that day without a history entry | S-03, NAV-10, FR-518 |
+| | A day without periods is flagged "No heating" | S-03, FR-518 |
+| | Switching days adds no history entry; Browser Back after picking a day leaves the schedule in one step | NAV-10, S-03 |
+| | Browser Back closes the period sheet; the copy sheet | NAV-08, FR-518, FR-519 |
 | | Back arrow after a deep link replaces the entry with the room | NAV-07, S-03 |
 | | Back arrow after in-app navigation uses `history.back` | NAV-07, S-03 |
-| | A non-admin gets the read-only schedule | IR-13, FR-208, P4, S-03 |
-| `day-editor.spec.ts` | Drag a boundary: snaps to 15 min, cannot cross a neighbour, saved schedule read back | FR-518, SCH-3, SCH-4, IR-20 |
-| | Keyboard moves a boundary by 15 min / 1 h / Home / End and stops at neighbours | IR-22, FR-518, SCH-3 |
-| | 00:00 and 24:00 are fixed (no handle, disabled start/end) | FR-518, SCH-2 |
-| | Tapping a (wide) block on the strip opens its sheet | FR-518, S-03, NAV-08 |
-| | Split; equal neighbours stay separate until Merge; saved | FR-518, SCH-7, S-03 |
-| | Delete merges into the previous block, the first into the next | FR-518, SCH-2, S-03 |
-| | Block sheet: stepper, Off, start/end fields | FR-518, IR-04, IR-05, SCH-5, SCH-6 |
-| | Stepper stops at the room range | IR-04, IR-05, SCH-5 |
-| | Copy to Weekdays / Weekend / All days, saved on exactly those days | FR-519, S-03 |
-| | A copy can be undone (toast, toolbar) until saved | FR-519, S-03 |
-| `split-control.spec.ts` | Marker follows the pointer; name, marker position and resulting boundary agree | issue 4, FR-518, IR-16, SCH-4 |
-| | The split time never lands on an existing boundary | issue 4, SCH-3 |
-| | Keyboard + screen-reader path: Tab, arrows, Page keys, Enter, live region, description | issue 4, IR-21, IR-22, FR-518 |
-| | Home/End reach 00:15 / 23:45 | issue 4, IR-22, SCH-2 |
-| | A full day (24 blocks) offers no more splits; 24 blocks are accepted | SCH-1, FR-518, issue 4 |
-| `save.spec.ts` | Save stores the whole schedule once, revision +1, returns to the week | FR-518, FR-519, SCH-1 |
-| | Editing the current block moves the zone `climate` target in HA | FR-518, FR-231, 09 Schedule edits |
+| | A non-admin gets the read-only schedule (no handles, disabled periods, no gaps, no Add period, Save or Copy) | IR-13, FR-208, P4, S-03 |
+| `day-editor.spec.ts` | Dragging a handle snaps to 15 minutes and stops at the neighbours; saved schedule read back | FR-518, SCH-3, SCH-4, IR-20 |
+| | The arrow keys move a handle in 15-minute steps and stop at its neighbours | IR-22, FR-518, SCH-3 |
+| | 00:00 and 24:00 are fixed: the first start and the last end cannot be moved | FR-518, SCH-2 |
+| | Tapping a period selects it and "Edit period" opens its sheet | FR-518, S-03, NAV-08 |
+| | A gap on the bar adds a 2-hour period at 19 degrees; "Add heating period" fills the largest gap | FR-518, S-03 |
+| | Split at adds a boundary; neighbours stay separate until a Merge row is pressed; saved | FR-518, SCH-7, S-03 |
+| | Delete period leaves a gap that is stored as an off block; the toast Undo restores it | FR-518, SCH-2, S-03 |
+| | Period sheet: - / + and the start and end steppers edit the draft; there is no Off toggle | FR-518, IR-04, IR-05, SCH-5, SCH-6 |
+| | The temperature stepper stops at the room range | IR-04, IR-05, SCH-5 |
+| | Copy to Weekdays / Weekend / All days replaces those days in the draft; Save stores exactly those days | FR-519, S-03 |
+| | A copy can be undone until the schedule is saved | FR-519, S-03 |
+| `split-control.spec.ts` | Split at names the time, steps by 15 minutes and splits there | issue 4, FR-518, IR-16, SCH-4 |
+| | The split time cannot get closer than 15 minutes to either end | issue 4, SCH-3, SCH-4 |
+| | A full day (24 periods) offers no more splits | SCH-1, FR-518, issue 4 |
+| `presence-block.spec.ts` | Turning "Only when someone's home" off persists as an ignores-presence period | FR-518, SCH-8 |
+| | A new period defaults to "Only when someone's home" on | FR-518, SCH-8, 05 § S-03 |
+| `save.spec.ts` | Save stores the whole schedule once and confirms it | FR-518, FR-519, SCH-1 |
+| | Editing the current period moves the zone `climate` target in HA | FR-518, FR-231, 09 Schedule edits |
 | | An `until_resumed` override survives a schedule edit; resuming applies it | 09 Schedule edits, 09 Override semantics |
-| `conflict-and-discard.spec.ts` | Two tabs: Reload (server untouched) | 04 revision_conflict, FR-518 |
-| | Two tabs: Overwrite (server stores the second draft, revision +1) | 04 revision_conflict, FR-518 |
+| `conflict-and-discard.spec.ts` | Two tabs: Reload (server untouched); Overwrite (server stores the second draft, revision +1) | 04 revision_conflict, FR-518 |
 | | Server change under an open draft: Keep editing, banner, Resolve | 04 revision_conflict |
-| | Back arrow asks "Discard changes?"; Discard leaves, nothing saved | NAV-09, IR-11, FR-520 |
-| | Back arrow, Keep editing: screen and draft stay | NAV-09, IR-11, FR-520 |
+| | Back arrow asks "Discard changes?"; Discard leaves, nothing saved; Keep editing stays | NAV-09, IR-11, FR-520 |
 | | Back arrow, Keep editing, back arrow again, Discard | NAV-07, NAV-09, IR-11 |
-| | Browser Back, Discard leaves | NAV-09, IR-11, FR-520 |
-| | Browser Back, Keep editing | NAV-08, NAV-09, IR-11 |
-| | Cancel discards after the confirmation | FR-520, IR-11 |
+| | Browser Back, Discard leaves; Keep editing stays | NAV-08, NAV-09, IR-11, FR-520 |
+| | Undo takes back the unsaved edit and Save is disabled again | FR-519, FR-520 |
 | | Closing the tab raises `beforeunload` | NAV-09, IR-11 |
-| `invalid-schedule.spec.ts` | Real `invalid_schedule` (SCH-5) shown next to the day, draft kept, fix and save | FR-520, 04 invalid_schedule, SCH-5 |
+| `invalid-schedule.spec.ts` | Real `invalid_schedule` (SCH-5) flagged "Has a problem" in the week overview, draft kept, fix and save | FR-520, 04 invalid_schedule, SCH-5 |
 | `layout.spec.ts` | Week view fits, no sideways scroll | IR-25, IR-19, issue 1 |
-| | Day editor fits; day chips inside the viewport; time flags never clip at either end | IR-25, IR-22, issue 1 |
-| | A block label is shown only when it fits | IR-23, IR-25, issue 1 |
-| | Block sheet fits; **Split is aligned with the "Split at" select** (bounding boxes) | issue 5, IR-20, IR-25 |
+| | Day bar fits; handles never leave the viewport | IR-25, IR-22, issue 1 |
+| | A period row shows its range and temperature whole | IR-23, IR-25, issue 1 |
+| | Period sheet fits; **Split is aligned with its stepper** (bounding boxes) | issue 5, IR-20, IR-25 |
 | | Copy-to sheet fits | IR-25, IR-20, issue 1 |
 
-Unit specs (Vitest, beside the code): `split-control.spec.ts` (split-point model, marker, keyboard, announcements, 24-block cap),
-`sheet-layout.spec.ts` (kit row and action bar in both sheets, full-day state, style guards), plus the existing
-`schedule-page`, `sheets`, `strips`, `schedule-model` specs. One existing spec changed on purpose: the day-picker test in
-`schedule-page.component.spec.ts` now finds the chips in `.day-picker` instead of `button.segment` (the picker is no
-longer a segmented control, see bug 4).
+The redesign (design system v1.1) replaced the old drag strip, the boundary handles, the "Split at" marker, the block sheet's Off toggle and
+the `?day=` deep links; the tests for those were rewritten for the day bar, the period sheet and the Repeat views, or removed with the behaviour
+(the `hoverSplitAt`, `splitAt`, `splitControl`, `splitMarker`, `readout` and `allDaysButton` stubs are gone from the page object).
+
+Unit specs (Vitest, beside the code, see `frontend/TRACEABILITY.md` "Redesign"): `split-control.spec.ts` (split time and 24-period cap),
+`sheet-layout.spec.ts` (kit rows and action bars in the period and copy sheets), `sheets.spec.ts`, `strips.spec.ts` (day bar), and under
+`model/` the `periods`, `schedule-model` specs (periods from blocks, Off as gap, Repeat views).
 
 ## Server-side rejection: how it is produced (no mocking)
 

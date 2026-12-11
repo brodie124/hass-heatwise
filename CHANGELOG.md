@@ -10,7 +10,35 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 
 ### Added
 
+- Day-bar editing on the schedule: tap a period on the 24-hour bar to select it, then drag its two handles (or use the arrow keys) to move its start or end in 15-minute steps, and tap an empty part of the bar to add a 2-hour period there.
+- Repeat views on the schedule: Same every day, Weekdays and weekend, or Different each day. The view follows from the days you have, and editing a group changes every day in it.
+- Week overview on the schedule, with a flag on days that have no heating or that differ from their Weekdays, Weekend or Every day group, and a tap to open that day.
+- Undo on the schedule: an Undo button next to Save steps back through your edits, and deleting a period or copying a day shows an Undo toast.
+- "Split at", "Merge with previous" and "Merge with next" in the period sheet, and "Copy Monday to other days" with a day picker.
+- A Custom length in "Keep this until" on a room, from 5 minutes to 12 hours.
+- A Boost countdown on a room: the button reads "Stop boost" with the minutes left.
+- Status chips on the Home room cards for Manual (in the app, on the device, found on the device, in Home Assistant), Boost, Arriving and Away, and clear Unavailable, stale reading and "Setting to" states.
+- A light and a dark theme with new design tokens. Dark is the default, and Settings still offers System, Light and Dark.
 - Schedule blocks follow presence by default, so they drop to the away temperature while everyone is away. To keep a block heating even when nobody is home (for example while a cleaner or dog-walker is in), open the block, tap "More options" and turn off "Only when someone's home". Blocks set this way show a small house icon on the schedule strip and an "Ignores presence" label in the block editor.
+
+### Changed
+
+- Home, Room and Schedule are redesigned in the new Simple (iOS-style) look: a large Home title, room cards with a status line, a 270 degree dial on Room, and a periods list with a 24-hour bar on Schedule.
+- Resume all on Home now appears only when 2 or more rooms are on manual. A single manual room has Resume schedule on its own card.
+- "Keep this until" on a room now shows only while the room is on manual.
+- Off on the schedule is now the gap between periods. Heatwise still saves it as off blocks, so existing schedules load unchanged.
+- New schedule periods follow presence by default ("Only when someone's home" is on).
+
+### Fixed
+
+- The room card on Home said "Setting to" the old target while a new one was being sent. It now names the target being sent.
+- The back arrow on a screen went forward in the browser history instead of back.
+- The schedule's day-bar handles are now 44 pixels wide, and Home temperatures, the schedule title and the "Keep this until" custom row no longer break or overflow at 200 % text size.
+
+### Removed
+
+- The Off switch in the schedule block sheet: delete or shorten a period to turn a stretch off.
+- The seven day strips and the draggable block boundaries on the schedule, replaced by the day bar and its handles.
 
 ### Compatibility
 

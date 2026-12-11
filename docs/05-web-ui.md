@@ -42,170 +42,181 @@ Screen IDs (`S-xx`) are used in [Navigation](#navigation), [Data flow](#data-flo
 
 **Purpose:** see every room at a glance and set the global mode.
 
+**Visual reference:** [docs/design/redesign/](design/redesign/README.md) (`Home.html`, `HomeEdge.html`) is the visual and behaviour reference for S-01 to S-03 and the sheets; this document wins where the two differ on behaviour. Dark is the default theme and light is supported (see [Visual direction](#visual-direction)).
+
 **Content ([DC-3](design-constraints.md#dc-3)):**
 
-- **Global mode control** at the top: a three-segment control **Home | Away | Off** ([global mode](00-overview.md#glossary)). In MVP only **Home | Off** are shown. The **Away** segment appears in P2 ([Phasing](#phasing)). When presence set Away automatically, a one-line caption under the control says why (for example "Everyone is away"). The text comes from the server ([09 – Presence and away](09-control-logic.md#presence-and-away)).
-- **Room list**: one tile per active room, in the admin-defined order. Each tile shows:
-  - the room name;
-  - the **current temperature, large** (one decimal place, or "—" if unknown);
-  - the **effective target, small** (at the 0.5 °C step, or "Off");
-  - the **heating indicator** (a flame icon, shown only while the room reports heating; see [Visual direction](#visual-direction));
-  - at most **one status glyph** next to the small target (see the table below).
-- A **settings icon** in the header. For admins it carries a dot badge when there are pending prompts (new thermostats, data reset).
-- A **"Resume all" row** between the mode control and the list, shown **only** while at least one room has an override ([03 §6](03-tado-app-analysis.md#6-resume-schedule)).
+- A **large title** "Home" with the **settings icon** on the same row. For admins the icon carries a red dot when there are pending prompts (new thermostats, data reset).
+- **Global mode control** under the title: a three-segment control **Home | Away | Off** ([global mode](00-overview.md#glossary)). In MVP only **Home | Off** are shown. The **Away** segment appears in P2 ([Phasing](#phasing)). A one-line caption under the control says where the current state came from (for example "Everyone is away"). The text comes from the server ([09 – Presence and away](09-control-logic.md#presence-and-away)). **"Use automatic" is not offered** next to a manual mode caption: the backend has no command that hands the mode back to presence, and the UI does not invent one.
+- A **"N rooms on manual" row with Resume all**, shown between the mode control and the list **only from 2 manual rooms**. With exactly one manual room the row is not shown, because that room's own card already carries Resume schedule ([03 §6](03-tado-app-analysis.md#6-resume-schedule)).
+- **Room list**: one **room card** per active room, in the admin-defined order, the whole card linking to S-02. A card has three rows:
+  1. the room name, then chips (never wrapping; the name truncates), then a chevron;
+  2. the **current temperature, large** (one decimal place, or an en dash if unknown), in the primary colour when the room has a target and the tertiary colour when it is off;
+  3. the **status line**: an optional flame or warning icon, a bold **lead** and a muted rest ("Heating to 22.5° until 22:00", "Set to 21.5° until 22:00", "Boosting until 13:45", "Heating off", "Off while everyone's away"), with the humidity (droplet and value, no label) right-aligned when a humidity source exists.
+- **Chips** after the name replace the old single status glyph. A **Manual** chip (amber, hand icon) says how the manual state arose: *Manual* (set in the app), *Manual on device*, *Found on device*, *Manual in HA*; *Boost* is the same amber chip with a double chevron. A neutral **presence chip** (house icon) reads *Arriving* or *Away*. Manual is shown by the chip, never as words in the status line.
+- **A warm card** (heating surface, flame, "Heating to …") appears **only while the room is heating**: the server says it heats and the current temperature is below the target.
+- **Manual rooms** get a full-width **Resume schedule** row below the link (one tap, no confirmation).
 - One **banner slot** for connection banners and admin notices ([UI states](#ui-states), ST-02).
 
-Nothing else is on the home screen (see the decision below for the complete list of additions). Humidity, battery, history sparklines and weather are **not** shown (humidity on tiles is a Backlog appearance option, see [03 §22](03-tado-app-analysis.md#22-settings-and-appearance)).
+Humidity on the card is the small droplet value only. Battery, history sparklines and weather are **not** shown.
 
-**Status glyph priority** (only the highest applicable glyph is shown; the full reason is on room detail):
+**Room-card states** (from the server's room state; the first applicable row wins; the full reason is on S-02):
 
-| Priority | Condition (from server room state) | Glyph | Accessible label |
-|---|---|---|---|
-| 1 | All zones unavailable | crossed-out plug | "Thermostat not responding" |
-| 2 | Window open state | open window | "Window open, heating paused" |
-| 3 | Override with `label_key` `manual_on_device` or `manual_found_on_device` ([09 – Sources and labels](09-control-logic.md#sources-and-labels)) | hand + dial | "Manual – set on device" / "Manual – found on device" |
-| 4 | Boost active | double chevron up | "Boost" |
-| 5 | Override with `label_key` `manual` (app) or `manual_in_ha` (room entity, other HA user or automation) | hand | "Manual" / "Manual – set in Home Assistant" |
-| 6 | Preheating | clock + flame | "Preheating" |
-| — | Following schedule, Off block, global Away or Off | none | (the target text says "Off"; the global control shows Away/Off) |
+| State | Card shows | Accessible text |
+|---|---|---|
+| All zones unavailable | en dash for the temperature, amber warning icon, bold **Unavailable** and muted "since 09:12"; no humidity, no chips | "Thermostat not responding" |
+| Disabled room | muted "Disabled" status | the same |
+| Global Off | "Heating off" in the tertiary colour, no chips | the same |
+| Pending change (a command in flight, or a zone's write state is pending) | pulsing coral dot, bold **Setting to 21.0°**, muted "waiting for the thermostat"; the pulse stops under reduced motion | "Setting to 21°, waiting for the thermostat" |
+| Stale reading | the current temperature in the tertiary colour; the humidity slot shows an amber clock and "14 min old" | "14 minutes old" |
+| Window open (P3) | status "Window open, heating paused" | "Window open, heating paused" |
+| Manual (app, device, found on device, HA) | amber Manual chip and its status line | "Manual", "Manual on device", "Found on device", "Manual in HA" |
+| Boost | amber Boost chip, "Boosting until 13:45", warm | "Boost" |
+| Presence | neutral Arriving or Away chip | "Arriving", "Away" |
+| Preheating (P3) | status "Preheating for 07:00" | "Preheating" |
+| Following schedule | status line only | the target text |
 
-> **Decided ([OQ-029](open-questions.md#oq-029), 2026-11-21):** exactly these additions to [DC-3](design-constraints.md#dc-3)'s "Nothing else" home screen were accepted, and nothing more: (1) at most one status glyph per tile; (2) a contextual "Resume all" row shown only while an override exists; (3) a settings icon with an admin badge dot; (4) one connection banner slot, which also shows the other UI-state banners (ST-02); (5) a one-line automatic-Away caption under the global control (P2); (6) admin notices, such as the data-reset banner (S-08), shown in the banner slot of (4).
+> **Decided ([OQ-029](open-questions.md#oq-029), 2026-11-21; restyled with the 2026 redesign):** exactly these additions to [DC-3](design-constraints.md#dc-3)'s "Nothing else" home screen were accepted, and nothing more: (1) status chips and a status line on every card (replacing the single status glyph); (2) a contextual Resume row, now "N rooms on manual / Resume all" from **2** manual rooms, plus Resume schedule on each manual card; (3) a settings icon with an admin alert dot; (4) one connection banner slot, which also shows the other UI-state banners (ST-02); (5) a one-line caption under the global control (P2); (6) admin notices, such as the data-reset banner (S-08), shown in the banner slot of (4).
 
 **Wireframe (MVP + P2, connected):**
 
 ```
 ┌────────────────────────────────────────┐
-│ Heatwise                          ⚙ • │  ← settings, admin badge dot
+│ Home                                 ⚙ │  ← large title, settings (dot = alert)
 │ ┌──────────┬──────────┬──────────┐     │
-│ │  ● Home  │   Away   │   Off    │     │  ← global mode (Away from P2)
+│ │  ● Home  │   Away   │   Off    │     │  ← global mode
 │ └──────────┴──────────┴──────────┘     │
-│ ↺  2 rooms on manual · Resume all      │  ← only while an override exists
-├────────────────────────────────────────┤
-│ Living room                        🔥  │
-│ 20.8°                                  │  ← large current temperature
-│ ✋ 23°                                 │  ← status glyph + small target
-├────────────────────────────────────────┤
-│ Bedroom                                │
-│ 18.1°                                  │
-│ 18°                                    │
-├────────────────────────────────────────┤
-│ Bathroom                               │
-│ 19.4°                                  │
-│ ▢ Off                                  │  ← window open glyph, target Off
-├────────────────────────────────────────┤
-│ Office                                 │
-│ —                                      │
-│ ⏚ 20°                                  │  ← unavailable glyph, greyed tile
+│ Set manually                           │  ← caption (no "Use automatic")
+│ ✋ 2 rooms on manual      Resume all   │  ← only from 2 manual rooms
+│ ┌────────────────────────────────────┐ │
+│ │ Living room  [✋ Manual]         › │ │
+│ │ 20.8°                              │ │  ← large current temperature
+│ │ 🔥 Heating to 23° until 22:00  💧48│ │  ← warm card while heating
+│ │ ────────────────────────────────── │ │
+│ │ Resume schedule                    │ │  ← manual rooms only
+│ └────────────────────────────────────┘ │
+│ ┌────────────────────────────────────┐ │
+│ │ Bedroom                          › │ │
+│ │ 18.1°                              │ │
+│ │ Set to 18° until 06:30             │ │
+│ └────────────────────────────────────┘ │
+│ ┌────────────────────────────────────┐ │
+│ │ Office                           › │ │
+│ │ –                                  │ │
+│ │ ⚠ Unavailable since 09:12          │ │
+│ └────────────────────────────────────┘ │
 └────────────────────────────────────────┘
 ```
 
-Tap a tile → S-02 Room detail. Long-press has no function (it is reserved for the Backlog).
+Tap a card → S-02 Room detail. Long-press has no function (it is reserved for the Backlog). Choosing **Off** shows a "Heating off" toast with Undo for 8 s (IR-10).
 
 ### S-02 Room detail
 
 **Purpose:** change one room's temperature with one control.
 
+**Visual reference:** `Room.html` in [docs/design/redesign/](design/redesign/README.md).
+
 **Content:**
 
-- Header: back arrow, room name, and for admins a gear icon (→ S-05b Room settings).
-- **Current temperature** (large) and humidity (small, if a humidity source exists). Humidity is allowed here because this is not the home screen.
-- **One large dial** showing the effective target. The dial is the only primary control. It runs from the room's minimum to maximum (IR-05), with a lowest detent labelled **Off**. Two visible **− / +** buttons sit beside the dial (IR-03, accessibility).
-- **Duration picker** (MVP): a small "ends" chip directly under the dial that shows when the next manual change will end, for example "Until 22:00 ▾". It is pre-set to the room's [override policy](09-control-logic.md#override-policies) and is never shown as a question. Tapping it opens a sheet with one horizontal **slider** (constant sheet height, a live readout above the track). From left to right the stops are timed durations from 5 min to 12 h (5-minute steps to 1 h, 15-minute steps to 3 h, 30-minute steps to 12 h; *fixed duration*, 5–720 min), then **Until next schedule change** (*until next block*, readout shows its clock time), then **∞ Until I resume** (*until resumed*). These are the same three kinds of end Tado's app offers per change ([03 §4](03-tado-app-analysis.md#4-manual-control-termination-options)). The slider is a keyboard-operable range control whose value text equals the readout.
+- Nav bar: a back link labelled with the previous screen's title ("Home"), the room name as the title, and for admins a gear icon (→ S-05b Room settings).
+- **One large 270° dial** showing the effective target. The dial is the only primary control: a real slider (`role=slider`, value text, arrow keys step 0.5 °C). It runs from the room's minimum to maximum (IR-05); dragging to the start of the arc gives **Off**. The centre shows a small label ("Set to" or "Boost"), the target large, and "21.6° now" with the humidity (droplet and value) when a humidity source exists. Two **− / +** buttons sit in the bottom gap of the arc (IR-03, accessibility).
+- **Status line** under the dial, from server state, in the same shape as the Home card: a chip (Manual, Boost, presence), a flame while heating, a bold lead and a muted rest. Manual is shown by the chip only. For example:
+  - "Heating to 23° until 22:00" or "Set to 21° until 22:00" while following the schedule or manual;
+  - the chip says where a manual state came from: *Manual*, *Manual on device* ([external change](09-control-logic.md#external-change-detection), [DC-9](design-constraints.md#dc-9)), *Found on device* ([reconciliation](09-control-logic.md#reconciliation), always until the next block), *Manual in HA*;
+  - "Boosting until 13:44";
+  - "Window open, heating paused" (P3); "Off while everyone's away" (P2); "Preheating for 07:00" (P3);
+  - "Unavailable since 09:12" (all zones; the dial is disabled), or a partial note "1 of 2 thermostats not responding".
+- **"Keep this until"** row (the *duration picker*, formerly the "ends" chip): **shown only while the room is overridden** (manual). Its value shows the current end, and it opens an action sheet with *Next schedule change*, *For 1 hour*, *For 2 hours*, *I change it* (until resumed) and **Custom**. Custom is a row with a − duration + stepper from 5 min to 12 h (5-minute steps below an hour, 15-minute steps after); choosing it shows "For 2 h 30 min" as the row value and "until 15:44" in the status line. The rules are in IR-26. The row is hidden while Boost is active (Boost keeps its own duration) and whenever the dial is disabled.
+- **Resume schedule** action row, shown **only** while an override or boost is active ([DC-3](design-constraints.md#dc-3)). One tap, no confirmation.
+- **Boost** button (one tap starts a boost with the household's boost duration and target). While boosting it reads **Stop boost** with "28 min left" beside it, counting down, and has the warm surface; tapping it stops the boost. Its semantics are in [09 – Boost](09-control-logic.md#boost).
+- A **Schedule** navigation row (→ S-03) and a **History** row (→ S-04, Backlog).
 
-  The rules are in IR-26. The picker is hidden while boost is active (boost keeps its own duration) and whenever the dial is disabled.
-- **Status line** under the dial, from server state. Every manual override shows the end condition the server returns: "· until 22:00" (*until next block*), "· for 1 h 30 min" (*fixed duration*) or "· until you resume" (*until resumed*). For example:
-  - "Following schedule · 21° until 22:00, then 18°"
-  - "Manual · until 22:00" for an override made in the app; its end is the one chosen in the duration picker, or the room's policy when the picker was left at its default.
-  - "**Manual – set on device** · until 22:00" when the override came from an [external change](09-control-logic.md#external-change-detection) ([DC-9](design-constraints.md#dc-9)). Its end follows the room's policy. The policies are defined in [09 – Override policies](09-control-logic.md#override-policies).
-  - "Manual – set in Home Assistant · <end>" for a change through the room's climate entity or another HA user or automation (room policy).
-  - "Manual – found on device · until 22:00" for an override created by [reconciliation](09-control-logic.md#reconciliation) (always until the next block).
-  - "Boost · 24 min left"
-  - "Window open · heating paused" (P3)
-  - "Away · 16°" (P2)
-  - "Preheating for 07:00 (21°)" (P3)
-  - "1 of 2 thermostats not responding" (partial), or "Thermostat not responding" (all zones; dial disabled)
-- **"Resume schedule"** button, large and high-contrast, shown **only** while an override or boost is active ([DC-3](design-constraints.md#dc-3)). One tap, no confirmation.
-- **Boost** button (one tap starts a boost with the household's boost duration and target; tapping again restarts it). Per-room boost is MVP; its semantics are defined in [09 – Boost](09-control-logic.md#boost).
-- Secondary links: **Schedule** (→ S-03) and **History** (→ S-04, Backlog).
+**Semantics:** any dial change creates a **manual override**. It ends as chosen in "Keep this until", or, when that is left at its default, as the room's override policy says ([DC-3](design-constraints.md#dc-3), amended ([OQ-025](open-questions.md#oq-025)); [09 – Override semantics](09-control-logic.md#override-semantics)). The UI sends only the intent ("set target X" or "set Off", plus `end` when the user picked a non-default end) and displays the end condition the server returns. Dialling back to the scheduled value still creates an override; the UI must not silently convert it into a resume ([09](09-control-logic.md#override-semantics) defines that).
 
-**Semantics:** any dial change creates a **manual override**. It ends as chosen in the duration picker, or, when the picker is left at its default, as the room's override policy says ([DC-3](design-constraints.md#dc-3), amended ([OQ-025](open-questions.md#oq-025)); [09 – Override semantics](09-control-logic.md#override-semantics)). The room policy is the default end condition for app, entity and external changes. Boost keeps its own fixed duration. The UI sends only the intent ("set target X" or "set Off", plus `end` when the user picked a non-default end) and displays the end condition the server returns. Dialling back to the scheduled value still creates an override. The UI must not silently convert it into a resume, because whether that counts as a resume is defined by 09.
-
-> **Decided ([OQ-025](open-questions.md#oq-025), 2026-11-21):** the room's override policy is the default end condition for app, entity and external overrides, and room detail gets a per-change duration picker in MVP that sends the optional `end` on `heatwise/rooms/override/set`. [DC-3](design-constraints.md#dc-3) was amended accordingly.
+> **Decided ([OQ-025](open-questions.md#oq-025), 2026-11-21):** the room's override policy is the default end condition for app, entity and external overrides, and room detail gets a per-change end picker in MVP that sends the optional `end` on `heatwise/rooms/override/set`. [DC-3](design-constraints.md#dc-3) was amended accordingly.
+>
+> **Decided (2026 redesign):** "Keep this until" is shown only while the room is overridden. A room that follows its schedule has no end to choose, and the first change uses the room's policy. **"Use automatic" is not offered** anywhere: a manual room is returned to its schedule with Resume schedule, and the global mode has no backend command to return to presence.
 
 **Wireframe:**
 
 ```
 ┌────────────────────────────────────────┐
-│ ←  Living room                       ⚙ │
-│            20.8°   💧 48%              │
-│                                        │
+│ ‹ Home          Living room          ⚙ │
 │              ╭───────────╮             │
-│          ╭───┘           └───╮         │
-│   [ − ]  │       23.0°        │  [ + ] │  ← dial, value = effective target
-│          ╰───╮           ╭───╯         │
+│          ╭───┘  Set to   └───╮         │
+│          │       23.0°        │        │  ← dial (270° arc), slider
+│          │   20.8° now  💧48  │        │
+│          ╰───╮   −   +   ╭───╯         │
 │              ╰───────────╯             │
-│          [ Until 22:00 ▾ ]             │  ← duration picker chip
-│       ✋ Manual – set on device        │
-│       until 22:00 · then 18°           │
-│                                        │
-│   ┌────────────────────────────────┐   │
-│   │        ↺  Resume schedule      │   │  ← only while overridden
-│   └────────────────────────────────┘   │
-│   [ ⇈ Boost 30 min ]                   │
-│                                        │
-│   Schedule ›            History ›      │
+│   [✋ Manual]  Set to 23° until 22:00   │
+│ ┌────────────────────────────────────┐ │
+│ │ Keep this until        Until 22:00 ⌄│ │  ← only while overridden
+│ ├────────────────────────────────────┤ │
+│ │ Resume schedule                    │ │  ← only while overridden
+│ └────────────────────────────────────┘ │
+│ ┌────────────────────────────────────┐ │
+│ │ ⇈ Boost                            │ │  ← "Stop boost   28 min left" while on
+│ └────────────────────────────────────┘ │
+│ ┌────────────────────────────────────┐ │
+│ │ Schedule                         › │ │
+│ └────────────────────────────────────┘ │
 └────────────────────────────────────────┘
 ```
 
 ### S-03 Schedule editor
 
-**Purpose:** edit a room's weekly [schedule](00-overview.md#glossary) as per-day strips of temperature blocks ([DC-3](design-constraints.md#dc-3)).
+**Purpose:** edit a room's weekly [schedule](00-overview.md#glossary) as heating **periods** on a 24-hour bar ([DC-3](design-constraints.md#dc-3)).
+
+**Visual reference:** `ScheduleDifferentEachDay.html`, `ScheduleWeekdays.html`, `ScheduleEveryDay.html` and `PeriodEditSheet.html` in [docs/design/redesign/](design/redesign/README.md).
+
+**Model (decided, 2026 redesign):**
+
+- A **period** is a span of heating: start, end, temperature and "Only when someone's home". Between periods the room is **Off**. The UI never shows Off blocks.
+- **Off is the gap between periods.** The server's schedule model has no gaps ([09 – Schedule model](09-control-logic.md#schedule-model)), so Off is **stored as off blocks**: when saving, the UI converts each gap into an explicit off block, and when loading it drops the off blocks and shows the gaps. The UI computes no heating behaviour from this; it only maps between the two representations.
+- **New periods default to "Only when someone's home" on** (`respect_presence` true), the same default as the server's (SCH-8). Turning it off keeps the period heating while everyone is away.
+- **Repeat is a view derived from the days**, not stored data. The schedule stores seven days. The UI shows **Same every day** when all seven match, **Weekdays and weekend** when Monday to Friday match and Saturday and Sunday match, and **Different each day** otherwise. Choosing a Repeat view never loses data on its own; editing a group (one weekday stands for all five) writes to every day of the group, which makes days that "currently differ" match.
 
 **Content:**
 
-- Seven **day strips** (Mon–Sun, starting on the locale's first day of the week), each a horizontal bar covering 00:00–24:00. Each [block](00-overview.md#glossary) is a segment labelled with its temperature or "Off" and coloured on the temperature scale ([Visual direction](#visual-direction)). A "now" marker shows the current time on today's strip.
-- Tapping a day opens the **day editor** for that day (a full-width enlarged strip with a time axis).
-- **Day editor operations:**
-  - **Drag a boundary** between two blocks to move it. It snaps to the schedule grid and cannot cross a neighbouring boundary. The fixed ends (00:00 and 24:00) cannot move.
-  - **Tap a block** to open a sheet: temperature stepper (IR-04, IR-05) or **Off**, start/end time fields (keyboard-accessible alternative to dragging), **Split** (adds a boundary in the middle of the block, or at a chosen time), **Delete** (the block merges into the previous block; the first block merges into the next).
-  - **Add block**: tap an empty point on the strip with "+" to split there.
-  - Adjacent blocks with the same target are shown with a visible divider and may be merged with one tap ("Merge"). The UI must not merge them silently, because the server's normalisation rules are owned by [09 – Schedule model](09-control-logic.md#schedule-model).
-- **Copy to other days:** from the day editor, "Copy to…" opens a day picker with shortcuts *Weekdays*, *Weekend*, *All days*. Copying replaces the target days' blocks in the draft. It can be undone until saved ([03 §7](03-tado-app-analysis.md#7-smart-schedule-editor)).
-- **Draft and save:** edits apply to a local draft. **Save** sends the whole schedule in one command. **Cancel** discards. Leaving the screen with unsaved changes asks "Discard changes?". Saving shows a short confirmation and returns to the week view.
-- **Validation:** the editor enforces the rules of [09 – Schedule model](09-control-logic.md#schedule-model) while editing (coverage 00:00–24:00 without gaps, grid, minimum block length, temperature range) so that an invalid schedule cannot be built. Server-side validation is authoritative. A server rejection (`invalid_schedule` with its violations) is shown next to the affected day, and the draft is kept. The schedule grid is **15 minutes**, a constant in [04 – `settings` object](04-ha-integration.md#settings-object); the minimum block length is defined in [09 – Validation rules](09-control-logic.md#validation-rules).
-- **Concurrent edits:** `heatwise/schedules/set` is sent with `expected_revision` (the revision the draft was loaded from). If the schedule changed on the server while the draft was open (another admin, an import), the command fails with `revision_conflict` ([04 – Conventions](04-ha-integration.md#conventions)). The UI then shows "This schedule was changed elsewhere" with *Reload* and *Overwrite* choices.
+- Nav bar: a back link labelled with the room name, the title "Schedule", an **Undo** icon button and **Save** (enabled only while there are unsaved changes). Every edit, including a drag on the bar, is one undo step; Save clears the history.
+- A **Repeat** control choosing the view: *Same every day*, *Weekdays and weekend* or *Different each day*. Each view shows the controls below for the day or group being edited:
+  - **Different each day**: seven round day chips (M T W T F S S, today marked);
+  - **Weekdays and weekend**: a two-segment control (Weekdays Mon–Fri, Weekend Sat–Sun);
+  - **Same every day**: no picker.
+- The **24-hour bar** (00–24 axis, a "now" line on today) shows the day's periods as band-coloured segments (Frost, Eco, Comfort, Warm, each with its number in the list). Gaps are shown as the empty track.
+  - **Tap a period** to select it: it gets a ring and two **drag handles** (`role=slider`, arrow keys move 15 min). Dragging a handle moves that edge in 15-minute steps and stops at the neighbouring periods and at a 15-minute length.
+  - **Tap an empty part of the bar** to add a 2-hour period at 19° centred where you tapped (it fits itself into the gap).
+  - A caption under the axis explains what to do, or shows the selected range with an **Edit period** button.
+- The **periods list**: one two-line row per period (band dot, "07:30 – 22:00", the duration, "When home" with a house icon when it follows presence, the temperature, a chevron), then an **Add heating period** action row (2 h at 19° in the largest gap) and, in *Different each day*, **Copy Monday to other days**. A footer says how long the room heats ("Heating is off outside these times, 14 h 30 min a day").
+- The **week overview** ("This week"): one row per day with its name, a mini bar and an amber flag when something needs attention (**No heating**, or **Differs** when a day no longer matches its Weekdays/Weekend/Every day group). Tapping a row opens that day or its group.
+- **Period sheet** (tap a period row, or Edit period): value with round − and + (temperature, IR-04/IR-05), a times group (start and end steppers, 15-minute steps, the keyboard-accessible alternative to dragging), the **"Only when someone's home"** switch with a caption saying what happens in the current state, then actions: **Split at** (a − time + stepper, at least 15 min from either end, defaulting to the midpoint, and a Split button), **Merge with previous** and **Merge with next** (shown only when there is a neighbour; the merged period keeps this period's temperature and presence setting; never merged silently, because the server's normalisation is owned by [09](09-control-logic.md#schedule-model)) and **Delete period** (last). There is **no Off toggle**: to turn a stretch off, delete the period or shorten it. Changes apply live; **Done** closes the sheet, there is no Cancel.
+- **Copy sheet** (Different each day): three shortcut pills (*Weekdays*, *Weekend*, *All days*), the seven days as round checkboxes (the source day ticked and labelled "Copying from") and a **Copy to N days** button, disabled ("Choose days") until a day is picked. Copying replaces the target days' periods in the draft.
+- **Undo toasts:** after *Delete period* or *Copy to N days* a toast ("Period deleted", "Copied to 3 days") with an **Undo** button shows for 5 s.
+- **Draft and save:** edits apply to a local draft. **Save** sends the whole schedule in one command. Back with unsaved changes opens the **Discard changes?** alert (IR-11; safe action on the left, Discard on the right). Saving shows a short confirmation.
+- **Validation:** the editor enforces the rules of [09 – Schedule model](09-control-logic.md#schedule-model) while editing (grid, minimum period length, temperature range, at most 24 blocks a day, counting off blocks) so that an invalid schedule cannot be built. Server-side validation is authoritative. A server rejection (`invalid_schedule` with its violations) is shown next to the affected day, and the draft is kept. The schedule grid is **15 minutes**, a constant in [04 – `settings` object](04-ha-integration.md#settings-object); the minimum length is defined in [09 – Validation rules](09-control-logic.md#validation-rules).
+- **Concurrent edits:** `heatwise/schedules/set` is sent with `expected_revision` (the revision the draft was loaded from). If the schedule changed on the server while the draft was open, the command fails with `revision_conflict` ([04 – Conventions](04-ha-integration.md#conventions)). The UI then shows "This schedule was changed elsewhere" with *Reload* and *Overwrite* choices.
 - **Effect of saving on an active override:** shown as the server reports it. Whether an edit ends an active override is a 09 rule.
-- **Permissions:** non-admins see the schedule **read-only** (no drag handles, no Save). Schedule edits are configuration and need an HA admin ([DC-2](design-constraints.md#dc-2)). In Tado, too, regular users control the home while only the Admin manages it ([Tado: user roles](https://help.tado.com/en/articles/14121259-what-user-roles-can-be-assigned-in-my-tado-home), search excerpt, Verified Medium, accessed 2026-11-21). Schedule editing is admin-only ([OQ-003](open-questions.md#oq-003); [04 – Permissions](04-ha-integration.md#permissions)); household schedule editing is a Backlog item (FR-912).
+- **Permissions:** non-admins see the schedule **read-only** (no handles, no Save, no sheets). Schedule edits are configuration and need an HA admin ([DC-2](design-constraints.md#dc-2)). In Tado, too, regular users control the home while only the Admin manages it ([Tado: user roles](https://help.tado.com/en/articles/14121259-what-user-roles-can-be-assigned-in-my-tado-home), search excerpt, Verified Medium, accessed 2026-11-21). Schedule editing is admin-only ([OQ-003](open-questions.md#oq-003); [04 – Permissions](04-ha-integration.md#permissions)); household schedule editing is a Backlog item (FR-912).
 
-**Wireframe (week view and day editor):**
+**Wireframe (Different each day, a period selected):**
 
 ```
 ┌────────────────────────────────────────┐
-│ ←  Living room                  [Save] │
-│    Schedule                            │
-│      0    6    12   18   24            │
-│ Mon  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓░░             │
-│ Tue  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓░░    ▼ now    │
-│ Wed  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓░░             │
-│ Thu  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓░░             │
-│ Fri  ░░░░▓▓▒▒▒▒▒▒▒▒▓▓▓▓▓▓░             │
-│ Sat  ░░░░░░▓▓▓▓▓▓▓▓▓▓▓▓▓░░             │
-│ Sun  ░░░░░░▓▓▓▓▓▓▓▓▓▓▓▓▓░░             │
-│  ░ 17°  ▒ 19°  ▓ 21°   (legend)        │
-└────────────────────────────────────────┘
-
-┌────────────────────────────────────────┐
-│ ←  Tuesday                  Copy to…   │
-│ 00:00   06:30 08:00      17:00   22:30 │
-│ ├─────────┼─────┼──────────┼───────┼──┤│
-│ │  17°    │ 21° │   19°    │  21°  │17││
-│ ├─────────┼─────┼──────────┼───────┼──┤│
-│           ◆ drag handles on boundaries │
-│ ┌─ Block 08:00–17:00 ────────────────┐ │
-│ │  [ − ]   19.0°   [ + ]    [ Off ]  │ │
-│ │  Start 08:00   End 17:00           │ │
-│ │  [ Split ]  [ Delete ]  [ Merge ←] │ │
+│ ‹ Living room   Schedule      ↶  Save  │
+│ Repeat  Different each day ⌄           │
+│  (M) (T) (W) (T) (F) (S) (S)           │
+│  ░░░░░▓▓▓▓▓▓▓▓▓▓▓░░░░▒▒▒▒▒░░           │  ← 24-hour bar, handles on the selection
+│  00    06    12    18    24            │
+│  07:30 – 22:00             Edit period │
+│ ┌────────────────────────────────────┐ │
+│ │ ● 07:30 – 22:00              21.0° ›│ │
+│ │   14 h 30 min · When home          │ │
+│ ├────────────────────────────────────┤ │
+│ │ Add heating period                 │ │
+│ │ Copy Monday to other days          │ │
 │ └────────────────────────────────────┘ │
+│  This week                             │
+│  Mon ▓▓▒▒        Tue ▓▓▒▒   Sat  No heating
 └────────────────────────────────────────┘
 ```
 
@@ -454,7 +465,7 @@ All routes live under `/heatwise/`. The integration serves `index.html` for ever
 |---|---|---|
 | `/heatwise/` | S-01 Home | `start_url` of the PWA |
 | `/heatwise/room/<uuid>` | S-02 Room detail | `<uuid>` is the room UUID ([ADR-005](adr/ADR-005-stable-uuid-identity-and-soft-delete.md)); stable across renames, safe for bookmarks, widgets and notifications |
-| `/heatwise/room/<uuid>/schedule` | S-03 Week view | Optional `?day=mon…sun` opens the day editor |
+| `/heatwise/room/<uuid>/schedule` | S-03 Schedule | One screen; the Repeat view and the day shown are local state (no `?day=`) |
 | `/heatwise/room/<uuid>/history` | S-04 History | Optional `?range=24h|7d|30d|1y` |
 | `/heatwise/settings` | S-05 Settings | |
 | `/heatwise/settings/general` | S-05a | |
@@ -482,10 +493,10 @@ All routes live under `/heatwise/`. The integration serves `index.html` for ever
 
 ### Back behaviour
 
-- **NAV-07** The header back arrow goes to the **logical parent** (Room detail → Home; Schedule → Room detail, except that in a day editor opened from the week overview the arrow first returns to the week overview (NAV-10); Settings sub-page → Settings). When the user arrived by in-app navigation it uses `history.back()`, so the browser history stays consistent. When the user arrived by deep link (no in-app history), it replaces the current entry with the parent.
-- **NAV-08** Sheets and dialogs (block sheet, confirmations, day picker) push a history entry so that the browser, PWA or Android **Back** closes the sheet instead of leaving the screen.
-- **NAV-09** Back from S-03 with unsaved changes triggers the "Discard changes?" dialog. The same guard must run on `beforeunload` for a reload or tab close.
-- **NAV-10** Switching history ranges or day tabs uses `replaceState`, not new history entries. The one exception is opening a day from the schedule week overview: it pushes a single entry, so Back from the day editor returns to the week overview and a further Back leaves the schedule. Switching days inside the day editor still replaces, and "All days" pops the pushed entry (`history.back()`) instead of pushing another. The header back arrow and the browser or system Back button in such a day editor therefore return to the week overview first, and a further Back leaves the schedule. A day editor opened directly by URL has no pushed entry, so "All days" replaces and the header arrow goes to Room detail.
+- **NAV-07** The header back arrow goes to the **logical parent** (Room detail → Home; Schedule → Room detail; Settings sub-page → Settings). When the user arrived by in-app navigation it uses `history.back()`, so the browser history stays consistent. When the user arrived by deep link (no in-app history), it replaces the current entry with the parent.
+- **NAV-08** Sheets and dialogs (period sheet, confirmations, day picker) push a history entry so that the browser, PWA or Android **Back** closes the sheet instead of leaving the screen.
+- **NAV-09** Back from S-03 with unsaved changes triggers the "Discard changes?" dialog. The same guard must run on `beforeunload` for a reload or tab close. With the redesigned screen the nav-bar back arrow is a link to the room only while the draft is clean; with unsaved changes it opens the dialog, and **Discard restores the saved schedule and stays on the screen** (the design prototype does not navigate after Discard, `design-spec.md` open point 3), after which the arrow leaves. The router guard still asks for any other way out (browser Back, a link).
+- **NAV-10** Switching history ranges uses `replaceState`, not new history entries. Switching the day, the Repeat view or the selected period on S-03 is local state and adds no history entry; tapping a row of the week overview selects that day or group on the same screen. (Retired with the redesign: the day-editor history entry and the `?day=` deep link.)
 - **NAV-11** After login, the pages of the OAuth round trip (`/auth/authorize`, Authentik, `/auth/oidc/*`) remain in the browser's history. Back from Home must not re-enter the login. The UI cannot remove those entries. In the Android wrapper the OAuth round trip runs in the browser, not the WebView ([WA-1](#android-webview)), so this applies only to standalone mode; as a safeguard, [06 – Wrapper architecture](06-android-app.md#wrapper-architecture) should clear WebView history once `/heatwise/` has loaded after a login, and should map system Back to WebView history (and close the app at Home).
 
 ### Host-specific navigation
@@ -513,13 +524,13 @@ Rules are numbered (`IR-xx`) so requirements and tests can cite them. All numeri
 - **IR-06 Optimistic UI with rollback.** After sending, the UI shows the new value at once with a subtle "sending" indicator. When the server's state for that room arrives after the command's success result, it replaces the optimistic value. If the command fails, times out (10 s) or is rejected with `ERR_CONNECTION_LOST`, the UI **rolls back** to the last server state and shows a toast: "Not sent – Living room is still 21°". The UI must not retry control commands automatically. Dropping a command is safer than applying it late (the same principle as [DC-5](design-constraints.md#dc-5): control commands are never queued).
 - **IR-07 One command in flight per room.** A newer value for the same room waits until the previous command resolves, then only the latest value is sent.
 - **IR-08 No control while not live.** In the reconnecting, unreachable, stale and signed-out states ([UI states](#ui-states)), all controls (dial, Resume, Boost, global mode, schedule save, admin actions) are disabled. The library itself would hold calls made while disconnected until the reconnect ([home-assistant-js-websocket connection.ts](https://raw.githubusercontent.com/home-assistant/home-assistant-js-websocket/master/lib/connection.ts), Verified, accessed 2026-11-21). The UI must not rely on that, so that a control command is never applied late.
-- **IR-09 Contextual actions only.** Resume schedule and Resume all appear only while they apply. Boost shows its remaining time while active.
-- **IR-10 Global Off has undo, not a confirmation.** Choosing Off applies at once and shows "Heating off · Undo" for 8 s. Undo restores the previous global mode. Away and Home apply without confirmation.
-- **IR-26 Duration picker (S-02).** The picker never interrupts a change: release-to-commit (IR-02) and debouncing (IR-03) are unchanged, and a change is sent with whatever end the chip shows at that moment.
-  - The chip starts at the room's override policy each time S-02 opens (for *fixed duration*, the policy's duration, shown as *Custom* if it is not 1, 2 or 3 h). While an override is active, the chip shows that override's end instead.
-  - When the chip is at the room's default, the UI omits `end` on `heatwise/rooms/override/set`, so the server applies the room policy. Otherwise it sends `end` = `{type, duration_min}` with `type` `until_next_block`, `fixed_duration` or `until_resumed`, and `duration_min` (15–720) only for `fixed_duration` ([04 – WebSocket commands](04-ha-integration.md#websocket-commands)).
+- **IR-09 Contextual actions only.** Resume schedule appears only while a room is overridden. Resume all appears only from 2 manual rooms. "Keep this until" appears only while the room is overridden. Boost shows its remaining time while active. "Use automatic" is not offered, because there is no backend command for it.
+- **IR-10 Global Off has undo, not a confirmation.** Choosing Off applies at once and shows a "Heating off" toast with Undo for 8 s. Undo restores the previous global mode. Away and Home apply without confirmation.
+- **IR-26 "Keep this until" (S-02).** The picker never interrupts a change: release-to-commit (IR-02) and debouncing (IR-03) are unchanged, and a change is sent with whatever end the chip shows at that moment.
+  - The row is shown only while an override is active, and shows that override's end. Before the first change the end is the room's override policy and is not shown.
+  - When the chip is at the room's default, the UI omits `end` on `heatwise/rooms/override/set`, so the server applies the room policy. Otherwise it sends `end` = `{type, duration_min}` with `type` `until_next_block`, `fixed_duration` or `until_resumed`, and `duration_min` (5–720) only for `fixed_duration` ([04 – WebSocket commands](04-ha-integration.md#websocket-commands)).
   - Choosing a different end while an override is active re-sends the current target with the new `end`, under the same rules as any other change (IR-06, IR-07); the result is an app override, labelled "Manual", even if the previous one came from the device. Choosing an end with no active override only sets the end for the next change.
-  - *Custom* accepts 15–720 min; values outside that range cannot be entered.
+  - *Custom* is a stepper from 5 to 720 min (5-minute steps below an hour, 15-minute steps after); values outside that range cannot be entered.
   - The picker does not apply to boost, Resume schedule, Resume all or global mode.
 
 ### Confirmation and destructive actions
@@ -529,7 +540,7 @@ Rules are numbered (`IR-xx`) so requirements and tests can cite them. All numeri
 
 ### Permissions
 
-- **IR-13** Non-admins get control only: dial (with the duration picker), Resume, Boost, global mode, and read-only views of schedules and room information. Schedule editing and phone pairing are admin-only ([OQ-003](open-questions.md#oq-003)). Admin-only entries are hidden (S-05). HA read-only users see controls disabled with "View only".
+- **IR-13** Non-admins get control only: dial (with "Keep this until"), Resume, Boost, global mode, and read-only views of schedules and room information. Schedule editing and phone pairing are admin-only ([OQ-003](open-questions.md#oq-003)). Admin-only entries are hidden (S-05). HA read-only users see controls disabled with "View only".
 - **IR-14** The server is the enforcement point. The UI handles `unauthorized` as described in S-05 and never retries.
 
 ### Units, locale and time
@@ -542,15 +553,16 @@ Rules are numbered (`IR-xx`) so requirements and tests can cite them. All numeri
 ### Accessibility
 
 - **IR-19 Contrast.** Text must have at least 4.5:1 contrast against its background (3:1 for large text and for icons and control boundaries), in both light and dark themes, aligned with WCAG 2.2 AA (a design standard chosen here; not covered by the research notes).
-- **IR-20 Touch targets.** Every interactive element must be at least 48 × 48 CSS px, including − / +, block boundaries (enlarged invisible hit area), and dialog buttons.
+- **IR-20 Touch targets.** Every interactive element must be at least 44 × 44 CSS px (design system v1.1; was 48), including − / +, the period handles on the day bar (enlarged invisible hit area), and dialog buttons.
 - **IR-21 Screen readers.** The dial is a slider with an accessible name ("Living room target temperature") and a value text ("23 degrees, manual until 22:00"). Status glyphs carry the labels in the S-01 table. Heating indicators announce "heating". Toasts and banners use polite live regions; the "Home Assistant unreachable" banner uses an assertive one once.
-- **IR-22 Keyboard.** All functions are reachable by keyboard: arrow keys change the dial by one step (debounced per IR-03), Page Up/Down by 1 °C, Home/End to minimum/maximum; block boundaries are moved with arrow keys in 15-minute steps; focus is visible and trapped in dialogs.
+- **IR-22 Keyboard.** All functions are reachable by keyboard: arrow keys change the dial by one step (debounced per IR-03), Page Up/Down by 1 °C, Home/End to minimum/maximum; the period handles on the day bar are moved with arrow keys in 15-minute steps; focus is visible and trapped in dialogs.
 - **IR-23 Not by colour alone.** Every state shown by colour also has an icon or text.
 - **IR-24 Reduced motion.** With `prefers-reduced-motion: reduce`, the dial, sheets and transitions do not animate, and the heating indicator does not pulse.
 - **IR-25 Text scaling.** Layouts must work at 200 % text size without loss of content (tiles wrap; the dial value stays inside the dial).
 
 ### Visual direction
 
+- **Visual reference:** the "Simple (iOS-style)" design system v1.1 in [docs/design/redesign/](design/redesign/README.md) (`README.md` rules, `tokens.json` values, `design-spec.md` screen analysis, `screens/*.html` reference screens). It supersedes the colour table below for values; the table keeps the meaning of each token. Dark is the default theme and light is supported, selected in S-05a (System, Light, Dark); `tokens.json` `themes.light` swaps colour values only.
 - **Tado-like simplicity, deliberately not HA styling** ([DC-3](design-constraints.md#dc-3)): large numerals, generous whitespace, one accent colour per state, rounded tiles, no cards-within-cards, no HA iconography or theme variables. A small, self-contained icon set is bundled.
 - **Colour semantics** (defined as design tokens, each with a light and a dark value):
 
@@ -560,11 +572,11 @@ Rules are numbered (`IR-xx`) so requirements and tests can cite them. All numeri
 | `cool` | Lower (saving) targets | cool teal/blue | schedule blocks at the low end of the scale, Away |
 | `comfort` | Higher targets | warm red-orange | schedule blocks at the high end of the scale |
 | `off` | Off / frost protection | neutral grey | Off target, Off blocks, global Off |
-| `manual` | Override active | distinct violet or ink accent | status glyph, Resume button |
+| `manual` | Override active | distinct violet or ink accent | Manual chip, Resume button |
 | `alert` | Window open, unavailable, errors | amber/red with icon | glyphs, banners |
 | `stale` | Data not live | desaturated, reduced opacity | all values in stale/unreachable states |
 
-- Schedule blocks use a continuous temperature scale from `cool` to `comfort`, so the strip reads at a glance, and every block also shows its number.
+- Schedule periods use four temperature bands (Frost, Eco, Comfort, Warm) on the day bar, and every period also shows its number. Warm surfaces mean "heating" only.
 - **Light and dark themes** follow the system preference by default (`prefers-color-scheme`). A manual override is stored per device (S-05a). Both themes must meet IR-19.
 
 ---
@@ -637,7 +649,7 @@ The integration reports each room's state and the reason for its effective targe
 |---|---|---|---|---|
 | Following schedule | Target, no glyph | "Following schedule · 21° until 22:00, then 18°" | Dial, Boost | MVP |
 | Off block / global Off | "Off", `off` colour | "Off until 06:30" / "Heating is off for the whole home" | Off block: dial (creates an override). Global Off: the dial stays enabled and creates an override for that room ([09 D1](09-control-logic.md#decisions-and-rationale)) | MVP |
-| Manual override (app) | ✋ glyph | "Manual · <end condition>" + Resume (the end chosen in the duration picker, or the room policy, [OQ-025](open-questions.md#oq-025)) | Dial, Resume, Boost | MVP |
+| Manual override (app) | Manual chip | "Manual · <end condition>" + Resume (the end chosen in "Keep this until", or the room policy, [OQ-025](open-questions.md#oq-025)) | Dial, Resume, Boost | MVP |
 | Manual – set in Home Assistant (`manual_in_ha`) | ✋ glyph | "**Manual – set in Home Assistant** · <end condition per room policy>" + Resume | Dial, Resume, Boost | MVP |
 | Manual – set on device (`manual_on_device`) | ✋+dial glyph | "**Manual – set on device** · <end condition per room policy>" + Resume | Dial, Resume, Boost | MVP |
 | Manual – found on device (`manual_found_on_device`) | ✋+dial glyph | "**Manual – found on device** · until <next block>" + Resume | Dial, Resume, Boost | MVP |
@@ -748,8 +760,8 @@ The manifest is a static, unauthenticated file at `/heatwise/manifest.webmanifes
   "scope": "/heatwise/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F7F5F2",
-  "theme_color": "#F7F5F2",
+  "background_color": "#F4F1EC",
+  "theme_color": "#F4F1EC",
   "lang": "en",
   "categories": ["utilities", "lifestyle"],
   "icons": [
@@ -841,7 +853,7 @@ The command catalogue (names, parameters, results, errors, permissions) is owned
 | Screen | Reads | Writes / actions |
 |---|---|---|
 | S-01 Home | `heatwise/subscribe` | `heatwise/mode/set` (global mode; any user), `heatwise/overrides/resume_all` (Resume all; any user) |
-| S-02 Room detail | `heatwise/subscribe` (room slice) | `heatwise/rooms/override/set` (target or Off; optional `end` from the duration picker, IR-26), `heatwise/rooms/override/resume`, `heatwise/rooms/boost/start` (any user) |
+| S-02 Room detail | `heatwise/subscribe` (room slice) | `heatwise/rooms/override/set` (target or Off; optional `end` from "Keep this until", IR-26), `heatwise/rooms/override/resume`, `heatwise/rooms/boost/start` (any user) |
 | S-03 Schedule | `heatwise/schedules/get` | `heatwise/schedules/set` (Admin; whole schedule; with `expected_revision`, `revision_conflict` on a concurrent change) |
 | S-04 History | Room entity IDs from the snapshot; HA `history/history_during_period` and `recorder/statistics_during_period` (Verified to exist and be readable by non-admins: [history websocket_api.py](https://github.com/home-assistant/core/blob/dev/homeassistant/components/history/websocket_api.py), [recorder websocket_api.py](https://github.com/home-assistant/core/blob/dev/homeassistant/components/recorder/websocket_api.py), accessed 2026-11-21) | None |
 | S-05a General | Snapshot (versions) | Sign out (HTTP `/auth/revoke` via the library) |
@@ -871,7 +883,7 @@ Phases follow [DC-3](design-constraints.md#dc-3) (MVP = rooms, overrides, schedu
 | S-01: Away segment, automatic-away caption | | ✓ | | |
 | S-01: window and preheat glyphs | | | ✓ | |
 | S-02 Room detail: dial, duration picker ([OQ-025](open-questions.md#oq-025)), Resume, per-room Boost, status line | ✓ | | | |
-| S-03 Schedule editor: day strips, drag, block sheet, split/merge, copy to other days | ✓ | | | |
+| S-03 Schedule editor: Repeat views, day bar with drag handles, periods list, week overview, period sheet (split/merge/delete), copy to other days, undo | ✓ | | | |
 | S-03: copy to other rooms, per-block "ignore away" | | | | ✓ ([03 §7](03-tado-app-analysis.md#7-smart-schedule-editor)) |
 | S-04 History (charts; the statistics sensors it reads ship in MVP, [OQ-008](open-questions.md#oq-008)) | | | | ✓ (*Should*, first extra; [03 §14](03-tado-app-analysis.md#14-history-climate-report)) |
 | S-05a General, S-05b override policy, S-05c boost and policy defaults | ✓ | | | |

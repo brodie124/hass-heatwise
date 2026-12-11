@@ -48,7 +48,7 @@ Tado devices are reached locally through HA's HomeKit Controller integration. Th
   - Home screen: the list of rooms, each with a large current temperature, a small target temperature and a heating indicator.
   - Room detail: one large dial. A change becomes a manual override that ends at the next schedule block, with a prominent "Resume schedule" button.
   - Global state at the top: Home / Away / Off.
-  - Schedule editor: a per-day strip of temperature blocks, with "copy to other days".
+  - Schedule editor: a per-day bar of heating periods (gaps are Off), with "copy to other days".
   - Advanced options (preheat, window detection, override policy) live in settings.
 - When HA is unreachable, the UI shows last-known values read-only behind a clear banner.
 - Phasing: MVP = rooms, overrides, schedules; then away mode and geofencing; then window detection and preheat; then extras.
