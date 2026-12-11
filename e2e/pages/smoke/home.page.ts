@@ -14,7 +14,7 @@ export class HomePage extends BasePage {
   }
 
   get ready(): Locator {
-    return this.shell.heading.filter({ hasText: 'Heatwise' });
+    return this.shell.heading.filter({ hasText: /^Home$/ });
   }
 
   get roomList(): Locator {

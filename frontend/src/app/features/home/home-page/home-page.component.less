@@ -1,43 +1,63 @@
 :host {
   display: block;
-  padding-bottom: var(--hw-space-6);
+  padding-bottom: var(--hw-space-7);
+}
+
+.body {
+  padding-top: var(--hw-inset-screen);
+}
+
+// The segmented control and its caption sit inset 16 / 20 (the control brings its own caption row).
+hw-segmented-control {
+  margin-inline: var(--hw-inset-screen);
+}
+
+.section-header {
+  margin: var(--hw-inset-screen) var(--hw-inset-section) var(--hw-space-2);
+  color: var(--hw-text-caption);
+  font: var(--hw-type-section-header);
+  letter-spacing: var(--hw-ls-section-header);
+  text-transform: uppercase;
+}
+
+// "N rooms on manual" + Resume all: between the section header and the cards (Home.html).
+.resume-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-gap-inline);
+  min-height: var(--hw-size-row);
+  margin: 0 var(--hw-inset-screen) var(--hw-gap-cards);
+  padding: 0 6px 0 var(--hw-row-pad-x);
+  border-radius: var(--hw-radius-list);
+  background: var(--hw-surface);
+  font: var(--hw-type-callout);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-gap-inline);
+  min-width: 0;
+  color: var(--hw-text-secondary);
+
+  hw-icon {
+    --hw-icon-size: 1rem;
+    flex: none;
+    color: var(--hw-manual);
+  }
 }
 
 .rooms {
   display: flex;
   flex-direction: column;
-  gap: var(--hw-space-3);
+  gap: var(--hw-gap-cards);
   min-width: 0;
-  margin: 0;
+  margin: 0 var(--hw-inset-screen);
   padding: 0;
   list-style: none;
 }
 
 .rooms > li {
   min-width: 0;
-}
-
-.settings {
-  position: relative;
-  display: inline-flex;
-}
-
-// The badge dot is a shape on top of the icon; the button's name also says "needs attention" (IR-23).
-.dot {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 2px solid var(--hw-bg);
-  border-radius: var(--hw-radius-pill);
-  background: var(--hw-alert);
-  pointer-events: none;
-}
-
-// One-line presence caption under the mode control (05 § S-01); plain text, not a banner.
-.caption {
-  margin: calc(-1 * var(--hw-space-2)) 0 0;
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-md);
 }

@@ -1,43 +1,71 @@
-// S-01 Home (05 § S-01, IR-10, IR-13, IR-21).
+// S-01 Home (05 § S-01, IR-10, IR-13, IR-21), worded to the redesign (docs/design/redesign/README.md § Copy): sentence
+// case, curly apostrophes, no middots or bullets joining parts of a line, temperatures "21.5°", times "07:30".
 export const HOME_STRINGS = {
-  title: 'Heatwise',
+  title: 'Home',
   modeLabel: 'Heating mode',
   modeHome: 'Home',
   modeAway: 'Away',
   modeOff: 'Off',
-  // IR-10: "Heating off · Undo" for 8 s.
+  // IR-10: "Heating off" with Undo for 8 s.
   heatingOff: 'Heating off',
   undo: 'Undo',
-  modeNotChanged: (mode: string) => `Mode not changed – it is still ${mode}`,
+  modeNotChanged: (mode: string) => `Mode not changed, it is still ${mode}`,
   modeUnsupported: 'This mode cannot be set here yet.',
   resumeAll: 'Resume all',
   roomsOnManual: (count: number) => (count === 1 ? '1 room on manual' : `${count} rooms on manual`),
   resumeAllFailed: 'Could not resume the schedules. Try again.',
+  resumeSchedule: 'Resume schedule',
+  resumeRoom: (name: string) => `Resume schedule for ${name}`,
+  resumeRoomFailed: (name: string) => `Could not resume the schedule of ${name}. Try again.`,
   settings: 'Settings',
   settingsNeedsAttention: 'Settings, needs attention',
-  // One-line caption under the mode control (05 § S-01, IR-01: wording keyed off the server's reason_text_key).
-  captionEveryoneAway: "Everyone's away",
-  captionSomeoneArriving: 'Someone is on the way home · following schedule',
+  roomsHeader: 'Rooms',
+  // One-line caption under the mode control (IR-01: wording keyed off the server's reason_text_key and mode_source).
+  captionEveryoneAway: 'Everyone’s away',
+  captionSomeoneArriving: 'Someone is on the way home, following schedule',
   captionSetManually: 'Set manually',
   captionArriving: 'Someone is on the way home',
-  // Tile chip in the header row (05 § Per-room states). Short, so the tile keeps its size; the target is already in the
-  // readout and the mode caption explains the arriving state in full.
+  captionAutomatic: 'Automatic, follows who’s home',
+  // Presence chip in the name row (neutral, house icon).
   tileAway: 'Away',
   tileArriving: 'Arriving',
   roomList: 'Rooms',
   roomsLoading: 'Loading rooms',
   disabled: 'Disabled',
-  // Accessible names of the status glyphs (05 § S-01 table).
-  glyphUnavailable: 'Thermostat not responding',
-  glyphManualOnDevice: 'Manual – set on device',
-  glyphManualFoundOnDevice: 'Manual – found on device',
-  glyphBoost: 'Boost',
-  glyphManual: 'Manual',
-  glyphManualInHa: 'Manual – set in Home Assistant',
-  heating: 'heating',
-  currentTemperature: 'Current temperature',
-  targetTemperature: 'Target',
-  // One announcement per tile (IR-21): "Living room, 20.8 degrees, target 23 degrees, Manual, heating".
+  // Chip labels: where a manual change came from, and Boost.
+  chipManual: 'Manual',
+  chipManualOnDevice: 'Manual on device',
+  chipFoundOnDevice: 'Found on device',
+  chipManualInHa: 'Manual in HA',
+  chipBoost: 'Boost',
+  // Status line (lead in bold, the rest muted; the rest starts with a space).
+  statusHeatingTo: (target: string) => `Heating to ${target}`,
+  statusSetTo: (target: string) => `Set to ${target}`,
+  statusBoosting: 'Boosting',
+  statusHeatingOff: 'Heating off',
+  statusOff: 'Off',
+  statusOffAway: 'Off while everyone’s away',
+  statusUnavailable: 'Unavailable',
+  statusSettingTo: (target: string) => `Setting to ${target}`,
+  statusDisabled: 'Disabled',
+  restUntil: (when: string) => ` until ${when}`,
+  restUntilYouChange: ' until you change it',
+  restSince: (when: string) => ` since ${when}`,
+  restWaiting: ' waiting for the thermostat',
+  // Stale reading: replaces the humidity slot.
+  readingOld: (age: string) => `${age} old`,
+  readingOldLabel: (age: string) => `Reading is ${age} old`,
+  // Screen-reader wording of the card (one announcement per card, ends with the action).
+  currentDegrees: (value: string) => `${value} degrees`,
+  noReading: 'no reading',
+  spokenManual: 'manual',
+  spokenManualOnDevice: 'set manually on the thermostat',
+  spokenFoundOnDevice: 'manual change found on the thermostat',
+  spokenManualInHa: 'set manually in Home Assistant',
+  spokenBoost: 'boost',
+  spokenPresenceArriving: 'someone is heading home',
+  spokenPresenceAway: 'away',
+  openRoom: 'Open room',
+  // One announcement per card (IR-21): "Living room, 20.8 degrees, manual, heating to 21.0° until 22:00. Open room".
   tileLabel: (parts: readonly string[]) => parts.join(', '),
-  readingStale: (age: string) => `Last reading ${age} ago`,
 };

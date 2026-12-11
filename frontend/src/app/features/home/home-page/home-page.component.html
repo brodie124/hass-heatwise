@@ -1,43 +1,40 @@
-<hw-page-header [heading]="s.home.title">
-  <span class="settings">
-    <hw-icon-button
-      icon="settings"
-      [label]="settingsLabel()"
-      (click)="openSettings()"
-    />
-    @if (needsAttention()) {
-      <span
-        class="dot"
-        aria-hidden="true"
-      ></span>
-    }
-  </span>
-</hw-page-header>
+<hw-large-title
+  [title]="s.home.title"
+  [settingsTo]="settingsLink"
+  [alert]="needsAttention()"
+/>
 
-<div class="hw-page hw-stack">
+<div class="body">
   <hw-segmented-control
     [label]="s.home.modeLabel"
     [options]="modeOptions"
     [value]="mode()"
+    [caption]="caption()"
     [hwPending]="modePendingTone()"
     [disabled]="!canAct() || modeBusy()"
     (valueChange)="onModeChange($event)"
   />
-  @if (caption(); as caption) {
-    <p class="caption">{{ caption }}</p>
-  }
+
+  <h2 class="section-header">{{ s.home.roomsHeader }}</h2>
 
   @if (showResumeAll()) {
-    <hw-list-row
-      class="hw-bleed"
-      icon="resume"
-      [interactive]="true"
-      [text]="s.home.resumeAll"
-      [secondary]="s.home.roomsOnManual(overrideCount())"
-      [disabled]="!canAct() || resumingAll()"
+    <div
+      class="resume-all"
       [hwPending]="resumingAll() ? 'neutral' : null"
-      (click)="resumeAll()"
-    />
+    >
+      <span class="count">
+        <hw-icon name="hand" />
+        {{ s.home.roomsOnManual(overrideCount()) }}
+      </span>
+      <hw-button
+        class="resume-all-button"
+        variant="text"
+        [disabled]="!canAct() || resumingAll()"
+        (click)="resumeAll()"
+      >
+        {{ s.home.resumeAll }}
+      </hw-button>
+    </div>
   }
 
   @if (!hasData()) {
@@ -49,7 +46,7 @@
       @for (placeholder of [1, 2, 3]; track placeholder) {
         <hw-skeleton
           shape="tile"
-          height="7rem"
+          height="9rem"
         />
       }
     </div>
@@ -66,7 +63,10 @@
             [room]="room"
             [unit]="unit()"
             [now]="now()"
+            [timeZone]="timeZone()"
             [pending]="pendingTone(room.room_id)"
+            [canAct]="canAct()"
+            (resumeSchedule)="resumeRoom(room)"
           />
         </li>
       }

@@ -400,8 +400,9 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     expect(textOf(tiles[0])).toContain('Living room');
     expect(textOf(tiles[0])).toContain('20.8');
     expect(textOf(tiles[1])).toContain('Bedroom');
-    // Resume all appears only while an override exists (IR-09); the mode control offers Home, Away and Off.
-    expect(textOf(h.root)).toContain('Resume all');
+    // A manual room has its own Resume schedule row ("Resume all" appears from two manual rooms on, IR-09); the mode
+    // control offers Home, Away and Off.
+    expect(textOf(h.root)).toContain('Resume schedule');
     const modes = Array.from(h.root.querySelectorAll('[role="radio"]')).map(radio => radio.textContent?.trim());
     expect(modes).toEqual([
       'Home',
@@ -414,7 +415,7 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     h.ha.push('suggestions', { pending_count: 1 });
     await h.settle();
     expect(textOf(h.root.querySelector('hw-room-tile') as HTMLElement)).toContain('21.4');
-    expect(h.root.querySelector('.dot')).not.toBeNull();
+    expect(h.root.querySelector('[data-testid="settings-alert-dot"]')).not.toBeNull();
   });
 
   it('FR-512 / FR-541 / IR-26 / FR-513 / NFR-506: room detail, set an override with a duration, then resume', async () => {
@@ -547,9 +548,7 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     installHandlers(h.ha);
     await h.connect(realisticSnapshot());
 
-    const settingsButton = Array.from(h.root.querySelectorAll<HTMLElement>('hw-page-header button')).find(button =>
-      (button.getAttribute('aria-label') ?? '').includes('Settings'),
-    );
+    const settingsButton = h.root.querySelector<HTMLElement>('hw-large-title a.settings');
     settingsButton?.click();
     await h.until(() => h.router.url === '/settings', 'the Settings route');
     await h.settle();

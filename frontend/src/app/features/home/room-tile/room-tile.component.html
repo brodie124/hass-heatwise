@@ -1,43 +1,93 @@
-<hw-tile
-  [routerLink]="link()"
-  [tone]="tone()"
-  [pending]="pending()"
-  [dimmed]="disabled() || unavailable()"
-  [ariaLabel]="accessibleName()"
+<div
+  class="card"
+  data-testid="room-card"
+  [class.heating]="status().heating"
+  [attr.data-heating]="status().heating"
 >
-  <div class="head">
-    <span class="name">{{ room().name }}</span>
-    @if (presenceNote(); as note) {
-      <hw-chip
-        class="presence"
-        [tone]="tone()"
-        >{{ note }}</hw-chip
-      >
-    }
-    @if (room().heating) {
+  <hw-tile
+    [routerLink]="link()"
+    [ariaLabel]="accessibleName()"
+    [dimmed]="disabled() || unavailable()"
+  >
+    <span class="head">
+      <span class="name">{{ room().name }}</span>
+      @if (presence(); as note) {
+        <hw-chip
+          class="name-chip presence"
+          icon="house"
+          >{{ note }}</hw-chip
+        >
+      }
+      @if (chip(); as manual) {
+        <hw-chip
+          class="name-chip manual"
+          tone="manual"
+          [icon]="manual.icon"
+          >{{ manual.label }}</hw-chip
+        >
+      }
       <hw-icon
-        class="flame"
-        name="flame"
-        [label]="s.home.heating"
+        class="chevron"
+        name="chevron-right"
       />
-    }
-  </div>
-  <div class="reading">
-    <hw-temperature-readout
-      [current]="room().current_temperature"
-      [target]="readoutTarget()"
-      [unit]="unit()"
-      [stale]="stale()"
+    </span>
+    <span
+      class="current"
+      [class.muted]="currentMuted()"
+      aria-hidden="true"
+      >{{ current() }}</span
+    >
+    <span class="line">
+      <span class="status">
+        @switch (status().icon) {
+          @case ('flame') {
+            <hw-icon
+              class="flame"
+              name="flame"
+            />
+          }
+          @case ('warning') {
+            <hw-icon
+              class="warning"
+              name="warning"
+            />
+          }
+          @case ('pending') {
+            <hw-pending-dot />
+          }
+        }
+        <span class="text"
+          ><b
+            class="lead"
+            [attr.data-tone]="status().leadTone"
+            >{{ status().lead }}</b
+          ><span class="rest">{{ status().rest }}</span></span
+        >
+      </span>
+      @if (humidity(); as percent) {
+        <hw-humidity [value]="percent" />
+      }
+      @if (stale()) {
+        <span
+          class="stale"
+          role="img"
+          [attr.aria-label]="s.home.readingOldLabel(staleAge())"
+        >
+          <hw-icon name="clock" />
+          <span aria-hidden="true">{{ s.home.readingOld(staleAge()) }}</span>
+        </span>
+      }
+    </span>
+  </hw-tile>
+  @if (showResume()) {
+    <hw-list-row
+      class="resume"
+      kind="action"
+      [interactive]="true"
+      [text]="s.home.resumeSchedule"
+      [ariaLabel]="s.home.resumeRoom(room().name)"
+      [disabled]="!canAct()"
+      (click)="onResume()"
     />
-    @if (glyph(); as glyph) {
-      <hw-icon
-        class="glyph"
-        [name]="glyph.icon"
-        [label]="glyphLabel()"
-      />
-    }
-  </div>
-  @if (disabled()) {
-    <p class="note">{{ s.home.disabled }}</p>
   }
-</hw-tile>
+</div>

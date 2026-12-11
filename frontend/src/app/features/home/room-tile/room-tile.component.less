@@ -1,63 +1,149 @@
 :host {
   display: block;
-  // The numeral scales with the tile (container width), so "21.0°" never wraps at 360 px or 200 % text (IR-25).
-  container-type: inline-size;
 }
 
+// Room card (Home.html): surface, radius 16; the warm heating surface with its 1 px inset separator only while heating.
+.card {
+  overflow: hidden;
+  border-radius: var(--hw-radius-lg);
+  background: var(--hw-surface);
+  color: var(--hw-text-primary);
+
+  // Manual rooms: the Resume schedule row below the link (action colour, top divider).
+  .resume {
+    border-top: 1px solid var(--hw-sep-surface);
+  }
+
+  &.heating {
+    background: var(--hw-heating);
+    box-shadow: inset 0 0 0 1px var(--hw-sep-heating);
+    // The Resume row's divider takes the heating separator.
+    --hw-sep-surface: var(--hw-sep-heating);
+  }
+}
+
+// The kit tile is the link; it is made transparent so the card surface (and its warm heating state) shows through.
+hw-tile {
+  --hw-tile-bg: transparent;
+  --hw-border-soft: transparent;
+}
+
+// Name row: the name truncates, chips never wrap and never shrink.
 .head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hw-space-2);
+  gap: 6px;
+  min-height: var(--hw-size-chip);
 }
 
-// Names wrap instead of truncating (IR-25).
 .name {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  font-size: var(--hw-font-size-md);
-  font-weight: var(--hw-font-weight-medium);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  font: var(--hw-type-headline);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// Presence chip ("Away" / "Arriving"): lives in the header row, which every tile has, and its vertical padding is
-// pulled back with a negative margin, so it never makes the tile taller.
-.presence {
+.name-chip {
   flex: none;
-  margin-block: calc(-1 * var(--hw-space-1));
+  white-space: nowrap;
+}
+
+.chevron {
+  --hw-icon-size: 0.875rem;
+  flex: none;
+  margin-inline-start: 4px;
+  color: var(--hw-text-disabled);
+}
+
+.current {
+  display: block;
+  margin-top: 6px;
+  color: var(--hw-text-primary);
+  font: var(--hw-type-display-card);
+  letter-spacing: var(--hw-ls-display);
+  line-height: 1;
+
+  &.muted {
+    color: var(--hw-text-tertiary);
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-gap-cards);
+  margin-top: 10px;
+  font: var(--hw-type-callout);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  hw-icon {
+    --hw-icon-size: 1rem;
+    flex: none;
+  }
+
+  hw-pending-dot {
+    margin: 0 2px;
+  }
 }
 
 .flame {
-  flex: none;
-  color: var(--hw-heat);
+  color: var(--hw-heating-text);
 }
 
-// The readout (current large, target smaller and bold on one baseline) and the status glyph share a row; the row wraps
-// at 360 px and 200 % text instead of overflowing (IR-25).
-.reading {
-  display: flex;
-  flex-wrap: wrap;
+.warning {
+  color: var(--hw-manual);
+}
+
+.lead {
+  font-weight: 600;
+
+  &[data-tone='heating'] {
+    color: var(--hw-heating-text);
+  }
+
+  &[data-tone='primary'] {
+    color: var(--hw-text-primary);
+  }
+
+  &[data-tone='tertiary'] {
+    color: var(--hw-text-tertiary);
+  }
+
+  &[data-tone='warning'] {
+    color: var(--hw-manual);
+  }
+}
+
+.rest {
+  color: var(--hw-text-caption);
+}
+
+.heating .rest {
+  color: var(--hw-text-tertiary);
+}
+
+hw-humidity {
+  flex: none;
+}
+
+.stale {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hw-space-2);
-  margin-top: var(--hw-space-1);
-}
+  gap: 4px;
+  color: var(--hw-manual);
+  font: var(--hw-type-chip);
 
-hw-temperature-readout {
-  flex: 1 1 auto;
-  --hw-readout-current-size: min(var(--hw-font-size-numeral), 20cqw);
-}
-
-// The glyph takes the tile's state colour; its accessible name carries the meaning (IR-21, IR-23).
-.glyph {
-  flex: none;
-  color: var(--hw-tone);
-  transition: color var(--hw-motion-medium) var(--hw-ease-out, cubic-bezier(0.2, 0, 0, 1));
-}
-
-.note {
-  margin: var(--hw-space-1) 0 0;
-  // Not muted: on the dimmed (opacity) greyed tile muted text would fall below 4.5:1 (IR-19).
-  color: var(--hw-text);
-  font-size: var(--hw-font-size-lg);
+  hw-icon {
+    --hw-icon-size: 0.8125rem;
+  }
 }

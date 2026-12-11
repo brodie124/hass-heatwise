@@ -12,7 +12,7 @@ export class PresenceHomeScreen extends HomeScreen {
   }
   /** One-line reason under the control ("Everyone's away", "Set manually", ...). */
   get caption(): Locator {
-    return this.page.locator('p.caption');
+    return this.page.locator('hw-segmented-control .caption-text');
   }
   /** The "Away" / "Arriving" chip in a room tile's header row. */
   presenceNote(roomName: string): Locator {

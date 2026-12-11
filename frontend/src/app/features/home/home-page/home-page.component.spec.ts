@@ -3,7 +3,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { failure, success } from '../../../core/api/api-error';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
-import { GlobalStateResult, RoomStateResult } from '../../../core/api/models/commands';
+import { GlobalStateResult } from '../../../core/api/models/commands';
 import { GlobalState, RoomOverride, RoomState, Snapshot } from '../../../core/api/models/state';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
 import { RoomCommandService } from '../../../core/state/room-command.service';
@@ -104,34 +104,34 @@ const radio = (el: HTMLElement, label: string) =>
   Array.from(el.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find(
     button => button.textContent?.trim() === label,
   ) as HTMLButtonElement;
-const settingsButton = (el: HTMLElement) =>
-  el.querySelector<HTMLButtonElement>('hw-page-header hw-icon-button button') as HTMLButtonElement;
-const resumeAllRow = (el: HTMLElement) =>
-  Array.from(el.querySelectorAll<HTMLButtonElement>('hw-list-row button')).find(button =>
-    button.textContent?.includes('Resume all'),
-  );
-const glyphLabels = (tile: HTMLElement) =>
-  Array.from(tile.querySelectorAll('hw-icon[role="img"], svg[role="img"]')).map(icon =>
-    icon.getAttribute('aria-label'),
-  );
+const settingsLink = (el: HTMLElement) =>
+  el.querySelector<HTMLAnchorElement>('hw-large-title a.settings') as HTMLAnchorElement;
+const resumeAllButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.resume-all button') ?? undefined;
+const text = (tile: HTMLElement, selector: string) => tile.querySelector(selector)?.textContent?.trim();
+const chips = (tile: HTMLElement) =>
+  Array.from(tile.querySelectorAll('.head hw-chip')).map(chip => chip.textContent?.trim());
+const statusText = (tile: HTMLElement) => tile.querySelector('.status .text')?.textContent?.trim();
+const zone = (patch: object) => ({ ...makeRoomState('x', 'x').zones[0], ...patch });
+const card = (tile: HTMLElement) => tile.querySelector('.card') as HTMLElement;
+const isHeating = (tile: HTMLElement) => card(tile).classList.contains('heating');
+const isMuted = (tile: HTMLElement) => tile.querySelector('.current')?.classList.contains('muted');
 
 afterEach(() => vi.useRealTimers());
 
-describe('FR-510 room tiles', () => {
-  it('shows one tile per room in the admin-defined order with name, current temperature and target', async () => {
+describe('room cards (Home.html)', () => {
+  it('shows one card per room in the admin-defined order, each linking to its room', async () => {
     const { el } = await setup(
       rooms(
-        makeRoomState('b', 'Bedroom', { sort_order: 2, current_temperature: 18.1, effective_target: 18 }),
+        makeRoomState('11111111-2222', 'Bedroom', { sort_order: 2, current_temperature: 18.1, effective_target: 18 }),
         makeRoomState('a', 'Living room', { sort_order: 1, current_temperature: 20.8, effective_target: 22.5 }),
       ),
     );
-    expect(tiles(el).map(tile => tile.querySelector('.name')?.textContent)).toEqual([
+    expect(tiles(el).map(tile => text(tile, '.name'))).toEqual([
       'Living room',
       'Bedroom',
     ]);
-    expect(tileOf(el, 'Living room').querySelector('.current')?.textContent?.trim()).toBe('20.8°');
-    expect(tileOf(el, 'Living room').querySelector('.target')?.textContent?.trim()).toBe('22.5°');
-    expect(tileOf(el, 'Bedroom').querySelector('.target')?.textContent?.trim()).toBe('18°');
+    expect(text(tileOf(el, 'Living room'), '.current')).toBe('20.8°');
+    expect(tileOf(el, 'Bedroom').querySelector('a')?.getAttribute('href')).toBe('/room/11111111-2222');
   });
 
   it('binds the room name as text only (TC-05)', async () => {
@@ -140,160 +140,381 @@ describe('FR-510 room tiles', () => {
     expect(tileOf(el, '<img src=x onerror=alert(1)>')).toBeDefined();
   });
 
-  it('shows "—" for an unknown temperature and "Off" for an Off target', async () => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Office', { current_temperature: null, effective_target: 'off', reason: 'schedule' })),
-    );
-    expect(tileOf(el, 'Office').querySelector('.current')?.textContent?.trim()).toBe('—');
-    expect(tileOf(el, 'Office').querySelector('.target')?.textContent?.trim()).toBe('Off');
-  });
-
-  it('shows the heating flame only while the room reports heating, with a text alternative (IR-21)', async () => {
-    const { el } = await setup(
-      rooms(
-        makeRoomState('a', 'Heating', { heating: true }),
-        makeRoomState('b', 'Idle', { heating: false, sort_order: 1 }),
-      ),
-    );
-    expect(glyphLabels(tileOf(el, 'Heating'))).toContain('heating');
-    expect(glyphLabels(tileOf(el, 'Idle'))).not.toContain('heating');
-  });
-
-  it('IR-15: shows °F targets rounded for display', async () => {
+  it('IR-15: shows °F values with the unit from the snapshot', async () => {
     const { el } = await setup({
       unit: '°F',
       ...rooms(makeRoomState('a', 'Den', { current_temperature: 69.4, effective_target: 71.6 })),
     });
-    expect(tileOf(el, 'Den').querySelector('.current')?.textContent?.trim()).toBe('69.4°');
-    expect(tileOf(el, 'Den').querySelector('.target')?.textContent?.trim()).toBe('72°');
+    expect(text(tileOf(el, 'Den'), '.current')).toBe('69.4°');
+    expect(statusText(tileOf(el, 'Den'))).toBe('Heating to 71.6°');
   });
 
-  it('every tile links to its room (NAV-06: only the UUID in the route)', async () => {
-    const { el } = await setup(rooms(makeRoomState('11111111-2222', 'Living room')));
-    expect(tileOf(el, 'Living room').querySelector('a')?.getAttribute('href')).toBe('/room/11111111-2222');
+  describe('status line and heating surface', () => {
+    it('heating: current below target gives "Heating to X° until HH:MM", the flame and the warm surface', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', {
+            current_temperature: 20.2,
+            effective_target: 21,
+            next_change: { at: '2026-11-22T22:00:00Z', target: 18 },
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Study');
+      expect(statusText(tile)).toBe('Heating to 21.0° until 22:00');
+      expect(text(tile, '.lead')).toBe('Heating to 21.0°');
+      expect(tile.querySelector('.lead')?.getAttribute('data-tone')).toBe('heating');
+      expect(tile.querySelector('.flame')).not.toBeNull();
+      expect(isHeating(tile)).toBe(true);
+      expect(text(tile, '.current')).toBe('20.2°');
+      expect(isMuted(tile)).toBe(false);
+    });
+
+    it('at target: "Set to X° until HH:MM" in primary, no flame, flat surface', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', {
+            current_temperature: 21.6,
+            effective_target: 21.5,
+            next_change: { at: '2026-11-22T22:00:00Z', target: 18 },
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Study');
+      expect(statusText(tile)).toBe('Set to 21.5° until 22:00');
+      expect(tile.querySelector('.lead')?.getAttribute('data-tone')).toBe('primary');
+      expect(tile.querySelector('.flame')).toBeNull();
+      expect(isHeating(tile)).toBe(false);
+    });
+
+    it('uses the 24-hour clock in Home Assistant’s time zone, with the weekday for another day', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', {
+            current_temperature: 21.6,
+            effective_target: 21,
+            next_change: { at: '2026-11-23T06:30:00Z', target: 18 },
+          }),
+        ),
+      );
+      expect(statusText(tileOf(el, 'Study'))).toBe('Set to 21.0° until Mon 06:30');
+    });
+
+    it('a manual change that lasts until resumed says "until you change it"', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', {
+            current_temperature: 21.6,
+            effective_target: 21,
+            reason: 'override',
+            override: override({ end_type: 'until_resumed', ends_at: null }),
+          }),
+        ),
+      );
+      expect(statusText(tileOf(el, 'Study'))).toBe('Set to 21.0° until you change it');
+    });
+
+    it('Boost: "Boosting until HH:MM" with the Boost chip', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', {
+            current_temperature: 20,
+            effective_target: 25,
+            reason: 'boost',
+            override: override({ label_key: 'boost', source: 'boost', target: 25, ends_at: '2026-11-22T11:00:00Z' }),
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Study');
+      expect(statusText(tile)).toBe('Boosting until 11:00');
+      expect(chips(tile)).toEqual([
+        'Boost',
+      ]);
+    });
+
+    it('Off targets: "Heating off", "Off while everyone’s away", "Off until HH:MM", "Off"', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Global', { reason: 'global_off', effective_target: 'off' }),
+          makeRoomState('b', 'Away', { sort_order: 1, reason: 'away', effective_target: 'off' }),
+          makeRoomState('c', 'Gap', {
+            sort_order: 2,
+            effective_target: 'off',
+            next_change: { at: '2026-11-22T17:30:00Z', target: 19 },
+          }),
+          makeRoomState('d', 'Gap forever', { sort_order: 3, effective_target: 'off' }),
+        ),
+      );
+      expect(statusText(tileOf(el, 'Global'))).toBe('Heating off');
+      expect(statusText(tileOf(el, 'Away'))).toBe('Off while everyone’s away');
+      expect(statusText(tileOf(el, 'Gap'))).toBe('Off until 17:30');
+      expect(statusText(tileOf(el, 'Gap forever'))).toBe('Off');
+      expect(tileOf(el, 'Gap').querySelector('.lead')?.getAttribute('data-tone')).toBe('tertiary');
+      expect(isHeating(tileOf(el, 'Gap'))).toBe(false);
+      expect(isMuted(tileOf(el, 'Gap'))).toBe(true);
+    });
+
+    it('pending: a pulsing dot and "Setting to X° waiting for the thermostat", never the warm surface', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Office', {
+            current_temperature: 19.6,
+            effective_target: 21,
+            zones: [
+              zone({ write_state: 'pending' }),
+            ],
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Office');
+      expect(statusText(tile)).toBe('Setting to 21.0° waiting for the thermostat');
+      expect(tile.querySelector('hw-pending-dot')).not.toBeNull();
+      expect(tile.querySelector('.flame')).toBeNull();
+      expect(isHeating(tile)).toBe(false);
+    });
+
+    it('pending: a command in flight for the room counts too, and settles when it is confirmed', async () => {
+      const { el, flush } = await setup(rooms(makeRoomState('a', 'Room', { current_temperature: 20 })));
+      const commands = TestBed.inject(RoomCommandService);
+      let release!: () => void;
+      const sent = commands.submit('a', {
+        pendingTone: 'manual',
+        send: () =>
+          new Promise(resolve => (release = () => resolve(success({ room_state: makeRoomState('a', 'Room') })))),
+      });
+      await flush();
+      expect(statusText(tileOf(el, 'Room'))).toBe('Setting to 21.0° waiting for the thermostat');
+
+      release();
+      await sent;
+      await flush();
+      expect(statusText(tileOf(el, 'Room'))).toBe('Heating to 21.0°');
+    });
+
+    it('unavailable: en dash, tertiary, warning icon, "Unavailable since HH:MM", no humidity, chips or Resume', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Kitchen', {
+            reason: 'unavailable',
+            current_temperature: null,
+            current_temperature_at: '2026-11-22T09:12:00Z',
+            humidity: 50,
+            override: override(),
+            zones: [
+              zone({ available: false }),
+            ],
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Kitchen');
+      expect(text(tile, '.current')).toBe('–');
+      expect(isMuted(tile)).toBe(true);
+      expect(statusText(tile)).toBe('Unavailable since 09:12');
+      expect(tile.querySelector('.lead')?.getAttribute('data-tone')).toBe('warning');
+      expect(tile.querySelector('.warning')).not.toBeNull();
+      expect(tile.querySelector('hw-humidity')).toBeNull();
+      expect(chips(tile)).toEqual([]);
+      expect(tile.querySelector('.resume')).toBeNull();
+      expect(tile.querySelector('a')?.getAttribute('aria-label')).toBe(
+        'Kitchen, no reading, Unavailable since 09:12. Open room',
+      );
+    });
+
+    it('an unknown reading on an available room shows an en dash in tertiary', async () => {
+      const { el } = await setup(
+        rooms(makeRoomState('a', 'Hall', { current_temperature: null, current_temperature_at: null })),
+      );
+      expect(text(tileOf(el, 'Hall'), '.current')).toBe('–');
+      expect(isMuted(tileOf(el, 'Hall'))).toBe(true);
+    });
+
+    it('stale: tertiary temperature, and a clock with "N min old" replaces the humidity', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Bedroom', {
+            current_temperature: 18.4,
+            effective_target: 17,
+            current_temperature_at: '2026-11-22T09:16:00Z',
+            humidity: 55,
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Bedroom');
+      expect(isMuted(tile)).toBe(true);
+      expect(text(tile, '.stale')).toBe('1 h 14 min old');
+      expect(tile.querySelector('.stale')?.getAttribute('aria-label')).toBe('Reading is 1 h 14 min old');
+      expect(tile.querySelector('hw-humidity')).toBeNull();
+      expect(tile.querySelector('a')?.getAttribute('aria-label')).toContain('Reading is 1 h 14 min old');
+    });
+
+    it('a fresh reading shows the humidity with a screen-reader label', async () => {
+      const { el } = await setup(rooms(makeRoomState('a', 'Fresh', { humidity: 48 })));
+      const tile = tileOf(el, 'Fresh');
+      expect(tile.querySelector('.stale')).toBeNull();
+      expect(tile.querySelector('hw-humidity')?.textContent?.trim()).toBe('48%');
+      expect(tile.querySelector('hw-humidity [role="img"]')?.getAttribute('aria-label')).toBe('48 percent humidity');
+    });
+
+    it('shows no humidity when the room reports none', async () => {
+      const { el } = await setup(rooms(makeRoomState('a', 'Dry', { humidity: null })));
+      expect(tileOf(el, 'Dry').querySelector('hw-humidity')).toBeNull();
+    });
+
+    it('disabled: a dimmed card saying "Disabled" that still opens the room', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Spare', {
+            enabled: false,
+            reason: 'disabled',
+            effective_target: null,
+            override: override(),
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Spare');
+      expect(statusText(tile)).toBe('Disabled');
+      expect(tile.querySelector('a')?.classList.contains('dimmed')).toBe(true);
+      expect(tile.querySelector('.resume')).toBeNull();
+      expect(tile.querySelector('a')?.getAttribute('href')).toBe('/room/a');
+    });
   });
-});
 
-describe('FR-516 per-room states on tiles (05 § S-01 glyph table)', () => {
-  const zone = (available: boolean) => ({ ...makeRoomState('x', 'x').zones[0], available });
+  describe('chips', () => {
+    it.each([
+      [
+        'Manual',
+        override({ label_key: 'manual' }),
+      ],
+      [
+        'Manual in HA',
+        override({ label_key: 'manual_in_ha' }),
+      ],
+      [
+        'Manual on device',
+        override({ label_key: 'manual_on_device' }),
+      ],
+      [
+        'Found on device',
+        override({ label_key: 'manual_found_on_device' }),
+      ],
+      [
+        'Boost',
+        override({ label_key: 'boost', source: 'boost' }),
+      ],
+    ])('shows the amber "%s" chip after the name', async (label, manual) => {
+      const { el } = await setup(rooms(makeRoomState('a', 'Study', { override: manual, reason: 'override' })));
+      const tile = tileOf(el, 'Study');
+      expect(chips(tile)).toEqual([
+        label,
+      ]);
+      expect(tile.querySelector('.name-chip.manual')).not.toBeNull();
+    });
 
-  it.each([
-    [
-      'Manual',
-      override({ label_key: 'manual' }),
-    ],
-    [
-      'Manual – set in Home Assistant',
-      override({ label_key: 'manual_in_ha' }),
-    ],
-    [
-      'Manual – set on device',
-      override({ label_key: 'manual_on_device' }),
-    ],
-    [
-      'Manual – found on device',
-      override({ label_key: 'manual_found_on_device' }),
-    ],
-    [
-      'Boost',
-      override({ label_key: 'boost', source: 'boost' }),
-    ],
-  ] as const)('shows the "%s" glyph with its accessible label', async (label, ov) => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Room', { reason: ov.label_key === 'boost' ? 'boost' : 'override', override: ov })),
-    );
-    expect(glyphLabels(tileOf(el, 'Room'))).toContain(label);
-    expect(tileOf(el, 'Room').querySelector('a')?.getAttribute('aria-label')).toContain(label);
+    it('puts the neutral presence chip before the manual chip; "Manual" is never in the status line', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Hallway', {
+            reason: 'arriving',
+            override: override(),
+            current_temperature: 17.5,
+            effective_target: 17,
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Hallway');
+      expect(chips(tile)).toEqual([
+        'Arriving',
+        'Manual',
+      ]);
+      expect(statusText(tile)).toBe('Set to 17.0° until 22:00');
+    });
+
+    it('shows "Away" for a room in Away, and no presence chip on an ordinary room', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', { reason: 'away', effective_target: 16 }),
+          makeRoomState('b', 'Normal', { sort_order: 1 }),
+        ),
+      );
+      expect(chips(tileOf(el, 'Study'))).toEqual([
+        'Away',
+      ]);
+      expect(chips(tileOf(el, 'Normal'))).toEqual([]);
+      expect(tileOf(el, 'Study').querySelector('a')?.getAttribute('aria-label')).toContain('away');
+    });
+
+    it('lets the name truncate with an ellipsis', async () => {
+      const { el } = await setup(rooms(makeRoomState('a', 'Study', { override: override(), reason: 'arriving' })));
+      const name = tileOf(el, 'Study').querySelector('.name') as HTMLElement;
+      expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+    });
+
+    it('Off hides the manual chip and the Resume schedule row', async () => {
+      const { el } = await setup(
+        rooms(makeRoomState('a', 'Study', { reason: 'global_off', effective_target: 'off', override: override() })),
+      );
+      expect(chips(tileOf(el, 'Study'))).toEqual([]);
+      expect(tileOf(el, 'Study').querySelector('.resume')).toBeNull();
+    });
   });
 
-  it('shows at most one glyph: on-device wins over manual and boost', async () => {
+  describe('Resume schedule row', () => {
+    it('is shown on a manual room and resumes just that room with one tap', async () => {
+      const { api, el, flush } = await setup(
+        rooms(
+          makeRoomState('a', 'Upstairs', { override: override(), reason: 'override' }),
+          makeRoomState('b', 'Hall', { sort_order: 1 }),
+        ),
+      );
+      expect(tileOf(el, 'Hall').querySelector('.resume')).toBeNull();
+      const row = tileOf(el, 'Upstairs').querySelector('.resume button') as HTMLButtonElement;
+      expect(row.textContent?.trim()).toBe('Resume schedule');
+      row.click();
+      await flush();
+      expect(api.resumeRoomAsync).toHaveBeenCalledWith('a');
+    });
+
+    it('is a sibling of the link, not inside it, and is disabled while not live', async () => {
+      const { api, el, ui, fixture } = await setup(
+        rooms(makeRoomState('a', 'Upstairs', { override: override(), reason: 'override' })),
+      );
+      const tile = tileOf(el, 'Upstairs');
+      expect(tile.querySelector('a .resume')).toBeNull();
+      ui.socketDisconnected();
+      fixture.detectChanges();
+      const row = tile.querySelector('.resume button') as HTMLButtonElement;
+      expect(row.disabled).toBe(true);
+      row.click();
+      expect(api.resumeRoomAsync).not.toHaveBeenCalled();
+    });
+
+    it('says so with a toast when resuming fails', async () => {
+      const { api, el, flush, toast } = await setup(
+        rooms(makeRoomState('a', 'Upstairs', { override: override(), reason: 'override' })),
+      );
+      api.resumeRoomAsync.mockResolvedValue(failure('unknown_error'));
+      (tileOf(el, 'Upstairs').querySelector('.resume button') as HTMLButtonElement).click();
+      await flush();
+      expect(toast.toasts().map(item => item.message)).toEqual([
+        'Could not resume the schedule of Upstairs. Try again.',
+      ]);
+    });
+  });
+
+  it('IR-21: one announcement that starts with the room name and ends with the action', async () => {
     const { el } = await setup(
       rooms(
-        makeRoomState('a', 'Room', {
-          reason: 'manual_on_device',
-          override: override({ label_key: 'manual_on_device' }),
+        makeRoomState('a', 'Living room', {
+          current_temperature: 20.2,
+          effective_target: 21,
+          reason: 'override',
+          override: override({ label_key: 'manual_on_device', target: 21 }),
         }),
       ),
-    );
-    expect(glyphLabels(tileOf(el, 'Room')).filter(label => label !== 'heating')).toEqual([
-      'Manual – set on device',
-    ]);
-  });
-
-  it('shows no glyph while following the schedule', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room')));
-    expect(glyphLabels(tileOf(el, 'Room'))).toEqual([]);
-  });
-
-  it('unavailable: glyph, dimmed tile, last value, and the label "Thermostat not responding"', async () => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Office', { reason: 'unavailable', zones: [
-        zone(false),
-      ], current_temperature: null })),
-    );
-    const tile = tileOf(el, 'Office');
-    expect(glyphLabels(tile)).toContain('Thermostat not responding');
-    expect(tile.querySelector('.tile.dimmed')).not.toBeNull();
-    expect(tile.querySelector('.current')?.textContent?.trim()).toBe('—');
-  });
-
-  it('shows no glyph when only some thermostats are unavailable', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room', { zones: [
-      zone(false),
-      zone(true),
-    ] })));
-    expect(glyphLabels(tileOf(el, 'Room'))).toEqual([]);
-  });
-
-  it('disabled: greyed tile saying "Disabled" instead of a target, still opens the room', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Spare', { enabled: false, reason: 'disabled' })));
-    const tile = tileOf(el, 'Spare');
-    expect(tile.querySelector('.note')?.textContent?.trim()).toBe('Disabled');
-    expect(tile.querySelector('.target')).toBeNull();
-    expect(tile.querySelector('.tile.dimmed')).not.toBeNull();
-    expect(tile.querySelector('a')?.getAttribute('href')).toBe('/room/a');
-  });
-
-  it('stale reading: the current temperature is dimmed and the tile name says how old it is', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room', { current_temperature_at: '2026-11-22T09:00:00Z' })));
-    const tile = tileOf(el, 'Room');
-    expect(tile.querySelector('.current.stale')).not.toBeNull();
-    expect(tile.querySelector('a')?.getAttribute('aria-label')).toContain('Last reading 1 h 30 min ago');
-  });
-
-  it('a fresh reading is not dimmed', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room', { current_temperature_at: '2026-11-22T10:20:00Z' })));
-    expect(tileOf(el, 'Room').querySelector('.current.stale')).toBeNull();
-  });
-
-  it('IR-21: one announcement per tile with name, temperatures, state and heating', async () => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Living room', { heating: true, override: override(), reason: 'override' })),
     );
     expect(tileOf(el, 'Living room').querySelector('a')?.getAttribute('aria-label')).toBe(
-      'Living room 20.8° 21°, Current temperature 20.8 degrees, Target 21 degrees, Manual, heating',
+      'Living room, 20.2 degrees, set manually on the thermostat, Heating to 21.0° until 22:00. Open room',
     );
-  });
-
-  it('IR-21 / WCAG 2.5.3: the tile name starts with the text the tile shows (axe label-content-name-mismatch)', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Study', { current_temperature: 21 })));
-    const name = tileOf(el, 'Study').querySelector('a')?.getAttribute('aria-label') ?? '';
-    const shown = (tileOf(el, 'Study').querySelector('.name')?.textContent ?? '').trim();
-    const current = (tileOf(el, 'Study').querySelector('.current')?.textContent ?? '').trim();
-    const target = (tileOf(el, 'Study').querySelector('.target')?.textContent ?? '').trim();
-    expect(name.startsWith(`${shown} ${current} ${target}`)).toBe(true);
-  });
-
-  it('P3 states (window, preheat) are not shown', async () => {
-    const { el } = await setup(
-      rooms(
-        makeRoomState('a', 'Room', {
-          reason: 'window',
-          window: { state: 'open', since: '2026-11-22T09:00:00Z' },
-        }),
-      ),
-    );
-    expect(glyphLabels(tileOf(el, 'Room'))).toEqual([]);
   });
 });
 
@@ -320,6 +541,12 @@ describe('FR-510 / FR-521 home states', () => {
     expect(el.querySelector('hw-banner')).toBeNull();
   });
 
+  it('shows the large title "Home" and the Rooms header', async () => {
+    const { el } = await setup(rooms(makeRoomState('a', 'Room')));
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Home');
+    expect(el.querySelector('.section-header')?.textContent?.trim()).toBe('Rooms');
+  });
+
   it('FR-302: shows Home, Away and Off in the global mode control', async () => {
     const { el } = await setup(rooms(makeRoomState('a', 'Room')));
     const labels = Array.from(el.querySelectorAll('[role="radio"]')).map(button => button.textContent?.trim());
@@ -332,29 +559,32 @@ describe('FR-510 / FR-521 home states', () => {
   });
 });
 
-describe('IR-13 settings icon and admin dot', () => {
-  it('shows a dot for an admin with pending suggestions and names it', async () => {
+describe('IR-13 settings link and alert dot', () => {
+  const dot = (el: HTMLElement) => el.querySelector('[data-testid="settings-alert-dot"]');
+
+  it('links to the settings and shows the dot for an admin with pending suggestions, naming it', async () => {
     const { el } = await setup({ pending_suggestions: 2, ...rooms(makeRoomState('a', 'Room')) });
-    expect(el.querySelector('.dot')).not.toBeNull();
-    expect(settingsButton(el).getAttribute('aria-label')).toBe('Settings, needs attention');
+    expect(settingsLink(el).getAttribute('href')).toBe('/settings');
+    expect(dot(el)).not.toBeNull();
+    expect(settingsLink(el).getAttribute('aria-label')).toBe('Settings, 1 alert');
   });
 
-  it('shows a dot for an admin after a data reset', async () => {
+  it('shows the dot for an admin after a data reset', async () => {
     const { el } = await setup({ data_reset: { at: '2026-11-22T09:00:00Z', reason: 'corruption' } });
-    expect(el.querySelector('.dot')).not.toBeNull();
+    expect(dot(el)).not.toBeNull();
   });
 
-  it('shows a dot for an admin with an admin notice, which the Home banner no longer repeats', async () => {
+  it('shows the dot for an admin with an admin notice', async () => {
     const { el } = await setup({ notices: [
       { id: 'tado_settings', severity: 'warning' },
     ] });
-    expect(el.querySelector('.dot')).not.toBeNull();
+    expect(dot(el)).not.toBeNull();
   });
 
   it('shows no dot for an admin with nothing pending', async () => {
     const { el } = await setup();
-    expect(el.querySelector('.dot')).toBeNull();
-    expect(settingsButton(el).getAttribute('aria-label')).toBe('Settings');
+    expect(dot(el)).toBeNull();
+    expect(settingsLink(el).getAttribute('aria-label')).toBe('Settings');
   });
 
   it('never shows the dot to a non-admin, even with pending items', async () => {
@@ -363,13 +593,13 @@ describe('IR-13 settings icon and admin dot', () => {
       data_reset: { at: '2026-11-22T09:00:00Z', reason: 'corruption' },
       user: { id: 'u', is_admin: false, can_control: true },
     });
-    expect(el.querySelector('.dot')).toBeNull();
-    expect(settingsButton(el).getAttribute('aria-label')).toBe('Settings');
+    expect(dot(el)).toBeNull();
+    expect(settingsLink(el).getAttribute('aria-label')).toBe('Settings');
   });
 });
 
 describe('FR-517 / IR-10 global mode with an 8 s Undo', () => {
-  it('changes the mode at once, with no confirmation, and shows "Heating off · Undo" for 8 s', async () => {
+  it('changes the mode at once, with no confirmation, and shows "Heating off" with Undo for 8 s', async () => {
     const { api, el, flush, toast, store } = await setup();
     radio(el, 'Off').click();
     await flush();
@@ -420,7 +650,7 @@ describe('FR-517 / IR-10 global mode with an 8 s Undo', () => {
     expect(store.global()?.mode).toBe('home');
     expect(radio(el, 'Home').getAttribute('aria-checked')).toBe('true');
     expect(toast.toasts().map(item => item.message)).toEqual([
-      'Mode not changed – it is still Home',
+      'Mode not changed, it is still Home',
     ]);
   });
 
@@ -453,48 +683,107 @@ describe('FR-517 / IR-10 global mode with an 8 s Undo', () => {
   });
 });
 
-describe('FR-510 / IR-09 Resume all', () => {
-  it('is hidden while no room has an override', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room')));
-    expect(resumeAllRow(el)).toBeUndefined();
+describe('mode control caption', () => {
+  const caption = (el: HTMLElement) => el.querySelector('.caption-text')?.textContent?.trim() ?? null;
+
+  it.each([
+    [
+      'everyone_away',
+      'presence',
+      'Everyone’s away',
+    ],
+    [
+      'someone_arriving',
+      'presence',
+      'Someone is on the way home, following schedule',
+    ],
+    [
+      'set_manually',
+      'manual',
+      'Set manually',
+    ],
+  ])('FR-311: reason_text_key %s is the caption under the control (not a banner)', async (key, source, expected) => {
+    const { el } = await setup({
+      global: makeGlobalState({ mode: 'away', mode_source: source as 'manual' | 'presence', reason_text_key: key }),
+      ...rooms(makeRoomState('a', 'Room')),
+    });
+    expect(caption(el)).toBe(expected);
+    expect(el.querySelector('hw-segmented-control .caption')).not.toBeNull();
+    expect(el.querySelector('hw-banner')).toBeNull();
   });
 
-  it('appears while any room has an override and counts the rooms', async () => {
+  it('falls back to "Set manually", "Automatic, follows who’s home" and the arriving wording', async () => {
+    const manual = await setup(rooms(makeRoomState('a', 'Room')));
+    expect(caption(manual.el)).toBe('Set manually');
+    TestBed.resetTestingModule();
+
+    const automatic = await setup({
+      global: makeGlobalState({ mode_source: 'presence', reason_text_key: null }),
+      ...rooms(makeRoomState('a', 'Room')),
+    });
+    expect(caption(automatic.el)).toBe('Automatic, follows who’s home');
+    TestBed.resetTestingModule();
+
+    const arriving = await setup({
+      global: makeGlobalState({ mode_source: 'presence', house_presence: 'arriving', reason_text_key: null }),
+      ...rooms(makeRoomState('a', 'Room')),
+    });
+    expect(caption(arriving.el)).toBe('Someone is on the way home');
+  });
+
+  it('offers no "Use automatic" action: the server has no command for it (every mode set is a manual hold)', async () => {
+    const { el } = await setup(rooms(makeRoomState('a', 'Room')));
+    expect(el.querySelector('.caption-action')).toBeNull();
+  });
+});
+
+describe('FR-510 / IR-09 "N rooms on manual" and Resume all', () => {
+  const manual = (id: string, name: string, order = 0, patch: Partial<RoomState> = {}) =>
+    makeRoomState(id, name, { sort_order: order, override: override(), reason: 'override', ...patch });
+
+  it('is hidden with no manual room and with a single one (that card has its own Resume schedule)', async () => {
+    const none = await setup(rooms(makeRoomState('a', 'Room')));
+    expect(resumeAllButton(none.el)).toBeUndefined();
+    TestBed.resetTestingModule();
+
+    const one = await setup(rooms(manual('a', 'One')));
+    expect(resumeAllButton(one.el)).toBeUndefined();
+    expect(one.el.querySelector('.resume')).not.toBeNull();
+  });
+
+  it('appears from two manual rooms on, counts them, and sits between the Rooms header and the cards', async () => {
     const { el, store, fixture } = await setup(
-      rooms(
-        makeRoomState('a', 'One', { override: override(), reason: 'override' }),
-        makeRoomState('b', 'Two', { sort_order: 1, override: override(), reason: 'override' }),
-        makeRoomState('c', 'Three', { sort_order: 2 }),
-      ),
+      rooms(manual('a', 'One'), manual('b', 'Two', 1), makeRoomState('c', 'Three', { sort_order: 2 })),
     );
-    expect(resumeAllRow(el)).toBeDefined();
-    expect(el.textContent).toContain('2 rooms on manual');
+    expect(resumeAllButton(el)).toBeDefined();
+    expect(el.querySelector('.count')?.textContent?.trim()).toBe('2 rooms on manual');
+    expect(el.querySelector('.section-header + .resume-all + .rooms')).not.toBeNull();
+    expect(el.querySelectorAll('hw-room-tile .resume')).toHaveLength(2);
 
     store.applyRoomState(makeRoomState('b', 'Two', { sort_order: 1 }));
     fixture.detectChanges();
-    expect(el.textContent).toContain('1 room on manual');
+    expect(resumeAllButton(el)).toBeUndefined();
+  });
 
-    store.applyRoomState(makeRoomState('a', 'One'));
-    fixture.detectChanges();
-    expect(resumeAllRow(el)).toBeUndefined();
+  it('does not appear while the heating is off', async () => {
+    const { el } = await setup(
+      rooms(manual('a', 'One', 0, { reason: 'global_off' }), manual('b', 'Two', 1, { reason: 'global_off' })),
+    );
+    expect(resumeAllButton(el)).toBeUndefined();
   });
 
   it('IR-12: resumes with one tap and no confirmation', async () => {
-    const { api, el, flush } = await setup(
-      rooms(makeRoomState('a', 'One', { override: override(), reason: 'override' })),
-    );
-    (resumeAllRow(el) as HTMLButtonElement).click();
+    const { api, el, flush } = await setup(rooms(manual('a', 'One'), manual('b', 'Two', 1)));
+    (resumeAllButton(el) as HTMLButtonElement).click();
     await flush();
     expect(api.resumeAllAsync).toHaveBeenCalledTimes(1);
     expect(document.querySelector('.cdk-dialog-container')).toBeNull();
   });
 
   it('reports a failure with a toast', async () => {
-    const { api, el, flush, toast } = await setup(
-      rooms(makeRoomState('a', 'One', { override: override(), reason: 'override' })),
-    );
+    const { api, el, flush, toast } = await setup(rooms(manual('a', 'One'), manual('b', 'Two', 1)));
     api.resumeAllAsync.mockResolvedValue(failure('unknown_error'));
-    (resumeAllRow(el) as HTMLButtonElement).click();
+    (resumeAllButton(el) as HTMLButtonElement).click();
     await flush();
     expect(toast.toasts().map(item => item.message)).toEqual([
       'Could not resume the schedules. Try again.',
@@ -502,14 +791,30 @@ describe('FR-510 / IR-09 Resume all', () => {
   });
 
   it('IR-08: is disabled while not live', async () => {
-    const { api, el, ui, fixture } = await setup(
-      rooms(makeRoomState('a', 'One', { override: override(), reason: 'override' })),
-    );
+    const { api, el, ui, fixture } = await setup(rooms(manual('a', 'One'), manual('b', 'Two', 1)));
     ui.socketDisconnected();
     fixture.detectChanges();
-    expect((resumeAllRow(el) as HTMLButtonElement).disabled).toBe(true);
-    (resumeAllRow(el) as HTMLButtonElement).click();
+    expect((resumeAllButton(el) as HTMLButtonElement).disabled).toBe(true);
+    (resumeAllButton(el) as HTMLButtonElement).click();
     expect(api.resumeAllAsync).not.toHaveBeenCalled();
+  });
+
+  it('pulses its row while the command is in flight', async () => {
+    const { api, el, flush } = await setup(rooms(manual('a', 'One'), manual('b', 'Two', 1)));
+    let release!: () => void;
+    api.resumeAllAsync.mockImplementationOnce(
+      () => new Promise(resolve => (release = () => resolve(success({ resumed: [
+        'a',
+        'b',
+      ] })))),
+    );
+    resumeAllButton(el)?.click();
+    await flush();
+    const row = el.querySelector('.resume-all') as HTMLElement;
+    expect(row.classList.contains('hw-pending')).toBe(true);
+    release();
+    await flush();
+    expect(row.classList.contains('hw-pending')).toBe(false);
   });
 });
 
@@ -584,119 +889,15 @@ describe('NFR-506 an override is at most two interactions from Home, Resume is o
     expect(interactions).toBe(2);
   });
 
-  it('Resume all on Home is a single tap', async () => {
+  it('Resume schedule on a manual card is a single tap', async () => {
     const h = await harness(rooms(makeRoomState('r1', 'Living room', { reason: 'override', override: override() })));
-    const row = Array.from(h.el.querySelectorAll<HTMLButtonElement>('hw-list-row button')).find(button =>
-      button.textContent?.includes('Resume all'),
-    ) as HTMLButtonElement;
-    row.click();
+    (h.el.querySelector('hw-room-tile .resume button') as HTMLButtonElement).click();
     await h.flush();
-    expect(h.api.resumeAllAsync).toHaveBeenCalledTimes(1);
+    expect(h.api.resumeRoomAsync).toHaveBeenCalledWith('r1');
   });
 });
 
-describe('IR-23 / issue 3 tile tint and inline readout', () => {
-  const toneOf = (el: HTMLElement, name: string) => tileOf(el, name).querySelector('.tile')?.getAttribute('data-tone');
-
-  it('shows current and target in one readout on the same line, no separate target line', async () => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Living room', { current_temperature: 20.8, effective_target: 22.5 })),
-    );
-    const tile = tileOf(el, 'Living room');
-    const readout = tile.querySelector('hw-temperature-readout');
-    expect(readout).not.toBeNull();
-    expect(readout?.querySelector('.current')?.textContent?.trim()).toBe('20.8°');
-    expect(readout?.querySelector('.target')?.textContent?.trim()).toBe('22.5°');
-    expect(tile.querySelector('p.target')).toBeNull();
-  });
-
-  it.each([
-    [
-      'neutral',
-      {},
-      'neutral',
-    ],
-    [
-      'heat',
-      { heating: true },
-      'heat',
-    ],
-    [
-      'off (global off)',
-      { effective_target: 'off', reason: 'global_off' },
-      'off',
-    ],
-    [
-      'manual',
-      { reason: 'override', override: override() },
-      'manual',
-    ],
-    [
-      'boost',
-      { reason: 'boost', override: override({ label_key: 'boost', source: 'boost' }) },
-      'manual',
-    ],
-    [
-      'stale (disabled)',
-      { enabled: false, reason: 'disabled' },
-      'stale',
-    ],
-    [
-      'alert (unavailable)',
-      { reason: 'unavailable' },
-      'alert',
-    ],
-  ] as const)('gives the %s state its one tone', async (_name, patch, tone) => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room', patch)));
-    expect(toneOf(el, 'Room')).toBe(tone);
-  });
-
-  it('a heating room on manual shows the heat tone and keeps its manual glyph', async () => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Room', { heating: true, reason: 'override', override: override() })),
-    );
-    expect(toneOf(el, 'Room')).toBe('heat');
-    expect(glyphLabels(tileOf(el, 'Room'))).toContain('Manual');
-  });
-});
-
-describe('FR-515 / IR-06 / IR-23 pending state on tiles and the mode control (issue 6)', () => {
-  it('pulses the tile of a room whose command is in flight and settles when it is confirmed', async () => {
-    const { el, flush } = await setup(
-      rooms(makeRoomState('a', 'Room'), makeRoomState('b', 'Other', { sort_order: 1 })),
-    );
-    const commands = TestBed.inject(RoomCommandService);
-    let release!: () => void;
-    const sent = commands.submit('a', {
-      pendingTone: 'manual',
-      send: () =>
-        new Promise(resolve => (release = () => resolve(success({ room_state: makeRoomState('a', 'Room') })))),
-    });
-    await flush();
-
-    const pending = tileOf(el, 'Room');
-    expect(pending.querySelector('hw-tile')?.classList.contains('hw-pending')).toBe(true);
-    expect(pending.querySelector('hw-tile')?.getAttribute('data-pending-tone')).toBe('manual');
-    expect(pending.querySelector('.tile')?.getAttribute('aria-busy')).toBe('true');
-    expect(tileOf(el, 'Other').querySelector('hw-tile')?.classList.contains('hw-pending')).toBe(false);
-
-    release();
-    await sent;
-    await flush();
-    expect(tileOf(el, 'Room').querySelector('hw-tile')?.classList.contains('hw-pending')).toBe(false);
-  });
-
-  it('rolls the tile back to idle when the command fails', async () => {
-    const { el, flush } = await setup(rooms(makeRoomState('a', 'Room')));
-    const commands = TestBed.inject(RoomCommandService);
-    await commands.submit('a', {
-      pendingTone: 'off',
-      send: () => Promise.resolve(failure<RoomStateResult>('unknown_error')),
-    });
-    await flush();
-    expect(tileOf(el, 'Room').querySelector('hw-tile')?.classList.contains('hw-pending')).toBe(false);
-  });
-
+describe('FR-515 / IR-06 / IR-23 pending state on the mode control', () => {
   it('the mode control shows the new mode at once, pulses in its tone and settles on the server state', async () => {
     const { api, el, flush, store } = await setup();
     let release!: (state: GlobalState) => void;
@@ -736,30 +937,9 @@ describe('FR-515 / IR-06 / IR-23 pending state on tiles and the mode control (is
     expect(radio(el, 'Home').getAttribute('aria-checked')).toBe('true');
     expect(toast.toasts()).toHaveLength(1);
   });
-
-  it('Resume all pulses its row while the command is in flight', async () => {
-    const { api, el, flush } = await setup(
-      rooms(makeRoomState('a', 'Room', { reason: 'override', override: override() })),
-    );
-    let release!: () => void;
-    api.resumeAllAsync.mockImplementationOnce(
-      () => new Promise(resolve => (release = () => resolve(success({ resumed: [
-        'a',
-      ] })))),
-    );
-    resumeAllRow(el)?.click();
-    await flush();
-    const row = el.querySelector('hw-list-row') as HTMLElement;
-    expect(row.classList.contains('hw-pending')).toBe(true);
-    release();
-    await flush();
-    expect(row.classList.contains('hw-pending')).toBe(false);
-  });
 });
 
-describe('FR-302 / FR-311 / FR-510 Away segment, caption and presence tiles (05 § S-01)', () => {
-  const caption = (el: HTMLElement) => el.querySelector('.caption')?.textContent?.trim() ?? null;
-
+describe('FR-302 Away segment', () => {
   it('FR-302: choosing Away sends mode/set away with no confirmation and no Undo', async () => {
     const { el, api, toast, flush } = await setup(rooms(makeRoomState('a', 'Room')));
     const shown: unknown[] = [];
@@ -796,69 +976,5 @@ describe('FR-302 / FR-311 / FR-510 Away segment, caption and presence tiles (05 
       'off',
       'away',
     ]);
-  });
-
-  it.each([
-    [
-      'everyone_away',
-      "Everyone's away",
-    ],
-    [
-      'someone_arriving',
-      'Someone is on the way home · following schedule',
-    ],
-    [
-      'set_manually',
-      'Set manually',
-    ],
-  ])('FR-311: reason_text_key %s is shown as a one-line caption under the control (not a banner)', async (key, text) => {
-    const { el } = await setup({
-      global: makeGlobalState({ mode: 'away', mode_source: 'presence', reason_text_key: key }),
-      ...rooms(makeRoomState('a', 'Room')),
-    });
-
-    expect(caption(el)).toBe(text);
-    expect(el.querySelector('hw-banner')).toBeNull();
-  });
-
-  it('shows no caption without a reason, and the arriving house presence when there is no key', async () => {
-    const first = await setup(rooms(makeRoomState('a', 'Room')));
-    expect(caption(first.el)).toBeNull();
-    TestBed.resetTestingModule();
-
-    const second = await setup({
-      global: makeGlobalState({ house_presence: 'arriving', reason_text_key: null }),
-      ...rooms(makeRoomState('a', 'Room')),
-    });
-    expect(caption(second.el)).toBe('Someone is on the way home');
-  });
-
-  it('FR-303: a room tile in Away shows an "Away" chip and the away target once, in the readout', async () => {
-    const { el } = await setup(
-      rooms(makeRoomState('a', 'Study', { reason: 'away', effective_target: 16, scheduled_target: 21 })),
-    );
-
-    const tile = tileOf(el, 'Study');
-    expect(tile.querySelector('.head .presence')?.textContent?.trim()).toBe('Away');
-    expect(tile.querySelector('.note')).toBeNull();
-    expect(tile.querySelector('.presence')?.textContent).not.toContain('16°');
-    expect(tile.querySelector('a')?.getAttribute('aria-label')).toContain('Away');
-  });
-
-  it('FR-313: an arriving room tile shows an "Arriving" chip', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Study', { reason: 'arriving' })));
-
-    expect(tileOf(el, 'Study').querySelector('.head .presence')?.textContent?.trim()).toBe('Arriving');
-  });
-
-  it('shows no presence note on an ordinary or disabled tile', async () => {
-    const { el } = await setup(
-      rooms(
-        makeRoomState('a', 'Normal'),
-        makeRoomState('b', 'Off room', { sort_order: 1, enabled: false, reason: 'disabled' }),
-      ),
-    );
-
-    expect(el.querySelector('.presence')).toBeNull();
   });
 });

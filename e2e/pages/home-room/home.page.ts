@@ -1,8 +1,9 @@
 /**
- * S-01 Home (docs/05 § S-01): global mode control, "Resume all" row, one tile per room.
+ * S-01 Home (docs/05 § S-01, redesign Home.html): large title, global mode control with its caption, "N rooms on
+ * manual" with Resume all (from two manual rooms), one card per room (name, chips, current temperature, status line,
+ * humidity, Resume schedule row).
  * The UI has no test ids: handles are roles, the externalised English strings (core/strings/en/home.ts) and the
- * kit's own state attributes (`data-tone` on the tile surface, `hw-pending` / `data-pending-tone` / `aria-busy`
- * from the pending directive), which are the observable contract of the tint and the pending style.
+ * card's own classes (`.card` with `data-heating`, `.current`, `.status`, `.lead`, `.chip`, `.stale`, `.resume`).
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from '../base.page';
@@ -20,7 +21,7 @@ export class HomeScreen extends BasePage {
   }
 
   get ready(): Locator {
-    return this.shell.heading.filter({ hasText: 'Heatwise' });
+    return this.shell.heading.filter({ hasText: /^Home$/ });
   }
 
   // ---- global mode ----
@@ -54,7 +55,7 @@ export class HomeScreen extends BasePage {
   }
 
   get resumeAllHost(): Locator {
-    return this.page.locator('hw-list-row').filter({ hasText: 'Resume all' });
+    return this.page.locator('.resume-all');
   }
 
   // ---- tiles ----
@@ -67,14 +68,14 @@ export class HomeScreen extends BasePage {
     return this.roomList.getByRole('listitem');
   }
 
-  /** The `hw-room-tile` element of a room (carries the kit's pending state). */
+  /** The `hw-room-tile` element of a room. */
   tileHost(roomName: string): Locator {
     return this.roomList.locator('hw-room-tile').filter({ has: this.page.locator('.name', { hasText: new RegExp(`^${roomName}$`) }) });
   }
 
-  /** The kit tile (`hw-tile`) inside the room tile: it carries the pending state (`hw-pending`, `data-pending-tone`). */
+  /** The card surface inside the room tile (`data-heating` is "true" while the warm heating surface is shown). */
   tileCard(roomName: string): Locator {
-    return this.tileHost(roomName).locator('hw-tile');
+    return this.tileHost(roomName).locator('.card');
   }
 
   /** The tile surface (a link): its accessible name is the one announcement per tile (IR-21). */
@@ -82,42 +83,53 @@ export class HomeScreen extends BasePage {
     return this.tileHost(roomName).getByRole('link');
   }
 
-  /** The inline readout (current large, target smaller and bold on one baseline). */
+  /** The large current temperature ("20.8°", or an en dash when unknown or unavailable). */
   readout(roomName: string): Locator {
-    return this.tileHost(roomName).locator('hw-temperature-readout');
+    return this.tileHost(roomName).locator('.current');
   }
 
   readoutCurrent(roomName: string): Locator {
-    return this.readout(roomName).locator('.current');
+    return this.readout(roomName);
   }
 
+  /** The status line ("Heating to 21.0° until 22:00", "Set to 21.0°", "Heating off", "Unavailable since 09:12", ...). */
   readoutTarget(roomName: string): Locator {
-    return this.readout(roomName).locator('.target');
+    return this.statusLine(roomName);
   }
 
-  /** The status glyph of a tile by its accessible label ("Manual", "Boost", "Thermostat not responding", ...). */
+  statusLine(roomName: string): Locator {
+    return this.tileHost(roomName).locator('.status .text');
+  }
+
+  /** A chip in the name row by its label ("Manual", "Manual on device", "Found on device", "Manual in HA", "Boost", "Arriving", "Away"). */
   glyph(roomName: string, label: string): Locator {
-    return this.tileHost(roomName).getByRole('img', { name: label, exact: true });
+    return this.tileHost(roomName).locator('.head hw-chip').filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) });
   }
 
-  /** The heating flame (accessible label "heating", IR-21). */
+  /** The heating flame in the status line. */
   flame(roomName: string): Locator {
-    return this.glyph(roomName, 'heating');
+    return this.tileHost(roomName).locator('.status .flame');
   }
 
-  /** Every status glyph except the flame. */
+  /** Every Manual / Boost chip. */
   statusGlyphs(roomName: string): Locator {
-    return this.tileHost(roomName).locator('.glyph');
+    return this.tileHost(roomName).locator('.head hw-chip.manual');
   }
 
+  /** The "Resume schedule" row of a manual room. */
+  resumeSchedule(roomName: string): Locator {
+    return this.tileHost(roomName).getByRole('button', { name: `Resume schedule for ${roomName}` });
+  }
+
+  /** Heating state of the card: the warm surface shows only while the room is heating (current below target). */
   @step()
   async expectTone(roomName: string, tone: TileTone): Promise<void> {
-    await expect(this.tileSurface(roomName)).toHaveAttribute('data-tone', tone);
+    await expect(this.tileCard(roomName)).toHaveAttribute('data-heating', tone === 'heat' ? 'true' : 'false');
   }
 
-  /** The tinted card inside `hw-tile`. */
+  /** The card surface. */
   tileSurface(roomName: string): Locator {
-    return this.tileHost(roomName).locator('.tile');
+    return this.tileCard(roomName);
   }
 
   @step()

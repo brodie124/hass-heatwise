@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
 import { GlobalMode, SettableGlobalMode } from '../../../core/api/models/common';
+import { RoomState } from '../../../core/api/models/state';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
 import { ModeCommandService } from '../../../core/state/mode-command.service';
@@ -9,10 +9,10 @@ import { RoomCommandService } from '../../../core/state/room-command.service';
 import { STRINGS } from '../../../core/strings/strings';
 import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import {
-  IconButtonComponent,
-  ListRowComponent,
+  ButtonComponent,
+  IconComponent,
+  LargeTitleComponent,
   OptionValue,
-  PageHeaderComponent,
   PendingDirective,
   SegmentOption,
   SegmentedControlComponent,
@@ -22,21 +22,23 @@ import {
 } from '../../../shared/ui';
 import { NoRoomsComponent } from '../../setup/no-rooms/no-rooms.component';
 import { injectNow } from '../../room/now';
+import { isRoomDisabled } from '../../room/room-status';
+import { isGlobalOff } from '../room-tile/room-card-status';
 import { RoomTileComponent } from '../room-tile/room-tile.component';
 
 // IR-10: "Heating off · Undo" stays for 8 s.
 export const UNDO_MS = 8000;
 
-// S-01 Home (05 § S-01): the global mode (Home | Away | Off) with a one-line caption saying why (presence), "Resume all" while an override exists, one tile per room
+// S-01 Home (05 § S-01, redesign Home.html): large title with the settings link, the global mode (Home | Away | Off) with a caption saying where it came from, "N rooms on manual" with Resume all from two manual rooms on, one card per room
 // in the admin-defined order, and the settings icon. The single banner slot belongs to the shell. The server decides
 // everything shown (IR-01); a mode change is shown at once and rolled back with a toast when it fails (IR-06).
 @Component({
   selector: 'hw-home-page',
   imports: [
-    IconButtonComponent,
-    ListRowComponent,
+    ButtonComponent,
+    IconComponent,
+    LargeTitleComponent,
     NoRoomsComponent,
-    PageHeaderComponent,
     PendingDirective,
     RoomTileComponent,
     SegmentedControlComponent,
@@ -51,7 +53,6 @@ export class HomePageComponent {
   private readonly _store = inject(HeatwiseStore);
   private readonly _ui = inject(UiStateService);
   private readonly _toast = inject(ToastService);
-  private readonly _router = inject(Router);
   private readonly _modeCommands = inject(ModeCommandService);
   private readonly _roomCommands = inject(RoomCommandService);
 
@@ -61,6 +62,8 @@ export class HomePageComponent {
   protected readonly s = inject(STRINGS);
   protected readonly now = injectNow();
   protected readonly unit = this._store.unit;
+  protected readonly timeZone = this._store.timeZone;
+  protected readonly settingsLink = APP_PATHS.settings;
   protected readonly rooms = this._store.orderedRooms;
   protected readonly hasData = this._store.hasData;
 
@@ -78,10 +81,15 @@ export class HomePageComponent {
     { value: 'off', label: this.s.home.modeOff },
   ];
 
-  // One line under the control, worded from the server's `reason_text_key` (IR-01: nothing is derived here).
+  // One line under the control, worded from the server's `reason_text_key` and `mode_source` (IR-01: nothing is derived
+  // here). The design's "Use automatic" action has no server command behind it yet (every mode set is a manual hold,
+  // FR-312), so it is not offered.
   protected readonly caption = computed<string | null>(() => {
     const global = this._store.global();
-    switch (global?.reason_text_key) {
+    if (global === null)
+      return null;
+
+    switch (global.reason_text_key) {
       case 'everyone_away':
         return this.s.home.captionEveryoneAway;
       case 'someone_arriving':
@@ -89,24 +97,31 @@ export class HomePageComponent {
       case 'set_manually':
         return this.s.home.captionSetManually;
       default:
-        return global?.house_presence === 'arriving' ? this.s.home.captionArriving : null;
+        break;
     }
+
+    if (global.mode_source === 'manual')
+      return this.s.home.captionSetManually;
+
+    return global.house_presence === 'arriving' ? this.s.home.captionArriving : this.s.home.captionAutomatic;
   });
 
-  protected readonly overrideCount = computed(() => this._store.roomsWithOverride().length);
-  protected readonly showResumeAll = computed(() => this._store.hasOverride());
+  // Rooms showing a manual change or Boost (not while Off, nor disabled rooms). An unavailable room still counts.
+  protected readonly overrideCount = computed(
+    () =>
+      this.rooms().filter(room => room.override !== null && !isRoomDisabled(room) && !isGlobalOff(room)).length,
+  );
+  // "N rooms on manual" + Resume all from two rooms on; a single manual room has its own Resume schedule row.
+  protected readonly showResumeAll = computed(() => this.overrideCount() >= 2);
   protected readonly resumingAll = this._resumingAll.asReadonly();
   // Tone of the command in flight for a room (S-02 may have sent it), shown as pending on its tile.
   protected readonly pendingTone = (roomId: string): Tone | null => this._roomCommands.pendingTone(roomId);
 
-  // IR-13: admins see a dot on the settings icon while prompts (new thermostats, data reset) are pending.
+  // IR-13: admins see the alert dot on the settings icon while prompts (new thermostats, data reset) are pending.
   protected readonly needsAttention = computed(
     () =>
       this._store.isAdmin()
       && (this._store.pendingSuggestions() > 0 || this._store.dataReset() !== null || this._store.notices().length > 0),
-  );
-  protected readonly settingsLabel = computed(() =>
-    this.needsAttention() ? this.s.home.settingsNeedsAttention : this.s.home.settings,
   );
 
   protected onModeChange(value: OptionValue): void {
@@ -118,8 +133,8 @@ export class HomePageComponent {
     void this.resumeAllAsync();
   }
 
-  protected openSettings(): void {
-    void this._router.navigateByUrl(APP_PATHS.settings);
+  protected resumeRoom(room: RoomState): void {
+    void this.resumeRoomAsync(room);
   }
 
   // Applies at once; Off offers an 8 s Undo and no confirmation (IR-10, IR-12). One mode change at a time.
@@ -160,6 +175,18 @@ export class HomePageComponent {
         label: this.s.home.undo,
         handler: () => void this.changeModeAsync(previous, false),
       },
+    });
+  }
+
+  private async resumeRoomAsync(room: RoomState): Promise<void> {
+    if (!this.canAct())
+      return;
+
+    // Resume heads for the schedule: the neutral tone.
+    await this._roomCommands.submit(room.room_id, {
+      pendingTone: 'neutral',
+      send: () => this._api.resumeRoomAsync(room.room_id),
+      onRollback: () => this._toast.show({ message: this.s.home.resumeRoomFailed(room.name), tone: 'alert' }),
     });
   }
 
