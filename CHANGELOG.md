@@ -6,7 +6,7 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
 add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
 
-## [1.0.0-beta.49] - 2026-12-10
+## [Unreleased]
 
 ### Added
 
@@ -19,7 +19,6 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 - A Boost countdown on a room: the button reads "Stop boost" with the minutes left.
 - Status chips on the Home room cards for Manual (in the app, on the device, found on the device, in Home Assistant), Boost, Arriving and Away, and clear Unavailable, stale reading and "Setting to" states.
 - A light and a dark theme with new design tokens. Dark is the default, and Settings still offers System, Light and Dark.
-- Schedule blocks follow presence by default, so they drop to the away temperature while everyone is away. To keep a block heating even when nobody is home (for example while a cleaner or dog-walker is in), open the block, tap "More options" and turn off "Only when someone's home". Blocks set this way show a small house icon on the schedule strip and an "Ignores presence" label in the block editor.
 
 ### Changed
 
@@ -41,6 +40,12 @@ add notes under `## [Unreleased]` and the Prepare release workflow turns it into
 
 - The Off switch in the schedule block sheet: delete or shorten a period to turn a stretch off.
 - The seven day strips and the draggable block boundaries on the schedule, replaced by the day bar and its handles.
+
+## [1.0.0-beta.49] - 2026-12-10
+
+### Added
+
+- Schedule blocks follow presence by default, so they drop to the away temperature while everyone is away. To keep a block heating even when nobody is home (for example while a cleaner or dog-walker is in), open the block, tap "More options" and turn off "Only when someone's home". Blocks set this way show a small house icon on the schedule strip and an "Ignores presence" label in the block editor.
 
 ### Compatibility
 
