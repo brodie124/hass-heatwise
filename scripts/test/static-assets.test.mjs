@@ -51,8 +51,8 @@ describe('manifest.webmanifest (PWA-01..PWA-05)', () => {
     assert.equal(/home assistant/i.test(JSON.stringify(manifest.name + manifest.short_name)), false);
   });
   it('PWA-03 theme_color is the light value and the display mode is standalone', () => {
-    assert.equal(manifest.theme_color, '#F7F5F2');
-    assert.equal(manifest.background_color, '#F7F5F2');
+    assert.equal(manifest.theme_color, '#F4F1EC');
+    assert.equal(manifest.background_color, '#F4F1EC');
     assert.equal(manifest.display, 'standalone');
   });
   it('PWA-05 contains no secrets, URLs with hosts or user-specific data', () => {
