@@ -430,20 +430,6 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     expect(h.root.querySelector('h1')?.textContent).toContain('Living room');
     expect(textOf(h.root)).not.toContain('Resume schedule');
 
-    // The duration picker chip is preset to the room policy; pick the 1 h stop on its slider (NAV-08: a history entry).
-    (h.root.querySelector('hw-duration-picker hw-chip button') as HTMLElement).click();
-    await h.until(() => document.querySelector('hw-duration-sheet') !== null, 'the duration sheet');
-    const range = (): HTMLInputElement | null =>
-      document.querySelector<HTMLInputElement>('hw-duration-sheet input[type="range"]');
-    await h.until(() => range() !== null, 'the duration slider');
-    await h.settle();
-    // The slider is weighted (0..1000): the 1 h stop (index 11 of 37) sits at 220.
-    (range() as HTMLInputElement).value = '220';
-    (range() as HTMLInputElement).dispatchEvent(new Event('input', { bubbles: true }));
-    await h.settle();
-    buttonByText(document.querySelector('hw-duration-sheet') as HTMLElement, 'Apply')?.click();
-    await h.until(() => document.querySelector('hw-duration-sheet') === null, 'the sheet to close');
-
     // One keyboard step on the dial is debounced for 1.0 s (IR-03) and then sent once, with the chosen end.
     h.ha.handlers.set('heatwise/rooms/override/set', message => ({
       room_state: makeRoomState(LIVING, 'Living room', {
@@ -465,16 +451,31 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
     expect(h.ha.sentOfType('heatwise/rooms/override/set')).toHaveLength(0);
     await new Promise(resolve => setTimeout(resolve, DIAL_DEBOUNCE_MS + 200));
     await h.until(() => h.ha.sentOfType('heatwise/rooms/override/set').length === 1, 'the override command');
+    // The first change uses the room policy (no `end`).
     expect(h.ha.sentOfType('heatwise/rooms/override/set')[0]).toEqual({
       type: 'heatwise/rooms/override/set',
       room_id: LIVING,
       target: 21.5,
-      end: { type: 'fixed_duration', duration_min: 60 },
     });
 
     // The server's room_state replaces the optimistic value; the UI shows Manual and a one-tap Resume (NFR-506).
     await h.until(() => textOf(h.root).includes('Resume schedule'), 'the Resume schedule button');
     expect(textOf(h.root.querySelector('.status') as HTMLElement)).toContain('Manual');
+
+    // "Keep this until" now offers the end; picking one hour in the action sheet re-sends the target with it (NAV-08).
+    (h.root.querySelector('hw-duration-picker button') as HTMLElement).click();
+    await h.until(() => document.querySelector('hw-keep-until-sheet') !== null, 'the keep-until sheet');
+    await h.settle();
+    Array.from(document.querySelectorAll<HTMLElement>('hw-keep-until-sheet button'))
+      .find(button => (button.textContent ?? '').trim().startsWith('For 1 hour'))
+      ?.click();
+    await h.until(() => h.ha.sentOfType('heatwise/rooms/override/set').length === 2, 'the second override command');
+    expect(h.ha.sentOfType('heatwise/rooms/override/set')[1]).toEqual({
+      type: 'heatwise/rooms/override/set',
+      room_id: LIVING,
+      target: 21.5,
+      end: { type: 'fixed_duration', duration_min: 60 },
+    });
 
     h.ha.handlers.set('heatwise/rooms/override/resume', () => ({
       room_state: makeRoomState(LIVING, 'Living room'),
@@ -486,7 +487,7 @@ describe('smoke: the real App against a fake home-assistant-js-websocket connect
       room_id: LIVING,
     });
     await h.until(() => !textOf(h.root).includes('Resume schedule'), 'Resume to disappear');
-  });
+  }, 20_000);
 
   it('FR-518 / FR-520 / FR-206: the schedule editor saves, hits a revision conflict, and overwrites', async () => {
     const h = boot();

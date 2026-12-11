@@ -2,7 +2,7 @@ import { Target, TemperatureUnit } from '../../core/api/models/common';
 import { RoomState } from '../../core/api/models/state';
 import { Strings } from '../../core/strings/strings';
 import { IconName, Tone } from '../../shared/ui';
-import { formatDuration, formatTarget, formatWhen, minutesSince, minutesUntil } from './room-format';
+import { formatDuration, formatTarget, formatWhen, formatWhen24, minutesSince, minutesUntil } from './room-format';
 
 // 05 § Per-room states: presentation of what the server reports, nothing recomputed (IR-01, FR-514).
 
@@ -236,4 +236,118 @@ export function roomStatus(room: RoomState, strings: Strings, context: StatusCon
     notes,
     tone: 'neutral',
   };
+}
+
+// The redesigned status line (README § Status line): [chip] [flame] bold lead + muted rest. Manual is shown by the chip,
+// never as words in the line. `notes` carries the extra lines (partial outage, stale reading).
+export type StatusLeadTone = 'heating' | 'primary' | 'tertiary' | 'alert';
+
+export interface StatusLine {
+  // Manual / Boost chip text (null when the room follows its schedule).
+  chip: string | null;
+  chipKind: 'manual' | 'boost' | null;
+  heating: boolean;
+  lead: string;
+  // Muted part after the lead, with its own leading space (" until 22:00").
+  rest: string;
+  leadTone: StatusLeadTone;
+  notes: string[];
+}
+
+function chipLabel(label: string | null, strings: Strings): string {
+  switch (label) {
+    case 'manual_in_ha':
+      return strings.room.chipManualInHa;
+    case 'manual_on_device':
+      return strings.room.chipManualOnDevice;
+    case 'manual_found_on_device':
+      return strings.room.chipFoundOnDevice;
+    default:
+      return strings.room.chipManual;
+  }
+}
+
+function statusNotes(room: RoomState, strings: Strings, context: StatusContext): string[] {
+  return roomStatus(room, strings, context).notes;
+}
+
+// The one-line state under the dial. Plain text of the line (for the slider's value text) is `statusLineText`.
+export function roomStatusLine(room: RoomState, strings: Strings, context: StatusContext): StatusLine {
+  const notes = statusNotes(room, strings, context);
+  const base = { chip: null, chipKind: null, heating: false, rest: '', notes } satisfies Partial<StatusLine>;
+  const target = room.effective_target;
+  const value = formatTarget(target, context.unit, strings, 'fixed');
+  const sentence = (): { lead: string; leadTone: StatusLeadTone; heating: boolean } => {
+    if (target === 'off' || target === null)
+      return { lead: strings.room.leadOff, leadTone: 'tertiary', heating: false };
+
+    return room.heating
+      ? { lead: strings.room.leadHeatingTo(value), leadTone: 'heating', heating: true }
+      : { lead: strings.room.leadSetTo(value), leadTone: 'primary', heating: false };
+  };
+
+  if (isRoomDisabled(room))
+    return { ...base, lead: strings.room.roomDisabled, leadTone: 'tertiary' };
+
+  if (allZonesUnavailable(room))
+    return { ...base, lead: strings.room.unavailableAll, leadTone: 'alert' };
+
+  if (isBoost(room)) {
+    const ends = room.override?.ends_at ?? null;
+    return {
+      ...base,
+      chip: strings.room.chipBoost,
+      chipKind: 'boost',
+      heating: room.heating,
+      lead: strings.room.leadBoosting,
+      leadTone: 'heating',
+      rest: ends === null ? '' : strings.room.restUntil(formatWhen24(ends, context.now, context.timeZone)),
+    };
+  }
+
+  const line = sentence();
+  if (room.override !== null) {
+    const ends = room.override.ends_at;
+    let rest = '';
+    if (room.override.end_type === 'until_resumed')
+      rest = strings.room.restUntilYouChange;
+    else if (ends !== null)
+      rest = strings.room.restUntil(formatWhen24(ends, context.now, context.timeZone));
+
+    return {
+      ...base,
+      ...line,
+      chip: chipLabel(room.override.label_key, strings),
+      chipKind: 'manual',
+      rest,
+    };
+  }
+
+  if (room.reason === 'away') {
+    return target === 'off' || target === null
+      ? { ...base, lead: strings.room.leadOffAway, leadTone: 'tertiary' }
+      : { ...base, ...line, rest: strings.room.restWhileAway };
+  }
+
+  if (room.reason === 'arriving')
+    return { ...base, lead: strings.room.arrivingHeadline, leadTone: 'primary' };
+
+  if (room.reason === 'global_off')
+    return { ...base, lead: strings.room.leadHeatingOffHome, leadTone: 'tertiary' };
+
+  if (room.reason === 'frost_floor')
+    return { ...base, lead: strings.room.leadFrost(value), leadTone: 'primary', heating: room.heating };
+
+  const next = room.next_change;
+  return {
+    ...base,
+    ...line,
+    rest: next === null ? '' : strings.room.restUntil(formatWhen24(next.at, context.now, context.timeZone)),
+  };
+}
+
+// "Manual, set to 21.0° until 22:00" as one string for the dial's value text.
+export function statusLineText(line: StatusLine): string {
+  const text = `${line.lead}${line.rest}`;
+  return line.chip === null ? text : `${line.chip}, ${text}`;
 }

@@ -1,33 +1,36 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { OverrideEnd } from '../../../core/api/models/common';
 import { STRINGS } from '../../../core/strings/strings';
-import { BottomSheetService, ChipComponent, IconComponent } from '../../../shared/ui';
-import { DurationSheetComponent, DurationSheetData } from './duration-sheet.component';
+import { BottomSheetService, ListRowComponent } from '../../../shared/ui';
+import { formatDuration, formatWhen24 } from '../room-format';
 import { normalizeEnd } from './end-choice';
+import { KeepUntilSheetComponent, KeepUntilSheetData } from './keep-until-sheet.component';
+import { optionOf } from './keep-until';
 
-// IR-26: the "ends" chip under the dial, for example "Until 22:00 ▾". It only reports a chosen end; the page decides
-// whether to omit `end` (room default) or send it, and re-sends the current target when an override is active.
+let nextSheetId = 0;
+
+// "Keep this until" (Room.html): a menu row (put it in a hw-list-group) whose value is the current end ("Next change", "For 2 hours", "I change
+// it", "For 2 h 30 min"). It opens the action sheet and only reports a chosen end; the page decides whether to omit
+// `end` (room default) or send it, and re-sends the current target when an override is active.
 @Component({
   selector: 'hw-duration-picker',
   imports: [
-    ChipComponent,
-    IconComponent,
+    ListRowComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hw-chip
-      class="chip"
+    <hw-list-row
+      kind="menu"
+      [text]="s.room.keepUntil"
+      [value]="valueLabel()"
       [interactive]="true"
       [disabled]="disabled()"
       (click)="openAsync()"
-    >
-      {{ label() }}
-      <hw-icon name="chevron-down" />
-    </hw-chip>
+    />
   `,
   styles: `
     :host {
-      display: inline-block;
+      display: block;
     }
   `,
 })
@@ -37,16 +40,34 @@ export class DurationPickerComponent {
 
   protected readonly s = inject(STRINGS);
 
-  // Text of the chip, from the page (it knows the end times and the room policy).
-  public readonly label = input.required<string>();
-  // The end the chip stands for; the sheet starts here.
+  // The end the row stands for; the sheet starts here.
   public readonly choice = input.required<OverrideEnd>();
+  // The target the sheet's title names ("Keep 22.0° until"), already formatted ("Off" for Off).
+  public readonly targetText = input.required<string>();
   public readonly disabled = input<boolean>(false);
-  // Shown at the slider's "Until next schedule change" stop.
+  // When the schedule next changes (ISO), shown on the "Next schedule change" item.
   public readonly nextChangeAt = input<string | null>(null);
   public readonly timeZone = input<string | null>(null);
+  // The current time, for the clock times of the timed choices.
+  public readonly now = input.required<number>();
 
   public readonly choiceChange = output<OverrideEnd>();
+
+  protected readonly valueLabel = computed(() => {
+    const end = this.choice();
+    switch (optionOf(end)) {
+      case 'next':
+        return this.s.room.keepRowNext;
+      case 'ever':
+        return this.s.room.keepIChange;
+      case 'hour':
+        return this.s.room.keepOneHour;
+      case 'two_hours':
+        return this.s.room.keepTwoHours;
+      case 'custom':
+        return this.s.room.keepRowFor(formatDuration(end.duration_min ?? 0, this.s));
+    }
+  });
 
   protected async openAsync(): Promise<void> {
     if (this.disabled() || this._open())
@@ -54,10 +75,30 @@ export class DurationPickerComponent {
 
     this._open.set(true);
     try {
-      const ref = this._sheets.open<DurationSheetComponent, OverrideEnd, DurationSheetData>(DurationSheetComponent, {
-        data: { choice: this.choice(), nextChangeAt: this.nextChangeAt(), timeZone: this.timeZone() },
-        ariaLabel: this.s.room.endSheetTitle,
-      });
+      const titleId = `hw-keep-until-title-${nextSheetId++}`;
+      const zone = this.timeZone();
+      const now = this.now();
+      const at = (minutes: number): string => formatWhen24(new Date(now + minutes * 60_000).toISOString(), now, zone);
+      const next = this.nextChangeAt();
+      const ref = this._sheets.open<KeepUntilSheetComponent, OverrideEnd | undefined, KeepUntilSheetData>(
+        KeepUntilSheetComponent,
+        {
+          data: {
+            title: this.s.room.keepTitle(this.targetText()),
+            titleId,
+            choice: this.choice(),
+            details: {
+              next: next === null ? '' : formatWhen24(next, now, zone),
+              hour: at(60),
+              two_hours: at(120),
+            },
+            formatDuration: minutes => formatDuration(minutes, this.s),
+          },
+          ariaLabelledBy: titleId,
+          panelClass: 'hw-action-sheet-pane',
+          autoFocus: '[aria-checked="true"], .item',
+        },
+      );
       const result = await this._sheets.closedAsync(ref);
       if (result !== undefined)
         this.choiceChange.emit(normalizeEnd(result));

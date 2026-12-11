@@ -1,0 +1,53 @@
+// Same look as the kit's action sheet (raised group, title line, 56 px rows, separate Cancel group), built from kit parts.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-2);
+}
+
+.group {
+  overflow: hidden;
+  border-radius: var(--hw-radius-menu);
+  background: var(--hw-raised);
+}
+
+.title {
+  margin: 0;
+  padding: var(--hw-space-3) var(--hw-space-4);
+  border-bottom: 1px solid var(--hw-sep-raised);
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-footnote);
+  text-align: center;
+}
+
+.custom {
+  display: flex;
+  align-items: center;
+  gap: var(--hw-space-1);
+  min-height: var(--hw-size-row-two-line);
+  padding: 0 var(--hw-space-2) 0 var(--hw-space-4);
+  border-top: 1px solid var(--hw-sep-raised);
+}
+
+.check {
+  display: inline-flex;
+  flex: none;
+  width: 1.25rem;
+  color: var(--hw-action);
+
+  hw-icon {
+    --hw-icon-size: 1.25rem;
+  }
+}
+
+.custom-pick {
+  flex: 1 1 auto;
+  text-align: start;
+}
+
+.custom-value {
+  min-width: 5.25rem;
+  color: var(--hw-text-primary);
+  font: var(--hw-type-callout-strong);
+  text-align: center;
+}

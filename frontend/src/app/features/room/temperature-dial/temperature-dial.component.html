@@ -1,7 +1,62 @@
 <div
   class="wrap"
   [attr.data-tone]="tone()"
+  [class.heating]="heating() && !isOff()"
+  [class.off]="isOff()"
+  [class.disabled]="disabled()"
+  [class.applying-now]="applying()"
 >
+  <svg
+    class="arc"
+    viewBox="0 0 240 240"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path
+      class="track"
+      [attr.d]="trackPath"
+    />
+    @if (valuePath(); as path) {
+      <path
+        class="fill"
+        [attr.d]="path"
+      />
+    }
+    <circle
+      class="knob"
+      r="13"
+      [attr.cx]="thumb().x"
+      [attr.cy]="thumb().y"
+    />
+  </svg>
+
+  <div
+    class="centre"
+    aria-hidden="true"
+  >
+    <span class="label">
+      @if (applying()) {
+        <span class="applying">
+          <hw-spinner [decorative]="true" />
+          <span>{{ s.room.applying }}</span>
+        </span>
+      } @else {
+        {{ centreLabel() }}
+      }
+    </span>
+    <span class="number">{{ display() }}</span>
+    <span class="readings">
+      <span
+        class="now"
+        [class.stale]="readingStale()"
+        >{{ nowText() }}</span
+      >
+      @if (humidity() !== null) {
+        <hw-humidity [value]="humidity() ?? 0" />
+      }
+    </span>
+  </div>
+
   <div
     class="dial"
     role="slider"
@@ -23,35 +78,6 @@
     (pointerup)="handlePointerUp($event)"
     (pointercancel)="handlePointerCancel()"
   >
-    <svg
-      class="arc"
-      viewBox="0 0 240 240"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        class="track"
-        [attr.d]="trackPath"
-      />
-      @if (valuePath(); as path) {
-        <path
-          class="fill"
-          [attr.d]="path"
-        />
-      }
-      <circle
-        class="detent"
-        r="6"
-        [attr.cx]="offTick.x"
-        [attr.cy]="offTick.y"
-      />
-      <circle
-        class="thumb"
-        r="11"
-        [attr.cx]="thumb().x"
-        [attr.cy]="thumb().y"
-      />
-    </svg>
     @if (!disabled()) {
       <span
         class="thumb-hit"
@@ -60,41 +86,21 @@
         [style.top.%]="(thumb().y / 240) * 100"
       ></span>
     }
-    <div
-      class="value"
-      aria-hidden="true"
-    >
-      <span class="readout">
-        <span class="number">{{ display() }}</span>
-        <!-- Placed under the numeral out of flow, so the numeral never moves when "Applying..." comes and goes. -->
-        @if (applying()) {
-          <span class="applying">
-            <hw-spinner [decorative]="true" />
-            <span>{{ s.room.applying }}</span>
-          </span>
-        }
-      </span>
-    </div>
-    <span
-      class="off-label"
-      aria-hidden="true"
-      >{{ s.room.off }}</span
-    >
   </div>
 
-  <!-- DOM order = tab order = reading order when the buttons sit under the dial (phones, 200 % text): dial, then - and +.
-       The grid areas put - and + beside the dial on wide layouts. -->
+  <!-- After the slider in the DOM, so they sit on top of it and stay in the tab order after the dial. -->
   <hw-icon-button
     class="minus"
     icon="minus"
+    tone="muted"
     [label]="s.room.decrease"
     [disabled]="!canDecrease()"
     (click)="step(-1)"
   />
-
   <hw-icon-button
     class="plus"
     icon="plus"
+    tone="muted"
     [label]="s.room.increase"
     [disabled]="!canIncrease()"
     (click)="step(1)"

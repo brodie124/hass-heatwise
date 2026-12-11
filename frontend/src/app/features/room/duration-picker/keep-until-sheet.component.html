@@ -1,0 +1,67 @@
+<div class="group">
+  <h2
+    class="title"
+    [id]="data.titleId"
+  >
+    {{ data.title }}
+  </h2>
+  <hw-list-group [raised]="true">
+    @for (item of items; track item.option) {
+      <hw-list-row
+        [text]="item.label"
+        [value]="detail(item.option) || null"
+        [icon]="current === item.option ? 'check' : null"
+        [ariaLabel]="nameOf(item)"
+        [class.current]="current === item.option"
+        [interactive]="true"
+        (click)="choose(item.option)"
+      />
+    }
+    <div class="custom">
+      <span
+        class="check"
+        aria-hidden="true"
+      >
+        @if (current === 'custom') {
+          <hw-icon name="check" />
+        }
+      </span>
+      <hw-button
+        class="custom-pick"
+        variant="text"
+        [ariaLabel]="current === 'custom' ? s.room.keepCustomSelected : null"
+        (click)="choose('custom')"
+      >
+        {{ s.room.keepCustom }}
+      </hw-button>
+      <hw-icon-button
+        icon="minus"
+        tone="muted"
+        [label]="s.room.keepShorter"
+        [disabled]="!canShorter()"
+        (click)="shorter()"
+      />
+      <span
+        class="custom-value"
+        aria-live="polite"
+        >{{ data.formatDuration(customMin()) }}</span
+      >
+      <hw-icon-button
+        icon="plus"
+        tone="muted"
+        [label]="s.room.keepLonger"
+        [disabled]="!canLonger()"
+        (click)="longer()"
+      />
+    </div>
+  </hw-list-group>
+</div>
+<div class="group cancel-group">
+  <hw-button
+    variant="text"
+    [fullWidth]="true"
+    (click)="cancel()"
+  >
+    {{ s.kit.cancel }}
+  </hw-button>
+</div>

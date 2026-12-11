@@ -1,11 +1,12 @@
 @switch (view()) {
   @case ('loading') {
-    <hw-page-header
-      [heading]="s.room.title"
-      [backUrl]="paths.home"
+    <hw-nav-bar
+      [backLabel]="s.room.home"
+      [backTo]="paths.home"
     />
+    <hw-large-title [title]="s.room.title" />
     <div
-      class="loading hw-page hw-stack"
+      class="loading"
       role="status"
       [attr.aria-label]="s.room.loading"
     >
@@ -20,10 +21,11 @@
     </div>
   }
   @case ('missing') {
-    <hw-page-header
-      [heading]="s.room.title"
-      [backUrl]="paths.home"
+    <hw-nav-bar
+      [backLabel]="s.room.home"
+      [backTo]="paths.home"
     />
+    <hw-large-title [title]="s.room.title" />
     @if (archivedName(); as name) {
       <hw-empty-state
         icon="trash"
@@ -60,9 +62,9 @@
   }
   @case ('room') {
     @if (room(); as room) {
-      <hw-page-header
-        [heading]="room.name"
-        [backUrl]="paths.home"
+      <hw-nav-bar
+        [backLabel]="s.room.home"
+        [backTo]="paths.home"
       >
         @if (isAdmin()) {
           <hw-icon-button
@@ -71,28 +73,11 @@
             (click)="goToSettings()"
           />
         }
-      </hw-page-header>
+      </hw-nav-bar>
+      <hw-large-title [title]="room.name" />
 
-      <section class="hw-page hw-stack">
-        <div class="readings">
-          <p
-            class="current"
-            [class.stale]="readingStale()"
-          >
-            <span class="visually-hidden">{{ s.room.currentTemperature }}: {{ currentSpoken() }}</span>
-            <span
-              class="current-number"
-              aria-hidden="true"
-              >{{ currentText() }}</span
-            >
-          </p>
-          @if (humidityText(); as humidity) {
-            <p class="humidity">
-              <hw-icon name="drop" />
-              {{ humidity }}
-            </p>
-          }
-        </div>
+      <section class="screen">
+        <p class="visually-hidden">{{ s.room.currentTemperature }}: {{ currentSpoken() }}</p>
 
         @if (viewOnly()) {
           <p class="note">{{ s.common.viewOnly }}</p>
@@ -108,38 +93,43 @@
           [disabled]="dialDisabled()"
           [pendingTone]="pendingTone()"
           [tone]="dialTone()"
+          [heating]="dialHeating()"
+          [centreLabel]="dialLabel()"
+          [currentText]="currentText()"
+          [readingStale]="readingStale()"
+          [humidity]="humidity()"
           (committed)="onCommitted($event)"
         />
 
-        @if (pickerVisible()) {
-          <div class="picker">
-            <hw-duration-picker
-              [label]="chipLabel()"
-              [choice]="choiceForSheet()"
-              [disabled]="!canAct()"
-              [nextChangeAt]="room.next_change?.at ?? null"
-              [timeZone]="timeZone()"
-              (choiceChange)="onEndChosen($event)"
-            />
-          </div>
-        }
-
-        @if (status(); as status) {
+        @if (line(); as line) {
           <div
             class="status"
             role="status"
           >
-            <p class="headline">
-              @if (glyph(); as glyph) {
-                <hw-icon [name]="glyph.icon" />
+            <div class="status-line">
+              @if (line.chip; as chip) {
+                <hw-chip
+                  tone="manual"
+                  icon="hand"
+                  >{{ chip }}</hw-chip
+                >
               }
-              <span class="headline-text">{{ status.headline }}</span>
-            </p>
-            @if (status.detail; as detail) {
-              <p class="detail">{{ detail }}</p>
-            }
-            @for (note of status.notes; track note) {
-              <p class="detail">{{ note }}</p>
+              @if (line.heating) {
+                <hw-icon
+                  class="flame"
+                  name="flame"
+                />
+              }
+              <span class="text"
+                ><span
+                  class="lead"
+                  [attr.data-tone]="line.leadTone"
+                  >{{ line.lead }}</span
+                ><span class="rest">{{ line.rest }}</span></span
+              >
+            </div>
+            @for (note of line.notes; track note) {
+              <p class="note">{{ note }}</p>
             }
           </div>
         }
@@ -148,45 +138,67 @@
           <p class="note">{{ note }}</p>
         }
 
-        <div class="actions">
-          @if (hasOverride()) {
-            <hw-button
-              variant="primary"
-              icon="resume"
-              [fullWidth]="true"
-              [loading]="resuming()"
-              [disabled]="!canAct()"
+        @if (showResume()) {
+          <hw-list-group>
+            @if (pickerVisible()) {
+              <hw-duration-picker
+                [choice]="choiceForSheet()"
+                [targetText]="targetTitle()"
+                [disabled]="!canAct()"
+                [nextChangeAt]="room.next_change?.at ?? null"
+                [timeZone]="timeZone()"
+                [now]="now()"
+                (choiceChange)="onEndChosen($event)"
+              />
+            }
+            <hw-list-row
+              kind="action"
+              [text]="s.room.resumeSchedule"
+              [interactive]="true"
+              [disabled]="!canAct() || resuming()"
               (click)="resume()"
-            >
-              {{ s.room.resumeSchedule }}
-            </hw-button>
-          }
-          <hw-button
-            variant="secondary"
-            icon="chevron-up-double"
-            [fullWidth]="true"
-            [loading]="boosting()"
-            [disabled]="boostDisabled()"
-            (click)="boost()"
-          >
-            {{ boostLabel() }}
-          </hw-button>
-        </div>
-
-        @if (roomDisabled() && isAdmin()) {
-          <hw-list-row
-            icon="edit"
-            [text]="s.room.openRoomManagement"
-            [routerLink]="paths.manageRoom(room.room_id)"
-          />
+            />
+          </hw-list-group>
         }
 
-        <nav class="links hw-bleed">
-          <hw-list-row
-            icon="clock-flame"
-            [text]="s.room.schedule"
-            [routerLink]="paths.schedule(room.room_id)"
-          />
+        <hw-button
+          variant="secondary"
+          icon="chevron-up-double"
+          [fullWidth]="true"
+          [heating]="boostActive()"
+          [loading]="boosting() || (boostActive() && resuming())"
+          [disabled]="boostDisabled()"
+          (click)="boost()"
+        >
+          @if (boostActive()) {
+            <span>{{ s.room.stopBoost }}</span>
+            @if (boostLeftText(); as left) {
+              <span class="boost-left">{{ left }}</span>
+            }
+          } @else {
+            {{ boostLabel() }}
+          }
+        </hw-button>
+
+        @if (roomDisabled() && isAdmin()) {
+          <hw-list-group>
+            <hw-list-row
+              icon="edit"
+              [text]="s.room.openRoomManagement"
+              [routerLink]="paths.manageRoom(room.room_id)"
+            />
+          </hw-list-group>
+        }
+
+        <nav class="links">
+          <hw-list-group>
+            <hw-list-row
+              icon="clock"
+              [text]="s.room.schedule"
+              [value]="repeatText()"
+              [routerLink]="paths.schedule(room.room_id)"
+            />
+          </hw-list-group>
         </nav>
       </section>
     }

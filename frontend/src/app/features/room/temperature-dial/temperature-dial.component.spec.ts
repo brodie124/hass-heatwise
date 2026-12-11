@@ -432,7 +432,7 @@ describe('FR-515 / IR-06 / IR-23 pending state (issue 6)', () => {
     expect(dial.getAttribute('aria-busy')).toBe('true');
     expect(dial.classList.contains('hw-pending')).toBe(false);
     expect(text(fixture)).toContain('Applying...');
-    expect(dial.querySelector('hw-spinner')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('hw-spinner')).not.toBeNull();
   });
 
   it('stays usable while a value is applying: a newer value is still committed (latest wins)', () => {
@@ -516,5 +516,61 @@ describe('IR-22 / NFR-503 tab order of the dial and its − / + buttons', () => 
     expect(tabbable[0]).toBe('dial');
     expect(tabbable[1]).toContain('minus');
     expect(tabbable[2]).toContain('plus');
+  });
+});
+
+describe('redesigned dial centre and arc', () => {
+  beforeEach(() => vi.useFakeTimers());
+  const root = (fixture: ComponentFixture<TemperatureDialComponent>) => fixture.nativeElement as HTMLElement;
+
+  it('shows the label, the target, "now" and the humidity in the centre', () => {
+    const { fixture, set } = setup(21.5);
+    set({ centreLabel: 'Set to', currentText: '21.6°', humidity: 48 });
+    const text = root(fixture).querySelector('.centre')?.textContent ?? '';
+    expect(text).toContain('Set to');
+    expect(text).toContain('21.5°');
+    expect(text).toContain('21.6° now');
+    expect(root(fixture).querySelector('hw-humidity')).not.toBeNull();
+    set({ humidity: null });
+    expect(root(fixture).querySelector('hw-humidity')).toBeNull();
+  });
+
+  it('uses the action arc when heating, hides the arc when Off', () => {
+    const { fixture, set } = setup(22);
+    const wrap = root(fixture).querySelector('.wrap') as HTMLElement;
+    expect(wrap.classList.contains('heating')).toBe(false);
+    set({ heating: true });
+    expect(wrap.classList.contains('heating')).toBe(true);
+    set({ value: 'off' });
+    expect(wrap.classList.contains('off')).toBe(true);
+    expect(wrap.classList.contains('heating')).toBe(false);
+    expect(valueText(fixture)).toBe('Off');
+  });
+
+  it('uses the room range: the end of the arc is the room maximum', () => {
+    const { fixture, dial, committed } = setup(21);
+    fixture.componentRef.setInput('min', 8);
+    fixture.componentRef.setInput('max', 23);
+    fixture.detectChanges();
+    press(dial, 'End');
+    fixture.detectChanges();
+    expect(valueText(fixture)).toBe('23.0°');
+    expect(committed).toEqual([]);
+  });
+
+  it('puts the knob on the arc with a canvas ring and draws a 14 stroke round track', () => {
+    const { fixture } = setup(21);
+    expect(root(fixture).querySelector('circle.knob')?.getAttribute('r')).toBe('13');
+    expect(root(fixture).querySelectorAll('path.track, path.fill').length).toBe(2);
+  });
+
+  it('a press in the dead zone at the centre does nothing', () => {
+    const { fixture, dial, committed } = setup(21);
+    const event = new MouseEvent('pointerdown', { clientX: 105, clientY: 100, bubbles: true });
+    Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+    dial.dispatchEvent(event);
+    dial.dispatchEvent(new MouseEvent('pointerup', { clientX: 105, clientY: 100, bubbles: true }));
+    expect(committed).toEqual([]);
+    expect(valueText(fixture)).toBe('21.0°');
   });
 });

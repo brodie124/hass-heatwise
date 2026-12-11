@@ -107,3 +107,24 @@ export function minutesUntil(iso: string, now: number): number {
 export function minutesSince(iso: string, now: number): number {
   return Math.max(0, (now - new Date(iso).getTime()) / 60_000);
 }
+
+// Design copy: 24-hour clock with a colon ("07:30"), whatever the browser locale (README § Copy).
+export function formatClock24(iso: string, timeZone: string | null): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    ...zoneOptions(timeZone),
+  }).format(new Date(iso));
+}
+
+// "22:00" today, "Mon 06:30" on another day (in HA's time zone).
+export function formatWhen24(iso: string, now: number, timeZone: string | null): string {
+  const date = new Date(iso);
+  const clock = formatClock24(iso, timeZone);
+  if (dayKey(date, timeZone) === dayKey(new Date(now), timeZone))
+    return clock;
+
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', ...zoneOptions(timeZone) }).format(date);
+  return `${weekday} ${clock}`;
+}

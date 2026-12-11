@@ -1,7 +1,16 @@
 import { EN_STRINGS } from '../../core/strings/en/en';
 import { makeRoomState } from '../../core/testing/fixtures';
 import { formatDuration, formatTarget, spokenTarget } from './room-format';
-import { allZonesUnavailable, isReadingStale, pendingToneForTarget, roomGlyph, roomStatus, roomTone } from './room-status';
+import {
+  allZonesUnavailable,
+  isReadingStale,
+  pendingToneForTarget,
+  roomGlyph,
+  roomStatus,
+  roomStatusLine,
+  roomTone,
+  statusLineText,
+} from './room-status';
 
 const NOW = Date.parse('2026-11-22T10:00:00Z');
 const CONTEXT = { unit: '°C' as const, timeZone: 'UTC', now: NOW };
@@ -235,5 +244,110 @@ describe('FR-303 / FR-313 away and arriving status (05 § Per-room states)', () 
     const status = roomStatus(room, EN_STRINGS, CONTEXT);
     expect(status.headline).toBe('Someone is on the way home');
     expect(status.detail).toBe('following schedule');
+  });
+});
+
+describe('redesigned status line (README § Status line)', () => {
+  const line = (patch = {}) => roomStatusLine(makeRoomState('r1', 'Living room', patch), EN_STRINGS, CONTEXT);
+  const next = { at: '2026-11-22T22:00:00Z', target: 18 };
+  const override = {
+    source: 'app' as const,
+    sub_source: null,
+    label_key: 'manual',
+    target: 22,
+    end_type: 'until_next_block' as const,
+    ends_at: '2026-11-22T22:00:00Z',
+  };
+
+  it('schedule at target: primary lead "Set to" and an until time in 24 h, no chip', () => {
+    expect(line({ effective_target: 21.5, next_change: next })).toMatchObject({
+      chip: null,
+      heating: false,
+      lead: 'Set to 21.5°',
+      rest: ' until 22:00',
+      leadTone: 'primary',
+    });
+  });
+
+  it('heating: "Heating to" in the heating tone with the flame', () => {
+    expect(line({ effective_target: 22.5, heating: true, next_change: next })).toMatchObject({
+      heating: true,
+      lead: 'Heating to 22.5°',
+      leadTone: 'heating',
+    });
+  });
+
+  it('manual shows only the chip, never the word in the line', () => {
+    const manual = line({ reason: 'override', effective_target: 22, override });
+    expect(manual).toMatchObject({ chip: 'Manual', chipKind: 'manual', lead: 'Set to 22.0°', rest: ' until 22:00' });
+    expect(`${manual.lead}${manual.rest}`).not.toContain('Manual');
+    expect(statusLineText(manual)).toBe('Manual, Set to 22.0° until 22:00');
+  });
+
+  it.each([
+    [
+      'manual_on_device',
+      'Manual on device',
+    ],
+    [
+      'manual_found_on_device',
+      'Found on device',
+    ],
+    [
+      'manual_in_ha',
+      'Manual in HA',
+    ],
+  ])('names where a manual change came from: %s', (label, chip) => {
+    expect(line({ reason: 'override', override: { ...override, label_key: label } }).chip).toBe(chip);
+  });
+
+  it('for an hour, until resumed and Off overrides', () => {
+    expect(line({ override: { ...override, end_type: 'fixed_duration', ends_at: '2026-11-22T11:00:00Z' } }).rest).toBe(
+      ' until 11:00',
+    );
+    expect(line({ override: { ...override, end_type: 'until_resumed', ends_at: null } }).rest).toBe(
+      ' until you change it',
+    );
+    expect(line({ effective_target: 'off', override: { ...override, target: 'off' } })).toMatchObject({
+      lead: 'Off',
+      leadTone: 'tertiary',
+      chip: 'Manual',
+    });
+  });
+
+  it('boost: Boost chip, "Boosting" in the heating tone and the end time', () => {
+    const boost = line({
+      reason: 'boost',
+      effective_target: 25,
+      override: { ...override, label_key: 'boost', end_type: 'fixed_duration', ends_at: '2026-11-22T10:30:00Z' },
+    });
+    expect(boost).toMatchObject({ chip: 'Boost', chipKind: 'boost', lead: 'Boosting', rest: ' until 10:30', leadTone: 'heating' });
+  });
+
+  it('Off, away, global Off, unavailable and disabled use plain leads', () => {
+    expect(line({ effective_target: 'off' }).lead).toBe('Off');
+    expect(line({ reason: 'away', effective_target: 'off' }).lead).toBe('Off while everyone’s away');
+    expect(line({ reason: 'away', effective_target: 16 })).toMatchObject({ lead: 'Set to 16.0°', rest: ' while everyone’s away' });
+    expect(line({ reason: 'global_off', effective_target: 'off' }).lead).toBe('Heating off for the whole home');
+    expect(line({ enabled: false, reason: 'disabled' }).lead).toBe('This room is disabled');
+    const zone = { ...makeRoomState('r1', 'A').zones[0], available: false };
+    expect(line({ reason: 'unavailable', zones: [
+      zone,
+    ], effective_target: null })).toMatchObject({
+      lead: 'Thermostat not responding',
+      leadTone: 'alert',
+    });
+  });
+
+  it('keeps the partial outage and stale reading notes', () => {
+    const good = makeRoomState('r1', 'A').zones[0];
+    const stale = line({ zones: [
+      { ...good, available: false },
+      good,
+    ], current_temperature_at: '2026-11-22T08:00:00Z' });
+    expect(stale.notes).toEqual([
+      '1 of 2 thermostats not responding',
+      'Last reading 2 h ago',
+    ]);
   });
 });

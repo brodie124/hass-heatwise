@@ -1,21 +1,10 @@
 /**
- * S-02 Room detail (docs/05 § S-02): readings, the dial with − / +, the duration picker, the status line,
- * Resume schedule and Boost. Strings: core/strings/en/room.ts.
+ * S-02 Room detail (docs/05 § S-02, redesign Room.html): the dial with − / + and the current reading, the status line,
+ * "Keep this until" with its action sheet, Resume schedule, Boost / Stop boost and the Schedule row. Strings: core/strings/en/room.ts.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from '../base.page';
 import { step } from '../../support/step';
-
-/** Stops of the duration slider: 5 min steps to 1 h, 15 min to 3 h, 30 min to 12 h (mirrors the UI's scale). */
-function timedStopIndex(minutes: number): number {
-  const stops: number[] = [];
-  for (let m = 5; m <= 60; m += 5) stops.push(m);
-  for (let m = 75; m <= 180; m += 15) stops.push(m);
-  for (let m = 210; m <= 720; m += 30) stops.push(m);
-  const index = stops.indexOf(minutes);
-  if (index < 0) throw new Error(`${minutes} min is not a stop of the duration slider`);
-  return index;
-}
 
 export type EndChoice =
   | { type: 'until_next_block' }
@@ -98,34 +87,37 @@ export class RoomScreen extends BasePage {
     return this.dial;
   }
 
-  /** "Applying..." with a spinner under the numeral while a command is in flight (IR-06). */
+  /** "Applying..." with a spinner above the numeral while a command is in flight (IR-06). */
   get applyingIndicator(): Locator {
-    return this.dial.locator('.applying');
+    return this.page.locator('hw-temperature-dial .applying');
   }
 
   // ---- readings and status ----
 
+  /** "21.6° now" in the dial's centre (class `stale` when the reading is old). */
   get currentTemperature(): Locator {
-    return this.page.locator('.readings .current');
+    return this.page.locator('hw-temperature-dial .now');
   }
 
   get humidity(): Locator {
-    return this.page.locator('.readings .humidity');
+    return this.page.locator('hw-temperature-dial hw-humidity');
   }
 
-  /** The status line under the dial ("Manual · until 22:00", "Boost · 24 min left", ...). */
+  /** The status line under the dial (Manual chip, then "Set to 22.0° until 22:00", "Boosting until 13:44", ...). */
   get status(): Locator {
     return this.page.locator('.status');
   }
 
-  // ---- duration picker (IR-26) ----
+  // ---- keep this until (IR-26) ----
 
+  /** The "Keep this until" row (shown while the room is manual); its value is the current end. */
   get endChip(): Locator {
     return this.page.locator('hw-duration-picker').getByRole('button');
   }
 
+  /** The action sheet opened by the row. */
   get endSheet(): Locator {
-    return this.page.getByRole('dialog', { name: 'When should this change end?' });
+    return this.page.getByRole('dialog').filter({ has: this.page.getByRole('button', { name: 'Custom' }) });
   }
 
   // ---- actions ----
@@ -134,12 +126,17 @@ export class RoomScreen extends BasePage {
     return this.page.getByRole('button', { name: 'Resume schedule' });
   }
 
+  /** The Boost button: "Boost for 30 min", or "Stop boost 28 min left" while a boost runs. */
   get boostButton(): Locator {
-    return this.page.getByRole('button', { name: /^Boost/ });
+    return this.page.getByRole('button', { name: /^(Boost|Stop boost)/ });
+  }
+
+  get stopBoostButton(): Locator {
+    return this.page.getByRole('button', { name: /^Stop boost/ });
   }
 
   get scheduleLink(): Locator {
-    return this.page.getByRole('link', { name: 'Schedule' });
+    return this.page.getByRole('link', { name: /^Schedule/ });
   }
 
   // ---- interactions ----
@@ -212,31 +209,45 @@ export class RoomScreen extends BasePage {
     await this.boostButton.click();
   }
 
-  /** Opens the "ends" sheet and applies a choice (IR-26). */
+  /** Opens "Keep this until" and applies a choice (IR-26); a fixed duration uses Custom and its − / + stepper. */
   @step()
   async chooseEnd(choice: EndChoice): Promise<void> {
     await this.endChip.click();
     const sheet = this.endSheet;
     await expect(sheet).toBeVisible();
-    const slider = sheet.getByRole('slider', { name: 'How long the change lasts' });
-    await slider.focus();
-    // Keyboard only: Home is 5 min, End is "Until I resume", one step left of that is "Until next schedule change".
     switch (choice.type) {
       case 'until_next_block':
-        await slider.press('End');
-        await slider.press('ArrowLeft');
+        await sheet.getByRole('button', { name: /^Next schedule change/ }).click();
         break;
       case 'until_resumed':
-        await slider.press('End');
+        await sheet.getByRole('button', { name: /^I change it/ }).click();
         break;
-      case 'fixed_duration': {
-        const index = timedStopIndex(choice.minutes);
-        await slider.press('Home');
-        for (let i = 0; i < index; i++) await slider.press('ArrowRight');
+      case 'fixed_duration':
+        if (choice.minutes === 60) await sheet.getByRole('button', { name: /^For 1 hour/ }).click();
+        else if (choice.minutes === 120) await sheet.getByRole('button', { name: /^For 2 hours/ }).click();
+        else {
+          await this.stepCustom(sheet, choice.minutes);
+          await sheet.getByRole('button', { name: /^Custom/ }).click();
+        }
         break;
-      }
     }
-    await sheet.getByRole('button', { name: 'Apply' }).click();
     await expect(sheet).toBeHidden();
+  }
+
+  /** Steps the Custom length from its start (2 h 30 min) to `minutes`: 5 min steps below 1 h, 15 min from 1 h. */
+  private async stepCustom(sheet: Locator, minutes: number): Promise<void> {
+    const step = (current: number, dir: 1 | -1): number => {
+      const size = (dir > 0 ? current < 60 : current <= 60) ? 5 : 15;
+      return Math.max(5, Math.min(720, current + dir * size));
+    };
+    let current = 150;
+    const dir = minutes > current ? 1 : -1;
+    while (current !== minutes) {
+      const next = step(current, dir);
+      if ((dir > 0 && next > minutes) || (dir < 0 && next < minutes) || next === current)
+        throw new Error(`${minutes} min is not a Custom stop`);
+      await sheet.getByRole('button', { name: dir > 0 ? 'Longer' : 'Shorter' }).click();
+      current = next;
+    }
   }
 }

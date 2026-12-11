@@ -12,10 +12,9 @@ import {
 } from '@angular/core';
 import { TemperatureUnit, Target } from '../../../core/api/models/common';
 import { STRINGS } from '../../../core/strings/strings';
-import { IconButtonComponent, SpinnerComponent, Tone } from '../../../shared/ui';
+import { HumidityComponent, IconButtonComponent, SpinnerComponent, Tone } from '../../../shared/ui';
 import { formatTarget, spokenTarget } from '../room-format';
 import {
-  ARC_START_DEG,
   arcPath,
   buildScale,
   fractionOfIndex,
@@ -36,6 +35,7 @@ const CENTER = 120;
 const RADIUS = 100;
 // Touch target around the thumb; matches .thumb-hit in the stylesheet.
 const THUMB_HIT_PX = 48;
+const DEAD_ZONE_PX = 20;
 
 // The room's one primary control (S-02). A named slider whose positions are Off, then the room minimum to maximum in
 // 0.5 °C steps (IR-04, IR-05). Dragging shows a candidate and sends nothing until release (IR-02); − / + , keys and
@@ -44,6 +44,7 @@ const THUMB_HIT_PX = 48;
 @Component({
   selector: 'hw-temperature-dial',
   imports: [
+    HumidityComponent,
     IconButtonComponent,
     SpinnerComponent,
   ],
@@ -74,6 +75,14 @@ export class TemperatureDialComponent {
   // spinner in a dulled version of that tone, and stays usable — a newer value replaces the one being sent (IR-06, IR-07).
   public readonly pendingTone = input<Tone | null>(null);
   public readonly tone = input<Tone>('neutral');
+  // Heating (current below target): the arc and the target take the warm colours.
+  public readonly heating = input<boolean>(false);
+  // Small label above the target ("Set to", "Boost"); empty hides it.
+  public readonly centreLabel = input<string>('');
+  // The current reading under the target ("21.6° now"), the humidity beside it, and whether the reading is old.
+  public readonly currentText = input<string>('');
+  public readonly humidity = input<number | null>(null);
+  public readonly readingStale = input<boolean>(false);
   public readonly debounceMs = input<number>(DIAL_DEBOUNCE_MS);
 
   // Emitted once per interaction: on release, or after the debounce.
@@ -110,8 +119,8 @@ export class TemperatureDialComponent {
     return fraction <= 0 ? '' : arcPath(CENTER, RADIUS, 0, fraction);
   });
   protected readonly thumb = computed(() => pointOnArc(CENTER, RADIUS, this.fraction()));
-  protected readonly offTick = pointOnArc(CENTER, RADIUS, 0);
-  protected readonly startAngle = ARC_START_DEG;
+  protected readonly isOff = computed(() => this.shownTarget() === 'off');
+  protected readonly nowText = computed(() => this.s.room.nowReading(this.currentText()));
   protected readonly canDecrease = computed(() => !this.disabled() && this.shownIndex() > 0);
   protected readonly canIncrease = computed(() => !this.disabled() && this.shownIndex() < this.maxIndex());
 
@@ -276,6 +285,10 @@ export class TemperatureDialComponent {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const dx = event.clientX - (rect.left + rect.width / 2);
     const dy = event.clientY - (rect.top + rect.height / 2);
+    // A dead zone in the middle: the centre of the dial is not part of the arc.
+    if (dx * dx + dy * dy < DEAD_ZONE_PX * DEAD_ZONE_PX)
+      return;
+
     this._candidate.set(indexFromPoint(this.scale(), dx, dy));
   }
 

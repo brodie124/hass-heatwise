@@ -1,220 +1,162 @@
-// The host is the size container: − / + sit beside the dial while it has room (docs/05 wireframe) and drop beneath it
-// when it does not (200 % text, very narrow screens), so the buttons never overlap the arc (IR-25, IR-20).
+// The 270 px dial of the redesign: a 270 degree arc open at the bottom, − and + in the gap (Room.html).
 :host {
   display: block;
   min-width: 0;
-  container-type: inline-size;
 }
 
 .wrap {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'minus dial plus';
-  align-items: center;
-  justify-items: center;
-  column-gap: var(--hw-space-2);
-  row-gap: var(--hw-space-3);
-  --dial-color: var(--hw-text-muted);
-}
-
-.minus {
-  grid-area: minus;
-}
-
-.plus {
-  grid-area: plus;
-}
-
-@container (max-width: 19.5rem) {
-  .wrap {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'dial dial'
-      'minus plus';
-  }
-
-  .minus {
-    justify-self: end;
-    margin-inline-end: var(--hw-space-2);
-  }
-
-  .plus {
-    justify-self: start;
-    margin-inline-start: var(--hw-space-2);
-  }
-}
-
-@tones: heat, cool, comfort, off, manual, alert, stale;
-
-each(@tones, {
-  .wrap[data-tone='@{value}'] {
-    --dial-color: ~'var(--hw-@{value})';
-  }
-});
-
-.dial {
   position: relative;
-  grid-area: dial;
-  width: 100%;
-  min-width: 0;
-  max-width: 17rem;
+  width: var(--hw-size-dial);
+  max-width: 100%;
   aspect-ratio: 1;
-  container-type: inline-size;
-  border-radius: 50%;
-  cursor: pointer;
-  // The page may scroll vertically from the dial body; only the thumb hit area captures touch.
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
+  margin: 0 auto;
+  --dial-arc: var(--hw-text-secondary);
+  --dial-number: var(--hw-text-primary);
 }
 
-.dial.disabled {
-  cursor: default;
-  opacity: 0.55;
+.wrap.heating {
+  --dial-arc: var(--hw-action);
+  --dial-number: var(--hw-heating-text);
+}
+
+.wrap.off {
+  --dial-number: var(--hw-text-tertiary);
+}
+
+.wrap.disabled {
+  --dial-number: var(--hw-text-tertiary);
 }
 
 .arc {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+}
+
+.track,
+.fill {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
 }
 
 .track {
-  fill: none;
-  stroke: var(--hw-border-soft);
-  stroke-linecap: round;
-  stroke-width: 14;
+  stroke: var(--hw-surface);
 }
 
 .fill {
-  fill: none;
-  stroke: var(--dial-color);
-  stroke-linecap: round;
-  stroke-width: 14;
+  stroke: var(--dial-arc);
 }
 
-.detent {
-  fill: var(--hw-surface);
-  stroke: var(--hw-border);
-  stroke-width: 2;
+.wrap.off .fill {
+  opacity: 0;
 }
 
-.thumb {
-  fill: var(--hw-surface);
-  stroke: var(--dial-color);
-  stroke-width: 4;
+.knob {
+  fill: var(--hw-inverse);
+  stroke: var(--hw-bg);
+  stroke-width: 3;
 }
 
-.thumb-hit {
+.wrap.disabled .fill,
+.wrap.disabled .knob {
+  opacity: 0.5;
+}
+
+// A command in flight: the arc is dulled and pulses (only when motion is welcome).
+.wrap.applying-now .fill {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wrap.applying-now .fill {
+    animation: dial-pending 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes dial-pending {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.centre {
   position: absolute;
-  width: 48px;
-  min-height: 48px;
-  transform: translate(-50%, -50%);
-  touch-action: none;
-}
-
-.candidate .thumb {
-  stroke-width: 6;
-}
-
-// The value stays inside the dial at 200 % text size (IR-25).
-.value {
-  position: absolute;
-  inset: 22% 22% 30%;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--hw-space-1);
-  text-align: center;
   pointer-events: none;
 }
 
-// The numeral scales with the dial, so it stays inside the arc on a 360 px phone and at 200 % text (IR-25).
-// The positioning context for "Applying...", which hangs below the numeral.
-.readout {
-  position: relative;
-  max-width: 100%;
+.label {
+  min-height: 1rem;
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
+}
+
+.applying {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hw-space-1);
 }
 
 .number {
-  display: block;
-  max-width: 100%;
-  font-size: min(var(--hw-font-size-dial), 21cqw);
-  font-weight: var(--hw-font-weight-bold);
-  line-height: 1;
-  overflow-wrap: anywhere;
+  color: var(--dial-number);
+  font: var(--hw-type-display);
+  letter-spacing: var(--hw-ls-display);
 }
 
-// A command in flight (IR-06): a small spinner and "Applying..." under the numeral, the spinner in the dulled colour of the
-// state it is heading to. Nothing else about the dial changes, so a quick reply does not flash the whole control. Under
-// reduced motion the spinner is a static arc and the label still says what is happening (IR-24).
-@pending-tones: neutral, heat, cool, comfort, off, manual, alert, stale;
-
-.applying {
-  --applying-color: var(--hw-pending-neutral);
-
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 50%;
-  display: inline-flex;
+.readings {
+  display: flex;
   align-items: center;
   gap: var(--hw-space-2);
-  // A little air between the numeral and the indicator.
-  margin-block-start: var(--hw-space-2);
-  transform: translateX(-50%);
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-xs);
-  font-weight: var(--hw-font-weight-medium);
-  line-height: 1.25;
-  white-space: nowrap;
-
-  hw-spinner {
-    --hw-icon-size: 1em;
-
-    color: var(--applying-color);
-  }
+  margin-top: var(--hw-space-1);
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-callout);
 }
 
-each(@pending-tones, {
-  .dial[data-pending-tone='@{value}'] .applying {
-    --applying-color: ~'var(--hw-pending-@{value})';
-  }
-});
-
-@media (prefers-reduced-motion: no-preference) {
-  .applying > * {
-    animation: applying-in var(--hw-motion-fast) ease-out;
-  }
+.now.stale {
+  color: var(--hw-text-caption);
 }
 
-@keyframes applying-in {
-  from {
-    opacity: 0;
-  }
-}
-
-// Names the lowest detent next to the start of the arc.
-.off-label {
+.dial {
   position: absolute;
-  bottom: 6%;
-  left: 10%;
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-xs);
-  pointer-events: none;
+  inset: 0;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: 2px;
+}
+
+.dial.disabled {
+  cursor: default;
 }
 
 .dial:focus-visible {
-  outline: 3px solid var(--hw-focus);
-  outline-offset: 4px;
+  outline: 2px solid var(--hw-text-primary);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .fill,
-  .thumb {
-    transition:
-      stroke var(--hw-motion-fast),
-      stroke-width var(--hw-motion-fast);
-  }
+// 48 px touch target around the knob (THUMB_HIT_PX in the component).
+.thumb-hit {
+  position: absolute;
+  width: 48px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.minus,
+.plus {
+  position: absolute;
+  top: 82.2%;
+}
+
+.minus {
+  left: 28.1%;
+}
+
+.plus {
+  right: 28.1%;
 }

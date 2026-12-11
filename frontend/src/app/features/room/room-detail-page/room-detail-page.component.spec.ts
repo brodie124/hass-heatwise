@@ -137,14 +137,16 @@ describe('FR-512 / FR-514 room detail shows the server state', () => {
       effective_target: 21,
       next_change: { at: '2026-11-22T22:00:00Z', target: 18 },
     });
-    expect(el.querySelector('h1')?.textContent).toBe('Living <b>room</b>');
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Living <b>room</b>');
     expect(el.querySelector('b')).toBeNull();
     expect(el.textContent).toContain('20.8°');
-    expect(el.textContent).toContain('Humidity 48%');
+    expect(el.querySelector('hw-humidity')?.getAttribute('aria-label') ?? el.querySelector('hw-humidity [aria-label]')?.getAttribute('aria-label')).toBe('48 percent humidity');
+    expect(el.textContent).toContain('20.8° now');
     expect(dial(el).getAttribute('aria-label')).toBe('Living <b>room</b> target temperature');
-    expect(dial(el).getAttribute('aria-valuetext')).toContain('21 degrees, Following schedule');
-    expect(el.querySelector('.status')?.textContent).toContain('Following schedule');
-    expect(el.querySelector('.status')?.textContent).toContain('then 18°');
+    expect(dial(el).getAttribute('aria-valuetext')).toContain('21 degrees, Set to 21.0° until');
+    expect(el.querySelector('.status')?.textContent).toContain('Set to 21.0°');
+    expect(el.querySelector('.status')?.textContent).toContain('until 22:00');
+    expect(el.querySelector('.status hw-chip')).toBeNull();
   });
 
   it('IR-01: sends no command from just viewing the room', async () => {
@@ -207,7 +209,7 @@ describe('FR-513 / FR-515 / IR-06 dial commands: optimistic update, rollback, on
     await vi.advanceTimersByTimeAsync(PENDING_MIN_VISIBLE_MS);
     await flush();
     expect(el.textContent).not.toContain('Applying...');
-    expect(dial(el).getAttribute('aria-valuetext')).toContain('22 degrees, Manual');
+    expect(dial(el).getAttribute('aria-valuetext')).toContain('22 degrees, Manual, Set to 22.0°');
   });
 
   it('IR-06: rolls back to the last server value and shows "Not sent – Living room is still 21°"', async () => {
@@ -281,83 +283,90 @@ describe('FR-513 / FR-515 / IR-06 dial commands: optimistic update, rollback, on
   });
 });
 
-describe('IR-26 duration picker sends the chosen end', () => {
+describe('IR-26 keep this until sends the chosen end', () => {
+  const manual = (patch: Partial<RoomState> = {}): Partial<RoomState> => ({
+    reason: 'override',
+    effective_target: 23,
+    override: override({ target: 23 }),
+    next_change: { at: '2026-11-22T22:00:00Z', target: 18 },
+    ...patch,
+  });
   const choose = async (s: Setup, end: OverrideEnd) => {
     const picker = s.fixture.debugElement.query(By.directive(DurationPickerComponent));
     (picker.componentInstance as DurationPickerComponent).choiceChange.emit(end);
     await s.flush();
   };
+  const row = (el: HTMLElement) => el.querySelector('hw-duration-picker')?.textContent?.replace(/\s+/g, ' ').trim();
 
-  it('omits `end` while the chip is at the room default and starts at the policy', async () => {
+  it('shows the row only on a manual override, not while following the schedule', async () => {
+    const plain = await setup();
+    expect(plain.el.querySelector('hw-duration-picker')).toBeNull();
+    TestBed.resetTestingModule();
+    const s = await setup(manual());
+    expect(row(s.el)).toBe('Keep this untilNext change');
+  });
+
+  it('a first change from the schedule omits `end` so the room policy applies', async () => {
     const s = await setup();
-    expect(s.el.querySelector('hw-duration-picker')?.textContent).toContain('Until next change');
     press(s.el, 'ArrowUp');
     await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
     expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 21.5, undefined);
   });
 
-  it('shows the time of the next change in the chip when the policy is until next block', async () => {
-    const { el } = await setup({ next_change: { at: '2026-11-22T22:00:00Z', target: 18 } });
-    expect(el.querySelector('hw-duration-picker')?.textContent).toMatch(/Until \d{1,2}:\d{2}/);
+  it.each([
+    [
+      'I change it',
+      { type: 'until_resumed' },
+      { type: 'until_resumed', ends_at: null },
+    ],
+    [
+      'For 2 h 30 min',
+      { type: 'fixed_duration', duration_min: 150 },
+      { type: 'fixed_duration', ends_at: '2026-11-22T13:00:00Z' },
+    ],
+  ] as const)('shows "%s" for the active end', async (text, _end, patch) => {
+    const s = await setup(manual({ override: override({ target: 23, end_type: patch.type, ends_at: patch.ends_at }) }));
+    expect(row(s.el)).toContain(text);
   });
-  const ends: [string, OverrideEnd][] = [
+
+  it.each([
     [
       'until resumed',
       { type: 'until_resumed' },
     ],
     [
-      'a fixed duration',
-      { type: 'fixed_duration', duration_min: 90 },
+      'one hour',
+      { type: 'fixed_duration', duration_min: 60 },
     ],
-  ];
-  it.each(ends)('sends `end` for %s with the next change', async (_name, end) => {
-    const s = await setup();
+    [
+      'a custom length',
+      { type: 'fixed_duration', duration_min: 155 },
+    ],
+  ] as [string, OverrideEnd][])('re-sends the current target with `end` for %s', async (_name, end) => {
+    const s = await setup(manual());
     await choose(s, end);
-    expect(s.api.setOverrideAsync).not.toHaveBeenCalled();
-
-    press(s.el, 'ArrowUp');
-    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
-    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 21.5, end);
+    expect(s.api.setOverrideAsync).toHaveBeenCalledTimes(1);
+    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 23, end);
   });
 
-  it('FR-218: a room using the household default resolves it for the chip', async () => {
+  it('a later dial change keeps the chosen end', async () => {
+    const s = await setup(manual());
+    s.api.setOverrideAsync.mockResolvedValue(success({ room_state: makeRoomState('r1', 'Living room', manual()) }));
+    await choose(s, { type: 'until_resumed' });
+    press(s.el, 'ArrowUp');
+    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
+    expect(s.api.setOverrideAsync).toHaveBeenLastCalledWith('r1', 23.5, { type: 'until_resumed' });
+  });
+
+  it('FR-218: choosing the end the room policy resolves to omits `end`', async () => {
     roomPolicy = null;
     householdDefault = { type: 'until_resumed' };
-    const s = await setup();
-    expect(s.el.querySelector('hw-duration-picker')?.textContent).toContain('Until I resume');
-  });
-
-  it('picking the room default again omits `end`', async () => {
-    const s = await setup();
+    const s = await setup(manual({ override: override({ target: 23, end_type: 'fixed_duration' }) }));
     await choose(s, { type: 'until_resumed' });
-    await choose(s, { type: 'until_next_block' });
-    press(s.el, 'ArrowUp');
-    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
-    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 21.5, undefined);
+    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 23, undefined);
   });
 
-  it('shows the active override end in the chip and re-sends the current target with a new end', async () => {
-    const s = await setup({
-      reason: 'override',
-      effective_target: 23,
-      override: override({ target: 23, end_type: 'until_resumed', ends_at: null }),
-    });
-    expect(s.el.querySelector('hw-duration-picker')?.textContent).toContain('Until I resume');
-    s.api.setOverrideAsync.mockResolvedValue(
-      success({
-        room_state: makeRoomState('r1', 'Living room', {
-          effective_target: 23,
-          override: override({ end_type: 'fixed_duration', ends_at: '2026-11-22T12:00:00Z' }),
-        }),
-      }),
-    );
-
-    await choose(s, { type: 'fixed_duration', duration_min: 120 });
-    expect(s.api.setOverrideAsync).toHaveBeenCalledTimes(1);
-    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 23, { type: 'fixed_duration', duration_min: 120 });
-  });
-
-  it('hides the picker while boost is active and while the dial is disabled', async () => {
+  it('hides the row while boost is active and while the dial is disabled', async () => {
     const boost = await setup({
       reason: 'boost',
       override: override({ source: 'boost', label_key: 'boost', end_type: 'fixed_duration' }),
@@ -367,6 +376,69 @@ describe('IR-26 duration picker sends the chosen end', () => {
 
     const disabled = await setup({ enabled: false, reason: 'disabled' });
     expect(disabled.el.querySelector('hw-duration-picker')).toBeNull();
+  });
+});
+
+describe('Schedule row', () => {
+  const day = (target: number) => [
+    { start: '00:00', target },
+  ];
+  const week = (monday: number, saturday: number, tuesday = monday) => ({
+    mon: day(monday),
+    tue: day(tuesday),
+    wed: day(monday),
+    thu: day(monday),
+    fri: day(monday),
+    sat: day(saturday),
+    sun: day(saturday),
+  });
+
+  it.each([
+    [
+      'Same every day',
+      week(21, 21),
+    ],
+    [
+      'Weekdays & weekend',
+      week(21, 19),
+    ],
+    [
+      'Different each day',
+      week(21, 19, 20),
+    ],
+  ])('shows "%s" from the room schedule and links to it', async (text, days) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-22T10:30:00Z'));
+    const api = makeApi();
+    api.getRoomAsync.mockResolvedValue(
+      success({ room: { override_policy: roomPolicy }, schedule: { days }, entities: {} }),
+    );
+    TestBed.configureTestingModule({ providers: [
+      provideRouter([]),
+      { provide: HeatwiseApiService, useValue: api },
+    ] });
+    const store = TestBed.inject(HeatwiseStore);
+    const ui = TestBed.inject(UiStateService);
+    store.applySnapshot(makeSnapshot({ rooms: [
+      makeRoomState('r1', 'Living room'),
+    ] }));
+    ui.tokensFound();
+    ui.socketReady();
+    ui.snapshotReceived();
+    const fixture = TestBed.createComponent(RoomDetailPageComponent);
+    fixture.componentRef.setInput('id', 'r1');
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a[href="/room/r1/schedule"]');
+    expect(link?.textContent).toContain('Schedule');
+    expect(link?.textContent).toContain(text);
+  });
+
+  it('shows no value until the schedule is known', async () => {
+    const { el } = await setup();
+    const link = el.querySelector<HTMLAnchorElement>('a[href="/room/r1/schedule"]');
+    expect(link?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Schedule');
   });
 });
 
@@ -403,14 +475,14 @@ describe('NFR-506 / FR-512 Resume schedule and Boost', () => {
 
   it('starts a boost in one tap, labelled with the household boost duration', async () => {
     const s = await setup();
-    expect(button(s.el, 'Boost 30 min')).toBeDefined();
+    expect(button(s.el, 'Boost for 30 min')).toBeDefined();
     s.api.startBoostAsync.mockResolvedValue(success({ room_state: makeRoomState('r1', 'Living room') }));
-    (button(s.el, 'Boost 30 min') as HTMLButtonElement).click();
+    (button(s.el, 'Boost for 30 min') as HTMLButtonElement).click();
     await s.flush();
     expect(s.api.startBoostAsync).toHaveBeenCalledWith('r1');
   });
 
-  it('shows the boost time left, the boost glyph and Resume schedule', async () => {
+  it('shows the boost chip, the end time and Stop boost', async () => {
     const s = await setup({
       reason: 'boost',
       effective_target: 25,
@@ -421,23 +493,25 @@ describe('NFR-506 / FR-512 Resume schedule and Boost', () => {
         ends_at: '2026-11-22T10:54:00Z',
       }),
     });
-    expect(s.el.querySelector('.status')?.textContent).toMatch(/Boost · 2[34] min left/);
-    expect(button(s.el, 'Resume schedule')).toBeDefined();
+    expect(s.el.querySelector('.status')?.textContent).toContain('Boost');
+    expect(s.el.querySelector('.status')?.textContent).toContain('Boosting until 10:54');
+    expect(s.el.querySelector('.status hw-icon[name="flame"]')).toBeNull();
+    expect(button(s.el, 'Stop boost')).toBeDefined();
   });
 });
 
 describe('FR-516 per-room states on room detail', () => {
   it.each([
     [
-      'Manual – set on device',
+      'Manual on device',
       'manual_on_device',
     ],
     [
-      'Manual – set in Home Assistant',
+      'Manual in HA',
       'manual_in_ha',
     ],
     [
-      'Manual – found on device',
+      'Found on device',
       'manual_found_on_device',
     ],
   ] as const)('labels the override "%s"', async (text, labelKey) => {
@@ -474,14 +548,14 @@ describe('FR-516 per-room states on room detail', () => {
 
   it('keeps the dial enabled under global Off and says so (09 D1)', async () => {
     const { el } = await setup({ reason: 'global_off', effective_target: 'off' });
-    expect(el.querySelector('.status')?.textContent).toContain('Heating is off for the whole home');
+    expect(el.querySelector('.status')?.textContent).toContain('Heating off for the whole home');
     expect(dial(el).getAttribute('aria-disabled')).toBeNull();
     expect(dial(el).getAttribute('aria-valuenow')).toBe('0');
   });
 
   it('dims a stale reading and says how old it is', async () => {
     const { el } = await setup({ current_temperature_at: '2026-11-22T09:00:00Z' });
-    expect(el.querySelector('.current.stale')).not.toBeNull();
+    expect(el.querySelector('.now.stale')).not.toBeNull();
     expect(el.querySelector('.status')?.textContent).toContain('Last reading 1 h 30 min ago');
   });
 });
@@ -612,20 +686,21 @@ const boosting = (endsAt?: string): Partial<RoomState> => ({
   effective_target: 25,
   override: boostOverride(endsAt),
 });
-const boostButton = (el: HTMLElement) => button(el, 'Boost') as HTMLButtonElement;
+const boostButton = (el: HTMLElement) => button(el, 'Boost for') as HTMLButtonElement;
+const stopButton = (el: HTMLElement) => button(el, 'Stop boost') as HTMLButtonElement;
 
 describe('FR-512 / IR-09 / issue 2 Boost while a boost runs', () => {
   it('is available with the household duration while no boost runs', async () => {
     const { el } = await setup();
-    expect(boostButton(el).textContent).toContain('Boost 30 min');
+    expect(boostButton(el).textContent).toContain('Boost for 30 min');
     expect(boostButton(el).disabled).toBe(false);
   });
 
-  it('is disabled and shows the time left from the server end while a boost is active', async () => {
+  it('turns into Stop boost with the time left from the server end while a boost is active', async () => {
     const { el, api } = await setup(boosting());
-    expect(boostButton(el).textContent).toContain('Boost · 24 min left');
-    expect(boostButton(el).disabled).toBe(true);
-    boostButton(el).click();
+    expect(stopButton(el).textContent).toContain('24 min left');
+    expect(stopButton(el).disabled).toBe(false);
+    expect(el.querySelector('hw-button[ng-reflect-heating], hw-button .boost-left')).not.toBeNull();
     expect(api.startBoostAsync).not.toHaveBeenCalled();
   });
 
@@ -633,22 +708,30 @@ describe('FR-512 / IR-09 / issue 2 Boost while a boost runs', () => {
     const { el, fixture } = await setup(boosting());
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     fixture.detectChanges();
-    expect(boostButton(el).textContent).toContain('Boost · 14 min left');
+    expect(stopButton(el).textContent).toContain('14 min left');
   });
 
-  it('shows a plain "Boost" without a time when the server sends no end', async () => {
+  it('shows Stop boost without a time when the server sends no end', async () => {
     const { el } = await setup({ reason: 'boost', override: { ...boostOverride(), ends_at: null } });
-    expect(boostButton(el).textContent?.trim()).toBe('Boost');
-    expect(boostButton(el).disabled).toBe(true);
+    expect(stopButton(el).textContent?.trim()).toBe('Stop boost');
   });
 
-  it('is available again after Resume schedule', async () => {
-    const { el, api, flush } = await setup(boosting());
+  it('shows no Resume schedule or Keep this until while boosting', async () => {
+    const { el } = await setup(boosting());
+    expect(button(el, 'Resume schedule')).toBeUndefined();
+    expect(el.querySelector('hw-duration-picker')).toBeNull();
+  });
+
+  it('Stop boost returns to the schedule and the Boost button comes back', async () => {
+    const { el, api, flush, store } = await setup(boosting());
     api.resumeRoomAsync.mockResolvedValue(success({ room_state: makeRoomState('r1', 'Living room') }));
-    (button(el, 'Resume schedule') as HTMLButtonElement).click();
+    stopButton(el).click();
     await flush();
-    expect(boostButton(el).disabled).toBe(false);
-    expect(boostButton(el).textContent).toContain('Boost 30 min');
+    expect(api.resumeRoomAsync).toHaveBeenCalledWith('r1');
+    expect(api.startBoostAsync).not.toHaveBeenCalled();
+    store.applyRoomState(makeRoomState('r1', 'Living room'));
+    await flush();
+    expect(boostButton(el).textContent).toContain('Boost for 30 min');
   });
 
   it('is available again when the boost ends on the server', async () => {
@@ -658,23 +741,21 @@ describe('FR-512 / IR-09 / issue 2 Boost while a boost runs', () => {
     expect(boostButton(el).disabled).toBe(false);
   });
 
-  it('is available again when the target is changed (a manual change replaces the boost)', async () => {
-    const { el, api, flush } = await setup(boosting());
-    api.setOverrideAsync.mockResolvedValue(
-      success({
-        room_state: makeRoomState('r1', 'Living room', {
-          reason: 'override',
-          effective_target: 24.5,
-          override: override({ target: 24.5 }),
-        }),
-      }),
-    );
+  it('is replaced by Boost again when the target is changed (a manual change replaces the boost)', async () => {
+    const { el, api, flush, store } = await setup(boosting());
+    const manualRoom = makeRoomState('r1', 'Living room', {
+      reason: 'override',
+      effective_target: 24.5,
+      override: override({ target: 24.5 }),
+    });
+    api.setOverrideAsync.mockResolvedValue(success({ room_state: manualRoom }));
     press(el, 'ArrowDown');
     await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
     await flush();
     expect(api.setOverrideAsync).toHaveBeenCalledWith('r1', 24.5, undefined);
-    expect(boostButton(el).disabled).toBe(false);
-    expect(boostButton(el).textContent).toContain('Boost 30 min');
+    store.applyRoomState(manualRoom);
+    await flush();
+    expect(boostButton(el).textContent).toContain('Boost for 30 min');
   });
 
   it('cannot be pressed twice while the start command is in flight', async () => {
@@ -688,8 +769,6 @@ describe('FR-512 / IR-09 / issue 2 Boost while a boost runs', () => {
     expect(api.startBoostAsync).toHaveBeenCalledTimes(1);
     call.resolve(success({ room_state: makeRoomState('r1', 'Living room', boosting()) }));
     await flush();
-    expect(boostButton(el).disabled).toBe(true);
-    expect(boostButton(el).textContent).toContain('Boost · 24 min left');
   });
 });
 
@@ -829,5 +908,39 @@ describe('IR-23 the dial and the tile share one tone per state (issue 3)', () =>
     ui.socketDisconnected();
     fixture.detectChanges();
     expect(el.querySelector('.wrap')?.getAttribute('data-tone')).toBe('stale');
+  });
+});
+
+describe('any dial change makes the room manual', () => {
+  it('stepping onto the scheduled value from a manual value still sends an override', async () => {
+    const s = await setup({
+      reason: 'override',
+      scheduled_target: 21.5,
+      effective_target: 22,
+      override: override({ target: 22 }),
+    });
+    press(s.el, 'ArrowDown');
+    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
+    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 21.5, undefined);
+  });
+
+  it('+ from Off sends the room minimum and − from the minimum sends Off', async () => {
+    const off = await setup({ effective_target: 'off', min_target: 6 });
+    press(off.el, 'ArrowUp');
+    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
+    expect(off.api.setOverrideAsync).toHaveBeenCalledWith('r1', 6, undefined);
+    TestBed.resetTestingModule();
+
+    const min = await setup({ effective_target: 6, min_target: 6 });
+    press(min.el, 'ArrowDown');
+    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
+    expect(min.api.setOverrideAsync).toHaveBeenCalledWith('r1', 'off', undefined);
+  });
+
+  it('the − / + buttons make the room manual too', async () => {
+    const s = await setup();
+    (s.el.querySelector('[aria-label="Raise the target temperature"] button, button[aria-label="Raise the target temperature"]') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(DIAL_DEBOUNCE_MS);
+    expect(s.api.setOverrideAsync).toHaveBeenCalledWith('r1', 21.5, undefined);
   });
 });

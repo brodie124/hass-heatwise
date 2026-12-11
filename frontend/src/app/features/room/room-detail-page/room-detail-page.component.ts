@@ -10,29 +10,34 @@ import { UiStateService } from '../../../core/ui-state/ui-state.service';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
 import {
   ButtonComponent,
+  ChipComponent,
   EmptyStateComponent,
   IconButtonComponent,
-  LinkButtonComponent,
   IconComponent,
+  LargeTitleComponent,
+  LinkButtonComponent,
+  ListGroupComponent,
   ListRowComponent,
-  PageHeaderComponent,
+  NavBarComponent,
   SkeletonComponent,
   ToastService,
   Tone,
 } from '../../../shared/ui';
+import { RepeatType, deriveRepeat } from '../../schedule/model/repeat';
 import { DurationPickerComponent } from '../duration-picker/duration-picker.component';
 import { MAX_DURATION_MIN, MIN_DURATION_MIN, normalizeEnd, sameEnd } from '../duration-picker/end-choice';
 import { injectNow } from '../now';
-import { formatCurrent, formatDuration, formatTarget, formatWhen, minutesUntil, spokenTarget } from '../room-format';
+import { formatCurrent, formatTarget, spokenTarget } from '../room-format';
+import { formatDuration, minutesUntil } from '../room-format';
 import {
   allZonesUnavailable,
   isBoost,
   isReadingStale,
   isRoomDisabled,
   pendingToneForTarget,
-  roomGlyph,
-  roomStatus,
+  roomStatusLine,
   roomTone,
+  statusLineText,
 } from '../room-status';
 import { TemperatureDialComponent } from '../temperature-dial/temperature-dial.component';
 
@@ -45,13 +50,16 @@ type View = 'loading' | 'missing' | 'room';
   selector: 'hw-room-detail-page',
   imports: [
     ButtonComponent,
+    ChipComponent,
     DurationPickerComponent,
     EmptyStateComponent,
     IconButtonComponent,
-    LinkButtonComponent,
     IconComponent,
+    LargeTitleComponent,
+    LinkButtonComponent,
+    ListGroupComponent,
     ListRowComponent,
-    PageHeaderComponent,
+    NavBarComponent,
     SkeletonComponent,
     TemperatureDialComponent,
   ],
@@ -71,6 +79,7 @@ export class RoomDetailPageComponent {
   private readonly _userChoice = signal<OverrideEnd | null>(null);
   private readonly _policy = signal<OverrideEnd | null>(null);
   private readonly _boostMinutes = signal<number | null>(null);
+  private readonly _repeat = signal<RepeatType | null>(null);
   private readonly _archivedName = signal<string | null>(null);
   private readonly _resuming = signal(false);
   private readonly _boosting = signal(false);
@@ -130,20 +139,24 @@ export class RoomDetailPageComponent {
     return room === undefined ? null : this._commands.pendingTone(room.room_id);
   });
 
-  protected readonly status = computed(() => {
+  // The status line under the dial (README § Status line); the slider's value text carries the same words.
+  protected readonly line = computed(() => {
     const room = this.room();
     if (room === undefined)
       return null;
 
-    return roomStatus(room, this.s, { unit: this.unit(), timeZone: this._store.timeZone(), now: this._now() });
-  });
-  protected readonly glyph = computed(() => {
-    const room = this.room();
-    return room === undefined ? null : roomGlyph(room);
+    return roomStatusLine(room, this.s, { unit: this.unit(), timeZone: this._store.timeZone(), now: this._now() });
   });
   protected readonly statusText = computed(() => {
-    const status = this.status();
-    return status === null ? null : this.s.room.statusJoin(status.headline, status.detail);
+    const line = this.line();
+    return line === null ? null : statusLineText(line);
+  });
+  protected readonly dialHeating = computed(() => this.line()?.heating ?? false);
+  protected readonly dialLabel = computed(() => {
+    if (this.shownTarget() === 'off')
+      return '';
+
+    return this.boostActive() ? this.s.room.dialBoost : this.s.room.dialSetTo;
   });
   // The same one-accent-per-state mapping as the home tile (roomTone); a dial that cannot be used because controls are
   // not live, the user may only view or the room is disabled is shown as stale. An unavailable room keeps its alert.
@@ -169,12 +182,21 @@ export class RoomDetailPageComponent {
     const room = this.room();
     return room !== undefined && isReadingStale(room, this._now());
   });
-  protected readonly humidityText = computed(() => {
-    const room = this.room();
-    return room === undefined || room.humidity === null
-      ? null
-      : this.s.room.humidity(String(Math.round(room.humidity)));
+  protected readonly humidity = computed(() => this.room()?.humidity ?? null);
+  // The Schedule row's value: the Repeat type of the room's schedule; empty until it is known.
+  protected readonly repeatText = computed(() => {
+    switch (this._repeat()) {
+      case 'all':
+        return this.s.room.repeatAll;
+      case 'split':
+        return this.s.room.repeatSplit;
+      case 'each':
+        return this.s.room.repeatEach;
+      case null:
+        return null;
+    }
   });
+  protected readonly targetTitle = computed(() => formatTarget(this.shownTarget(), this.unit(), this.s, 'fixed'));
 
   // IR-16: a note when the browser's time zone differs from Home Assistant's.
   protected readonly timeZoneNote = computed(() => {
@@ -189,32 +211,32 @@ export class RoomDetailPageComponent {
     }
   });
 
-  // IR-26: the duration picker. Shown only when the dial is usable and boost is not active.
-  protected readonly pickerVisible = computed(() => !this.dialDisabled() && !this.boostActive());
+  // IR-26: "Keep this until". Shown when the room is on a manual override (not boost) and the dial is usable.
+  protected readonly pickerVisible = computed(() => !this.dialDisabled() && !this.boostActive() && this.hasOverride());
   private readonly _overrideChoice = computed(() => this.overrideChoiceAt(this._now()));
   protected readonly choice = computed<OverrideEnd | null>(
     () => this._userChoice() ?? this._overrideChoice() ?? this._policy(),
   );
   protected readonly choiceForSheet = computed<OverrideEnd>(() => this.choice() ?? { type: 'until_next_block' });
-  protected readonly chipLabel = computed(() => this.buildChipLabel());
   protected readonly timeZone = computed(() => this._store.timeZone());
+  protected readonly now = this._now;
 
-  // Issue 2: while a boost is active the control shows the time left (from the server's override end, as the status
-  // line does) and cannot be pressed again; it is available again once the boost ends, is resumed or is replaced.
+  // While a boost is active the button reads "Stop boost" with the time left (from the server's override end, as the
+  // status line does); the boost ends when the backend says so.
+  protected readonly boostLeftText = computed(() => {
+    const endsAt = this.room()?.override?.ends_at ?? null;
+    if (!this.boostActive() || endsAt === null)
+      return null;
+
+    return this.s.room.boostTimeLeft(formatDuration(Math.max(1, Math.ceil(minutesUntil(endsAt, this._now()))), this.s));
+  });
   protected readonly boostLabel = computed(() => {
-    const room = this.room();
-    if (room !== undefined && this.boostActive()) {
-      const endsAt = room.override?.ends_at ?? null;
-      return endsAt === null
-        ? this.s.room.boostActive
-        : this.s.room.boostLeft(formatDuration(minutesUntil(endsAt, this._now()), this.s));
-    }
-
     const minutes = this._boostMinutes();
     return minutes === null ? this.s.room.boost : this.s.room.boostFor(formatDuration(minutes, this.s));
   });
-  protected readonly boostDisabled = computed(() => !this.canAct() || this.roomDisabled() || this.boostActive());
+  protected readonly boostDisabled = computed(() => !this.canAct() || this.roomDisabled());
   protected readonly hasOverride = computed(() => this.room()?.override != null);
+  protected readonly showResume = computed(() => this.hasOverride() && !this.boostActive());
   protected readonly resuming = this._resuming.asReadonly();
   protected readonly boosting = this._boosting.asReadonly();
   protected readonly restoring = this._restoring.asReadonly();
@@ -306,10 +328,16 @@ export class RoomDetailPageComponent {
       .finally(() => this._resuming.set(false));
   }
 
+  // Boost starts a boost; while one is active the same button stops it and the room returns to its schedule.
   protected boost(): void {
     const room = this.room();
     if (room === undefined || this.boostDisabled())
       return;
+
+    if (this.boostActive()) {
+      this.resume();
+      return;
+    }
 
     this._boosting.set(true);
     void this._commands
@@ -424,36 +452,15 @@ export class RoomDetailPageComponent {
     }
   }
 
-  private buildChipLabel(): string {
-    const room = this.room();
-    const choice = this.choice();
-    if (room === undefined || choice === null)
-      return this.s.room.endPolicyDefault;
-
-    const derived = this._userChoice() === null && this._overrideChoice() !== null;
-    const endsAt = room.override?.ends_at ?? null;
-    const timeZone = this._store.timeZone();
-    const now = this._now();
-    switch (choice.type) {
-      case 'until_resumed':
-        return this.s.room.endUntilIResume;
-      case 'until_next_block': {
-        const at = derived ? endsAt : (room.next_change?.at ?? null);
-        return at === null ? this.s.room.endUntilNext : this.s.room.endUntilTime(formatWhen(at, now, timeZone));
-      }
-      case 'fixed_duration':
-        if (derived && endsAt !== null)
-          return this.s.room.endUntilTime(formatWhen(endsAt, now, timeZone));
-
-        return this.s.room.endForDuration(formatDuration(choice.duration_min ?? 0, this.s));
-    }
-  }
-
   private async loadPolicyAsync(id: string): Promise<void> {
     this._policyFor = id;
     const result = await this._api.getRoomAsync(id);
     if (!result.ok || this.id() !== id)
       return;
+
+    const days = result.value.schedule?.days;
+    if (days !== undefined)
+      this._repeat.set(deriveRepeat(days));
 
     let policy = result.value.room.override_policy;
     if (policy === null) {

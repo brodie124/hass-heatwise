@@ -3,82 +3,86 @@
   padding-bottom: var(--hw-space-6);
 }
 
-.readings {
+.loading,
+.screen {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: var(--hw-space-3);
+  flex-direction: column;
+  min-width: 0;
+  padding-inline: var(--hw-inset-screen);
 }
 
-.current {
-  margin: 0;
+.loading {
+  gap: var(--hw-gap-cards);
+  margin-top: var(--hw-space-3);
 }
 
-.current-number {
-  font-size: var(--hw-font-size-xl);
-  font-weight: var(--hw-font-weight-bold);
+.screen {
+  gap: var(--hw-gap-sections);
+  margin-top: var(--hw-space-3);
 }
 
-// A reading older than 60 min is dimmed; the status line says how old it is (IR-23).
-.current.stale {
-  opacity: var(--hw-stale-opacity);
-}
-
-.humidity {
-  display: inline-flex;
+// The status line sits close under the dial.
+.status {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--hw-space-1);
-  margin: 0;
-  color: var(--hw-text-muted);
-}
-
-.picker {
-  display: flex;
-  justify-content: center;
-}
-
-.status {
+  margin-top: calc(var(--hw-space-1) - var(--hw-gap-sections));
+  padding-inline: var(--hw-space-1);
   text-align: center;
 }
 
-.headline {
+.status-line {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--hw-space-2);
-  margin: 0;
-  font-size: var(--hw-font-size-lg);
-  font-weight: var(--hw-font-weight-bold);
+  gap: var(--hw-gap-inline);
+  min-height: 1.75rem;
+  font: var(--hw-type-callout);
 }
 
-.headline-text {
+.flame {
+  flex: none;
+  color: var(--hw-heating-text);
+  --hw-icon-size: 1rem;
+}
+
+.text {
   overflow-wrap: anywhere;
 }
 
-.detail {
-  margin: var(--hw-space-1) 0 0;
-  color: var(--hw-text-muted);
-  overflow-wrap: anywhere;
+.lead {
+  color: var(--hw-text-primary);
+  font: var(--hw-type-callout-strong);
+}
+
+.lead[data-tone='heating'] {
+  color: var(--hw-heating-text);
+}
+
+.lead[data-tone='tertiary'] {
+  color: var(--hw-text-tertiary);
+}
+
+.lead[data-tone='alert'] {
+  color: var(--hw-manual);
+}
+
+.rest {
+  color: var(--hw-text-caption);
 }
 
 .note {
   margin: 0;
-  color: var(--hw-text-muted);
-  font-size: var(--hw-font-size-sm);
+  color: var(--hw-text-caption);
+  font: var(--hw-type-footnote);
   text-align: center;
 }
 
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hw-space-3);
-}
-
-.links {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.boost-left {
+  color: var(--hw-text-tertiary);
+  font: var(--hw-type-callout);
+  font-weight: 400;
 }
 
 .visually-hidden {
