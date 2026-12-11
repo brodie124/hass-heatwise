@@ -143,7 +143,7 @@ describe('room cards (Home.html)', () => {
   it('IR-15: shows °F values with the unit from the snapshot', async () => {
     const { el } = await setup({
       unit: '°F',
-      ...rooms(makeRoomState('a', 'Den', { current_temperature: 69.4, effective_target: 71.6 })),
+      ...rooms(makeRoomState('a', 'Den', { current_temperature: 69.4, effective_target: 71.6, heating: true })),
     });
     expect(text(tileOf(el, 'Den'), '.current')).toBe('69.4°');
     expect(statusText(tileOf(el, 'Den'))).toBe('Heating to 71.6°');
@@ -156,6 +156,7 @@ describe('room cards (Home.html)', () => {
           makeRoomState('a', 'Study', {
             current_temperature: 20.2,
             effective_target: 21,
+            heating: true,
             next_change: { at: '2026-11-22T22:00:00Z', target: 18 },
           }),
         ),
@@ -168,6 +169,30 @@ describe('room cards (Home.html)', () => {
       expect(isHeating(tile)).toBe(true);
       expect(text(tile, '.current')).toBe('20.2°');
       expect(isMuted(tile)).toBe(false);
+    });
+
+    it('window open (server says not heating): no warm surface, no flame, "Set to" even though current < target', async () => {
+      const { el } = await setup(
+        rooms(
+          makeRoomState('a', 'Study', {
+            current_temperature: 18,
+            effective_target: 21,
+            heating: false,
+            window: { state: 'open', since: '2026-11-22T10:00:00Z' },
+          }),
+        ),
+      );
+      const tile = tileOf(el, 'Study');
+      expect(statusText(tile)).toBe('Set to 21.0°');
+      expect(tile.querySelector('.flame')).toBeNull();
+      expect(isHeating(tile)).toBe(false);
+    });
+
+    it('a stale heating flag on a room at its target does not heat the card', async () => {
+      const { el } = await setup(
+        rooms(makeRoomState('a', 'Study', { current_temperature: 21.4, effective_target: 21, heating: true })),
+      );
+      expect(isHeating(tileOf(el, 'Study'))).toBe(false);
     });
 
     it('at target: "Set to X° until HH:MM" in primary, no flame, flat surface', async () => {
@@ -288,10 +313,28 @@ describe('room cards (Home.html)', () => {
       release();
       await sent;
       await flush();
-      expect(statusText(tileOf(el, 'Room'))).toBe('Heating to 21.0°');
+      expect(statusText(tileOf(el, 'Room'))).toBe('Set to 21.0°');
     });
 
-    it('unavailable: en dash, tertiary, warning icon, "Unavailable since HH:MM", no humidity, chips or Resume', async () => {
+    it('a Resume command in flight does not read "Setting to"', async () => {
+      const { el, flush } = await setup(
+        rooms(makeRoomState('a', 'Room', { override: override(), reason: 'override', effective_target: 23 })),
+      );
+      const commands = TestBed.inject(RoomCommandService);
+      let release!: () => void;
+      const sent = commands.submit('a', {
+        pendingTone: 'neutral',
+        send: () =>
+          new Promise(resolve => (release = () => resolve(success({ room_state: makeRoomState('a', 'Room') })))),
+      });
+      await flush();
+      expect(statusText(tileOf(el, 'Room'))).toBe('Set to 23.0° until 22:00');
+      expect(tileOf(el, 'Room').querySelector('hw-pending-dot')).toBeNull();
+      release();
+      await sent;
+    });
+
+    it('unavailable: en dash, tertiary, warning icon, "Unavailable since HH:MM", no humidity or chips, but Resume stays', async () => {
       const { el } = await setup(
         rooms(
           makeRoomState('a', 'Kitchen', {
@@ -314,7 +357,7 @@ describe('room cards (Home.html)', () => {
       expect(tile.querySelector('.warning')).not.toBeNull();
       expect(tile.querySelector('hw-humidity')).toBeNull();
       expect(chips(tile)).toEqual([]);
-      expect(tile.querySelector('.resume')).toBeNull();
+      expect(tile.querySelector('.resume')).not.toBeNull();
       expect(tile.querySelector('a')?.getAttribute('aria-label')).toBe(
         'Kitchen, no reading, Unavailable since 09:12. Open room',
       );
@@ -449,12 +492,12 @@ describe('room cards (Home.html)', () => {
       expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
     });
 
-    it('Off hides the manual chip and the Resume schedule row', async () => {
+    it('Off hides the manual chip but keeps the Resume schedule row', async () => {
       const { el } = await setup(
         rooms(makeRoomState('a', 'Study', { reason: 'global_off', effective_target: 'off', override: override() })),
       );
       expect(chips(tileOf(el, 'Study'))).toEqual([]);
-      expect(tileOf(el, 'Study').querySelector('.resume')).toBeNull();
+      expect(tileOf(el, 'Study').querySelector('.resume')).not.toBeNull();
     });
   });
 
@@ -507,6 +550,7 @@ describe('room cards (Home.html)', () => {
         makeRoomState('a', 'Living room', {
           current_temperature: 20.2,
           effective_target: 21,
+          heating: true,
           reason: 'override',
           override: override({ label_key: 'manual_on_device', target: 21 }),
         }),
@@ -765,11 +809,30 @@ describe('FR-510 / IR-09 "N rooms on manual" and Resume all', () => {
     expect(resumeAllButton(el)).toBeUndefined();
   });
 
-  it('does not appear while the heating is off', async () => {
+  it('counts rooms by the Resume schedule rule: Off and unavailable rooms count, disabled rooms do not', async () => {
     const { el } = await setup(
-      rooms(manual('a', 'One', 0, { reason: 'global_off' }), manual('b', 'Two', 1, { reason: 'global_off' })),
+      rooms(
+        manual('a', 'One', 0, { reason: 'global_off', effective_target: 'off' }),
+        manual('b', 'Two', 1, { reason: 'unavailable', zones: [
+          zone({ available: false }),
+        ] }),
+        manual('c', 'Three', 2, { enabled: false, reason: 'disabled' }),
+      ),
+    );
+    expect(el.querySelector('.count')?.textContent?.trim()).toBe('2 rooms on manual');
+    expect(el.querySelectorAll('hw-room-tile .resume')).toHaveLength(2);
+  });
+
+  it('a single unavailable manual room can still be resumed from its own card', async () => {
+    const { api, el, flush } = await setup(
+      rooms(manual('a', 'One', 0, { reason: 'unavailable', zones: [
+        zone({ available: false }),
+      ] })),
     );
     expect(resumeAllButton(el)).toBeUndefined();
+    (el.querySelector('hw-room-tile .resume button') as HTMLButtonElement).click();
+    await flush();
+    expect(api.resumeRoomAsync).toHaveBeenCalledWith('a');
   });
 
   it('IR-12: resumes with one tap and no confirmation', async () => {

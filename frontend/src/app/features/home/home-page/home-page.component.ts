@@ -22,8 +22,7 @@ import {
 } from '../../../shared/ui';
 import { NoRoomsComponent } from '../../setup/no-rooms/no-rooms.component';
 import { injectNow } from '../../room/now';
-import { isRoomDisabled } from '../../room/room-status';
-import { isGlobalOff } from '../room-tile/room-card-status';
+import { hasResumableOverride } from '../room-tile/room-card-status';
 import { RoomTileComponent } from '../room-tile/room-tile.component';
 
 // IR-10: "Heating off · Undo" stays for 8 s.
@@ -106,11 +105,8 @@ export class HomePageComponent {
     return global.house_presence === 'arriving' ? this.s.home.captionArriving : this.s.home.captionAutomatic;
   });
 
-  // Rooms showing a manual change or Boost (not while Off, nor disabled rooms). An unavailable room still counts.
-  protected readonly overrideCount = computed(
-    () =>
-      this.rooms().filter(room => room.override !== null && !isRoomDisabled(room) && !isGlobalOff(room)).length,
-  );
+  // Rooms with a manual change or Boost in force (the rule of each card's Resume schedule row).
+  protected readonly overrideCount = computed(() => this.rooms().filter(room => hasResumableOverride(room)).length);
   // "N rooms on manual" + Resume all from two rooms on; a single manual room has its own Resume schedule row.
   protected readonly showResumeAll = computed(() => this.overrideCount() >= 2);
   protected readonly resumingAll = this._resumingAll.asReadonly();

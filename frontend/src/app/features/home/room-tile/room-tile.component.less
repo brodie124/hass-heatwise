@@ -2,6 +2,13 @@
   display: block;
 }
 
+// Off-grid spacings of Home.html that have no token (the 4 px grid has no 2, 6 or 10): local values, same numbers as the
+// prototype's inline styles (docs/design/redesign/screens/Home.html).
+@gap-name-row: 6px; // gap between name, chips and chevron; also status icon to text
+@gap-current-top: 6px; // current temperature below the name row
+@gap-status-top: 10px; // status line below the current temperature
+@gap-pending-dot: 2px; // side margin of the pending dot
+
 // Room card (Home.html): surface, radius 16; the warm heating surface with its 1 px inset separator only while heating.
 .card {
   overflow: hidden;
@@ -32,7 +39,7 @@ hw-tile {
 .head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: @gap-name-row;
   min-height: var(--hw-size-chip);
 }
 
@@ -53,13 +60,13 @@ hw-tile {
 .chevron {
   --hw-icon-size: 0.875rem;
   flex: none;
-  margin-inline-start: 4px;
+  margin-inline-start: var(--hw-space-1);
   color: var(--hw-text-disabled);
 }
 
 .current {
   display: block;
-  margin-top: 6px;
+  margin-top: @gap-current-top;
   color: var(--hw-text-primary);
   font: var(--hw-type-display-card);
   letter-spacing: var(--hw-ls-display);
@@ -75,14 +82,14 @@ hw-tile {
   align-items: center;
   justify-content: space-between;
   gap: var(--hw-gap-cards);
-  margin-top: 10px;
+  margin-top: @gap-status-top;
   font: var(--hw-type-callout);
 }
 
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: @gap-name-row;
   min-width: 0;
 
   hw-icon {
@@ -91,7 +98,7 @@ hw-tile {
   }
 
   hw-pending-dot {
-    margin: 0 2px;
+    margin: 0 @gap-pending-dot;
   }
 }
 
@@ -139,7 +146,7 @@ hw-humidity {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: var(--hw-space-1);
   color: var(--hw-manual);
   font: var(--hw-type-chip);
 

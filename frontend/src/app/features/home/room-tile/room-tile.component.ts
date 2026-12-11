@@ -14,7 +14,7 @@ import {
 } from '../../../shared/ui';
 import { formatDuration, formatTarget, minutesSince } from '../../room/room-format';
 import { allZonesUnavailable, isReadingStale, isRoomDisabled } from '../../room/room-status';
-import { cardChip, cardStatus, isGlobalOff } from './room-card-status';
+import { cardChip, cardStatus, hasResumableOverride } from './room-card-status';
 
 // One room on S-01 (docs/design/redesign/screens/Home.html): name with chips and a chevron, the current temperature at
 // 56/300, the status line with humidity (or the stale clock) on the right. The whole card (except the Resume row) is a
@@ -56,7 +56,9 @@ export class RoomTileComponent {
       unit: this.unit(),
       timeZone: this.timeZone(),
       now: this.now(),
-      commandInFlight: this.pending() !== null,
+      // A Resume command heads for the schedule (neutral tone) and sets no target; only target-setting commands
+      // (override, Boost, Off) read as "Setting to X°".
+      commandInFlight: this.pending() !== null && this.pending() !== 'neutral',
     }),
   );
   protected readonly chip = computed(() => cardChip(this.room(), this.s));
@@ -91,11 +93,9 @@ export class RoomTileComponent {
   protected readonly humidity = computed<number | null>(() =>
     this.unavailable() || this.stale() || this.disabled() ? null : this.room().humidity,
   );
-  // Resume schedule: a manual change or Boost is in force and nothing hides it (Off, unavailable, disabled).
-  protected readonly showResume = computed(() => {
-    const room = this.room();
-    return room.override !== null && this.chip() !== null && !isGlobalOff(room);
-  });
+  // Resume schedule: whenever an override is in force and the room is enabled, whatever the chips show (Off, unavailable):
+  // it is the only way to resume a room whose chip is hidden.
+  protected readonly showResume = computed(() => hasResumableOverride(this.room()));
 
   // IR-21: one announcement per card, starting with the room name (the visible text), ending with the action.
   protected readonly accessibleName = computed(() => {

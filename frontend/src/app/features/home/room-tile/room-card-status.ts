@@ -46,6 +46,11 @@ export function isGlobalOff(room: RoomState): boolean {
   return room.reason === 'global_off';
 }
 
+// A manual change or Boost is in force on an enabled room: it can be resumed (Resume schedule, "N rooms on manual").
+export function hasResumableOverride(room: RoomState): boolean {
+  return room.override !== null && !isRoomDisabled(room);
+}
+
 export function isReadingPending(room: RoomState, commandInFlight: boolean): boolean {
   return commandInFlight || room.zones.some(zone => zone.write_state === 'pending');
 }
@@ -169,7 +174,9 @@ export function cardStatus(room: RoomState, strings: Strings, context: CardConte
     };
   }
 
-  const heating = room.current_temperature !== null && room.current_temperature < target;
+  // The server decides whether the room is heating (IR-01: a closed window, preheat or an idle valve say no); the
+  // current-below-target check only guards against a stale `heating` flag on a room already at its target.
+  const heating = room.heating && room.current_temperature !== null && room.current_temperature < target;
   const icon = heating ? 'flame' : null;
   const base = { icon, heating, hasTarget: true, pending: false } as const;
   const rest = untilRest(room, strings, context);

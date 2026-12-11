@@ -1,3 +1,5 @@
+@resume-all-end: 6px; // Home.html Resume all row
+
 :host {
   display: block;
   padding-bottom: var(--hw-space-7);
@@ -28,7 +30,8 @@ hw-segmented-control {
   gap: var(--hw-gap-inline);
   min-height: var(--hw-size-row);
   margin: 0 var(--hw-inset-screen) var(--hw-gap-cards);
-  padding: 0 6px 0 var(--hw-row-pad-x);
+  // Right padding 6 (not a token): the 44 px text button's own padding brings it to the 16 px row inset (Home.html).
+  padding: 0 @resume-all-end 0 var(--hw-row-pad-x);
   border-radius: var(--hw-radius-list);
   background: var(--hw-surface);
   font: var(--hw-type-callout);
