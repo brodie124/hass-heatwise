@@ -5,6 +5,8 @@
 
 .titles {
   padding-block: var(--hw-space-1) 0;
+  // The large title and the subtitle carry their own 20 px inset (design); the screen gutter on top made it 36.
+  padding-inline: 0;
 }
 
 .subtitle {
@@ -51,6 +53,11 @@
 .caption-text {
   min-width: 0;
   white-space: pre-wrap;
+}
+
+// "Edit period" keeps one line; the caption text gives way.
+.bar-caption hw-button {
+  flex: none;
 }
 
 .note {

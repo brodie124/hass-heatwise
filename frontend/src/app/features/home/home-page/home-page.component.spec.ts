@@ -316,6 +316,24 @@ describe('room cards (Home.html)', () => {
       expect(statusText(tileOf(el, 'Room'))).toBe('Set to 21.0°');
     });
 
+    it('pending: "Setting to" names the target being sent, not the old one', async () => {
+      const { el, flush } = await setup(rooms(makeRoomState('a', 'Room', { current_temperature: 20 })));
+      const commands = TestBed.inject(RoomCommandService);
+      let release!: () => void;
+      const sent = commands.submit('a', {
+        optimistic: 21.5,
+        pendingTone: 'manual',
+        send: () =>
+          new Promise(resolve => (release = () => resolve(success({ room_state: makeRoomState('a', 'Room') })))),
+      });
+      await flush();
+      expect(statusText(tileOf(el, 'Room'))).toBe('Setting to 21.5° waiting for the thermostat');
+
+      release();
+      await sent;
+      await flush();
+    });
+
     it('a Resume command in flight does not read "Setting to"', async () => {
       const { el, flush } = await setup(
         rooms(makeRoomState('a', 'Room', { override: override(), reason: 'override', effective_target: 23 })),

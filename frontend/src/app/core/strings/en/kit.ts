@@ -31,6 +31,8 @@ export const KIT_STRINGS = {
   alert: 'Alert',
   // "Back, Home": the visible text is the previous screen's title; this is the accessible name.
   backTo: (title: string) => `Back to ${title}`,
+  // Name of the nav bar landmark when the bar has no centred title (axe landmark-unique: a screen can have two navs).
+  navBar: 'Screen navigation',
   // Humidity readout: "48 percent humidity".
   humidity: (percent: number | string) => `${percent} percent humidity`,
   humiditySuffix: '%',

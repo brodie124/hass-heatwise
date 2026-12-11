@@ -1,15 +1,15 @@
 <nav
   class="bar"
-  [attr.aria-label]="title() ?? null"
+  [attr.aria-label]="title() ?? strings.navBar"
 >
   <div class="start">
     @if (backLabel(); as label) {
       @if (backTo(); as target) {
         <a
           class="back"
-          [routerLink]="target"
+          [attr.href]="hrefOf(target)"
           [attr.aria-label]="strings.backTo(label)"
-          (click)="back.emit()"
+          (click)="onLinkClick($event, target)"
         >
           <hw-icon name="chevron-left" />
           <span class="back-text">{{ label }}</span>

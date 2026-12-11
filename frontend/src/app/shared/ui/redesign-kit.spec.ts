@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { ActionSheetService } from './action-sheet/action-sheet.service';
 import { BottomSheetService } from './bottom-sheet/bottom-sheet.service';
 import { SheetHeaderComponent } from './bottom-sheet/sheet-header.component';
@@ -75,6 +76,19 @@ describe('redesign kit: hw-nav-bar', () => {
     back.click();
     expect(goBack).toHaveBeenCalledTimes(1);
     expect(root.querySelector('button.action')).toBeNull();
+  });
+
+  it('NAV-07: a plain click on the back link goes to the parent through NavigationService, a modified click does not', () => {
+    const goBackAsync = vi.fn(() => Promise.resolve());
+    TestBed.overrideProvider(NavigationService, { useValue: { goBackAsync } });
+    const { root } = render(NavBarComponent, { backLabel: 'Home', backTo: '/' });
+    const back = root.querySelector('a.back') as HTMLAnchorElement;
+    expect(back.getAttribute('href')).toContain('/');
+    expect(back.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(false);
+    expect(goBackAsync).toHaveBeenCalledWith('/');
+    goBackAsync.mockClear();
+    back.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    expect(goBackAsync).not.toHaveBeenCalled();
   });
 });
 

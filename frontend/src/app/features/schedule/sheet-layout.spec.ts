@@ -8,9 +8,9 @@ describe('IR-25 / IR-20 schedule page layout (redesign v1.1)', () => {
     expect(css).toMatch(/\.day-picker\s*\{[^}]*grid-template-columns: repeat\(7, minmax\(0, 1fr\)\)/);
   });
 
-  it('gives the bar handles a 32 px hit area around the 8 px pill and keeps the bar unclipped so they can overhang', () => {
+  it('gives the bar handles a 44 px hit area (design 32, raised for NFR-502) around the 8 px pill and keeps the bar unclipped so they can overhang', () => {
     const css = read('src/app/features/schedule/day-bar/day-bar.component.less');
-    expect(css).toMatch(/\.handle\s*\{[^}]*width: 32px/);
+    expect(css).toMatch(/\.handle\s*\{[^}]*width: 44px/);
     expect(css).toMatch(/\.grip\s*\{[^}]*width: 0.5rem/);
     expect(css).not.toMatch(/\.track\s*\{[^}]*overflow: hidden/);
   });

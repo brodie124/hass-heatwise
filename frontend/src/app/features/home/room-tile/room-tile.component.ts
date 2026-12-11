@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { TemperatureUnit } from '../../../core/api/models/common';
+import { Target, TemperatureUnit } from '../../../core/api/models/common';
 import { RoomState } from '../../../core/api/models/state';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { STRINGS } from '../../../core/strings/strings';
@@ -43,6 +43,8 @@ export class RoomTileComponent {
   public readonly timeZone = input<string | null>(null);
   // A command for this room is in flight (RoomCommandService.pendingTone is not null): shown as a pending change.
   public readonly pending = input<Tone | null>(null);
+  // The target that command is sending (RoomCommandService optimistic value): "Setting to X°" names it, not the old target.
+  public readonly pendingTarget = input<Target | null>(null);
   // Controls are live and the user may control (IR-08, FR-529): the Resume row is disabled otherwise.
   public readonly canAct = input<boolean>(false);
   // The Resume schedule row was tapped.
@@ -51,8 +53,13 @@ export class RoomTileComponent {
   protected readonly link = computed(() => APP_PATHS.room(this.room().room_id));
   protected readonly disabled = computed(() => isRoomDisabled(this.room()));
   protected readonly unavailable = computed(() => !this.disabled() && allZonesUnavailable(this.room()));
+  protected readonly pendingRoom = computed<RoomState>(() => {
+    const room = this.room();
+    const target = this.pendingTarget();
+    return this.pending() !== null && target !== null ? { ...room, effective_target: target } : room;
+  });
   protected readonly status = computed(() =>
-    cardStatus(this.room(), this.s, {
+    cardStatus(this.pendingRoom(), this.s, {
       unit: this.unit(),
       timeZone: this.timeZone(),
       now: this.now(),

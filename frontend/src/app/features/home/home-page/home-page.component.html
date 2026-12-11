@@ -65,6 +65,7 @@
             [now]="now()"
             [timeZone]="timeZone()"
             [pending]="pendingTone(room.room_id)"
+            [pendingTarget]="pendingTarget(room.room_id)"
             [canAct]="canAct()"
             (resumeSchedule)="resumeRoom(room)"
           />

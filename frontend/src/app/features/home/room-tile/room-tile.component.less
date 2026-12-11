@@ -71,6 +71,8 @@ hw-tile {
   font: var(--hw-type-display-card);
   letter-spacing: var(--hw-ls-display);
   line-height: 1;
+  // A number never breaks inside itself, whatever the text size (IR-25).
+  white-space: nowrap;
 
   &.muted {
     color: var(--hw-text-tertiary);

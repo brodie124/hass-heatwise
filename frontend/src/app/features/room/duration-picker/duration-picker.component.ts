@@ -96,7 +96,8 @@ export class DurationPickerComponent {
           },
           ariaLabelledBy: titleId,
           panelClass: 'hw-action-sheet-pane',
-          autoFocus: '[aria-checked="true"], .item',
+          // The rows are list rows (no radio role or .item class): the first tabbable takes the focus (WCAG 2.4.3).
+          autoFocus: 'first-tabbable',
         },
       );
       const result = await this._sheets.closedAsync(ref);

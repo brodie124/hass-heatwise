@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { HeatwiseApiService } from '../../../core/api/heatwise-api.service';
-import { GlobalMode, SettableGlobalMode } from '../../../core/api/models/common';
+import { GlobalMode, SettableGlobalMode, Target } from '../../../core/api/models/common';
 import { RoomState } from '../../../core/api/models/state';
 import { APP_PATHS } from '../../../core/navigation/app-paths';
 import { HeatwiseStore } from '../../../core/state/heatwise-store';
@@ -112,6 +112,8 @@ export class HomePageComponent {
   protected readonly resumingAll = this._resumingAll.asReadonly();
   // Tone of the command in flight for a room (S-02 may have sent it), shown as pending on its tile.
   protected readonly pendingTone = (roomId: string): Tone | null => this._roomCommands.pendingTone(roomId);
+  protected readonly pendingTarget = (roomId: string): Target | null =>
+    this._roomCommands.optimisticValue<Target>(roomId) ?? null;
 
   // IR-13: admins see the alert dot on the settings icon while prompts (new thermostats, data reset) are pending.
   protected readonly needsAttention = computed(
