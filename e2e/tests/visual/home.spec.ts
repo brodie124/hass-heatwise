@@ -42,7 +42,8 @@ test.describe('Home', { tag: ['@e2e', '@visual', '@critical'] }, () => {
     await home.expectTone('Lounge', 'manual');
     await home.expectTone('Study', 'alert');
     await home.expectTone('Bathroom', 'stale');
-    await look.snap(page, 'tones-boost-alert-disabled', { full: true });
+    // "Unavailable since 09:12" comes from the server's clock: masked
+    await look.snap(page, 'tones-boost-alert-disabled', { full: true, mask: [home.statusLine('Study')] });
   });
 
   /**

@@ -14,10 +14,10 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
   /**
    * @scenario The busiest home screen
    * @given overrides on two rooms, a boost, a long room name and a thermostat that stops responding
-   * @then there is no horizontal scroll, nothing is clipped, every control is at least 48 px, tiles share one width
+   * @then there is no horizontal scroll, nothing is clipped, every control is at least 44 px, cards share one width
    */
   test(
-    'Home: no horizontal scroll, nothing clipped, 48 px targets, one grid for mode, Resume all and tiles (issue 1, IR-20, IR-25)',
+    'Home: no horizontal scroll, nothing clipped, 44 px targets, one grid for the cards (issue 1, IR-20, IR-25)',
     { tag: '@critical' },
     async ({ home, adminPage, ha, world }) => {
       const study = await world.roomId('Study');
@@ -33,28 +33,26 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
         expect(overflow.scrollWidth, 'document scrollWidth').toBeLessThanOrEqual(overflow.clientWidth);
         expect(await layoutIssues(adminPage, { within: 'main' })).toEqual([]);
 
-        // one grid: the mode control, the Resume all row and every tile share the same left and right edge
+        // one grid: every room card shares the same left and right edge and stays inside the viewport; the mode
+        // control and the Resume all row stay inside it too
         const viewport = adminPage.viewportSize()!;
-        const edges = [await boxOf(home.modeControl)];
-        for (const name of ['Lounge', 'Bathroom']) edges.push(await boxOf(home.tile(name)));
-        edges.push(await boxOf(home.tile(LONG_NAME)));
-        // the Resume all row is a full-bleed list row: it spans the page box, its content sits on the gutter
-        const pageBox = await boxOf(adminPage.locator('main .hw-page').first());
-        const resumeRow = await boxOf(home.resumeAll);
-        expect(Math.abs(resumeRow.x - pageBox.x), 'Resume all left').toBeLessThanOrEqual(1);
-        expect(Math.abs(resumeRow.width - pageBox.width), 'Resume all width').toBeLessThanOrEqual(1);
-        const first = edges[0]!;
-        for (const box of edges) {
-          expect(Math.abs(box.x - first.x), 'left edge').toBeLessThanOrEqual(1);
-          expect(Math.abs(box.width - first.width), 'width').toBeLessThanOrEqual(1);
+        const cards = [];
+        for (const name of ['Lounge', 'Bathroom']) cards.push(await boxOf(home.tileHost(name)));
+        cards.push(await boxOf(home.tileHost(LONG_NAME)));
+        const first = cards[0]!;
+        for (const box of [...cards, await boxOf(home.modeControl), await boxOf(home.resumeAll)]) {
           expect(box.x).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
         }
-        // the long name wraps (taller tile), it is not cut
-        await expect(home.tileHost(LONG_NAME)).toBeVisible();
-        const longTile = await boxOf(home.tileHost(LONG_NAME));
-        const shortTile = await boxOf(home.tileHost('Lounge'));
-        expect(longTile.height).toBeGreaterThanOrEqual(shortTile.height);
+        for (const box of cards) {
+          expect(Math.abs(box.x - first.x), 'left edge').toBeLessThanOrEqual(1);
+          expect(Math.abs(box.width - first.width), 'width').toBeLessThanOrEqual(1);
+        }
+        // the long name truncates with an ellipsis inside its card (the design) and stays whole in the accessible name
+        await expect(home.tile(LONG_NAME)).toHaveAccessibleName(new RegExp(`^${LONG_NAME}, `));
+        const nameBox = await boxOf(home.tileHost(LONG_NAME).locator('.name'));
+        const cardBox = await boxOf(home.tileHost(LONG_NAME));
+        expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
       } finally {
         await ha.ws.heatwise('rooms/update', { room_id: study, name: 'Study' });
       }
@@ -64,7 +62,7 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
   /**
    * @scenario Room detail with everything visible
    * @given the multi-zone Lounge with humidity, an override and a thermostat that does not respond
-   * @then nothing overflows or is clipped, − / + are outside the dial and 48 px, the value is inside the dial, and
+   * @then nothing overflows or is clipped, − / + are outside the dial and 44 px, the value is inside the dial, and
    *       Resume schedule and Boost share one grid
    */
   test(
@@ -91,11 +89,14 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
           expect(box.x, `${name} left`).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width, `${name} right`).toBeLessThanOrEqual(viewport.width);
         }
-        expect(overlaps(dial, minus), '− overlaps the dial').toBe(false);
-        expect(overlaps(dial, plus), '+ overlaps the dial').toBe(false);
-        expect(minus.width).toBeGreaterThanOrEqual(47.5);
-        expect(minus.height).toBeGreaterThanOrEqual(47.5);
-        expect(plus.width).toBeGreaterThanOrEqual(47.5);
+        // − and + sit in the open gap at the bottom of the 270° dial (inside its box, clear of the arc and the value)
+        const valueBox = await boxOf(room.dialNumber);
+        expect(overlaps(valueBox, minus), '− overlaps the value').toBe(false);
+        expect(overlaps(valueBox, plus), '+ overlaps the value').toBe(false);
+        expect(overlaps(minus, plus), '− overlaps +').toBe(false);
+        expect(minus.width).toBeGreaterThanOrEqual(43.5);
+        expect(minus.height).toBeGreaterThanOrEqual(43.5);
+        expect(plus.width).toBeGreaterThanOrEqual(43.5);
         // the dial is a circle and at least as wide as a thumb-sized target
         expect(dial.width).toBeGreaterThanOrEqual(150);
         expect(Math.abs(dial.width - dial.height)).toBeLessThanOrEqual(1);
@@ -111,11 +112,10 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
         expect(Math.abs(resume.x - boost.x)).toBeLessThanOrEqual(1);
         expect(Math.abs(resume.width - boost.width)).toBeLessThanOrEqual(1);
         expect(resume.y + resume.height).toBeLessThanOrEqual(boost.y + 1);
-        // the Schedule row is full-bleed: it spans the page box
+        // the Schedule row is a full-width row: it spans at least the Resume and Boost controls
         const schedule = await boxOf(room.scheduleLink);
-        const pageBox = await boxOf(adminPage.locator('main .hw-page').first());
-        expect(Math.abs(schedule.x - pageBox.x)).toBeLessThanOrEqual(1);
-        expect(Math.abs(schedule.width - pageBox.width)).toBeLessThanOrEqual(1);
+        expect(schedule.x).toBeLessThanOrEqual(resume.x + 1);
+        expect(schedule.x + schedule.width).toBeGreaterThanOrEqual(resume.x + resume.width - 1);
       } finally {
         await restore();
       }
@@ -124,10 +124,10 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
 
   /**
    * @scenario A boost is running and the room has a long name
-   * @then the disabled Boost control shows its time left on one line and the long name wraps in the header
+   * @then the Stop boost control shows its time left on one line and the long name fits the nav bar and title
    */
   test(
-    'Room detail while boosting with a long name: the Boost time left is not clipped and the name wraps (issue 1, issue 2, IR-25)',
+    'Room detail while boosting with a long name: the Stop boost time left is not clipped (issue 1, issue 2, IR-25)',
     { tag: '@edge' },
     async ({ adminPage, ha, world }) => {
       const id = await world.roomId('Study');
@@ -136,14 +136,14 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
         await world.setTemperature('Study', 26);
         await ha.ws.heatwise('rooms/boost/start', { room_id: id });
         await adminPage.goto(`/heatwise/room/${id}`);
-        const boostButton = adminPage.getByRole('button', { name: /^Boost/ });
-        await expect(boostButton).toHaveText(/Boost · (30|29) min left/);
-        await expect(boostButton).toBeDisabled();
+        const boostButton = adminPage.getByRole('button', { name: /^Stop boost/ });
+        await expect(boostButton).toHaveText(/Stop boost\s*(31|30|29) min left/);
+        await expect(boostButton).toBeEnabled();
         const overflow = await documentOverflows(adminPage);
         expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
         expect(await layoutIssues(adminPage, { within: 'main' })).toEqual([]);
-        const heading = adminPage.getByRole('heading', { level: 1 });
-        await expect(heading).toHaveText(LONG_NAME);
+        const heading = adminPage.getByRole('heading', { level: 1 }).or(adminPage.locator('hw-nav-bar .title')).first();
+        await expect(heading).toContainText('Study with');
         const headingBox = await boxOf(heading);
         expect(headingBox.x + headingBox.width).toBeLessThanOrEqual(adminPage.viewportSize()!.width);
       } finally {
@@ -153,19 +153,21 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
   );
 
   /**
-   * @scenario The duration sheet
-   * @when the user opens the "ends" chip and sees the duration slider
-   * @then the sheet, its slider, readout and the Apply button all fit the viewport without clipping
+   * @scenario The "Keep this until" sheet
+   * @given the Study is on a manual change
+   * @when the user opens the "Keep this until" row
+   * @then the action sheet with its choices and Custom row fits the viewport without clipping
    */
   test(
-    'Duration sheet: slider and Apply fit the viewport (issue 1, IR-20, IR-25, IR-26)',
+    'Keep this until sheet: choices and Custom fit the viewport (issue 1, IR-20, IR-25, IR-26)',
     { tag: '@critical' },
-    async ({ openRoom, adminPage }) => {
+    async ({ openRoom, adminPage, ha, world }) => {
+      await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Study'), target: 23, end: { type: 'until_resumed' } });
       const room = await openRoom('Study');
       await room.endChip.click();
       const sheet = room.endSheet;
       await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole('slider', { name: 'How long the change lasts' })).toBeVisible();
+      await expect(sheet.getByRole('button', { name: /^Custom/ })).toBeVisible();
 
       const viewport = adminPage.viewportSize()!;
       const box = await boxOf(sheet);
@@ -174,13 +176,15 @@ test.describe('Layout of Home and Room detail', { tag: '@e2e' }, () => {
       const overflow = await documentOverflows(adminPage);
       expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
       expect(await layoutIssues(adminPage, { within: '.hw-sheet-pane' })).toEqual([]);
-      // the Apply button is reachable (inside the sheet, which scrolls at 200 % text) and full width
-      const apply = sheet.getByRole('button', { name: 'Apply' });
-      await apply.scrollIntoViewIfNeeded();
-      const applyBox = await boxOf(apply);
-      expect(applyBox.x).toBeGreaterThanOrEqual(box.x - 1);
-      expect(applyBox.x + applyBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
-      expect(applyBox.height).toBeGreaterThanOrEqual(47.5);
+      // every choice is a full-width row inside the sheet (it scrolls at 200 % text)
+      for (const name of [/^Next schedule change/, /^For 1 hour/, /^For 2 hours/, /^I change it/, /^Custom/]) {
+        const row = sheet.getByRole('button', { name });
+        await row.scrollIntoViewIfNeeded();
+        const rowBox = await boxOf(row);
+        expect(rowBox.x).toBeGreaterThanOrEqual(box.x - 1);
+        expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        expect(rowBox.height).toBeGreaterThanOrEqual(43.5);
+      }
     },
   );
 

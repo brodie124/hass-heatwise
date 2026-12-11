@@ -13,7 +13,7 @@ test.describe('Toasts', { tag: '@e2e' }, () => {
    * @given Settings with a toast that has no timeout ("Heatwise was updated", Reload)
    * @when the page is scrolled to its end
    * @then the last row is not covered by the toast (the page reserves the toast's height), the toast wraps inside the
-   *       viewport and its buttons are 48 px targets
+   *       viewport and its buttons are 44 px targets
    */
   test('A toast that stays leaves the end of the page reachable and wraps its text (IR-20, IR-25, KIT-01, KIT-BUG-3)', { tag: '@critical' }, async ({ adminPage, pages }) => {
     const { connection } = pages(adminPage);
@@ -41,9 +41,10 @@ test.describe('Toasts', { tag: '@e2e' }, () => {
     );
     expect(hit, 'a click on the last row reaches the row, not the toast').toBe(false);
 
-    // dismissing it gives the room back
-    await sticky.getByRole('button', { name: 'Dismiss' }).click();
-    await expect(sticky).toHaveCount(0);
+    // a toast with an action (Reload) has no separate Dismiss: the action is its one control, and a 44 px target
+    const reload = sticky.getByRole('button', { name: 'Reload' });
+    await expect(reload).toBeVisible();
+    expect((await boxOf(reload)).height).toBeGreaterThanOrEqual(43.5);
   });
 
   /**

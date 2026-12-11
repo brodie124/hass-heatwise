@@ -32,45 +32,55 @@ test.describe('Not by colour alone', { tag: '@e2e' }, () => {
     await scene.off('Lounge');
     await scene.unavailable('Study');
     await home.expectTone('Lounge', 'off');
-    await expect(home.readoutTarget('Lounge')).toHaveText('Off');
+    await expect(home.readoutTarget('Lounge')).toHaveText(/^Off/);
     await home.expectTone('Study', 'alert');
-    await expect(home.tileHost('Study').getByRole('img', { name: /not responding/i })).toBeVisible();
+    await expect(home.tileHost('Study').locator('.warning')).toBeVisible();
+    await expect(home.readoutTarget('Study')).toContainText('Unavailable');
   });
 
   /**
    * @scenario Selected options
    * @then the selected segment, a pressed day chip and a switched-on toggle show a check mark besides their colour
    */
-  test('Selected segment, pressed day chip and switched-on toggle show a check mark (IR-23, NFR-504)', { tag: '@critical' }, async ({ adminPage, ids }) => {
+  test('Selected segment and pressed day chip change their surface and are announced; a switched-on toggle moves its knob (IR-23, NFR-504)', { tag: '@critical' }, async ({ adminPage, ids }) => {
     const home = await new HomeScreen(adminPage).goto();
-    await expect(home.modeOption('Home').locator('hw-icon')).toHaveCount(1);
-    await expect(home.modeOption('Off').locator('hw-icon')).toHaveCount(0);
+    // the selected segment is a raised thumb in inverse colours (a shape and a luminance change, not a hue), announced as checked
+    await expect(home.modeOption('Home')).toHaveAttribute('aria-checked', 'true');
+    await expect(home.modeOption('Home')).toHaveClass(/selected/);
+    await expect(home.modeOption('Off')).not.toHaveClass(/selected/);
 
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
+    await schedule.showEachDay();
     await expect(schedule.dayChip('mon')).toHaveAttribute('aria-pressed', 'true');
-    await expect(schedule.dayChip('mon').locator('hw-icon')).toHaveCount(1);
-    await expect(schedule.dayChip('tue').locator('hw-icon')).toHaveCount(0);
+    // the pressed chip is a filled one (an inverse surface with its own text colour), the others are outlined: a surface change, announced as pressed
+    const surface = (chip: import('@playwright/test').Locator): Promise<string> => chip.evaluate((el) => getComputedStyle(el).backgroundColor + '|' + getComputedStyle(el).color);
+    expect(await surface(schedule.dayChip('mon'))).not.toBe(await surface(schedule.dayChip('tue')));
+    await expect(schedule.dayChip('tue')).toHaveAttribute('aria-pressed', 'false');
 
     const editor = await new RoomEditorPage(adminPage, ids.Lounge).goto();
     await expect(editor.enabled).toBeChecked();
-    await expect(editor.enabled.locator('hw-icon')).toHaveCount(1);
-    await expect(editor.enabled).toContainText(/On/);
+    // the switch's state is also a position: the knob sits in the far half of the track when on
+    const knob = await editor.enabled.locator('.knob').boundingBox();
+    const track = await editor.enabled.locator('.track').boundingBox();
+    expect((knob?.x ?? 0) + (knob?.width ?? 0) / 2, 'knob is in the far half of the track').toBeGreaterThan((track?.x ?? 0) + (track?.width ?? 0) / 2);
   });
 
-  test('Every block of the day strip shows its target as a number, or names it in the Blocks list (IR-23, IR-21, NFR-504)', { tag: '@critical' }, async ({ adminPage, ids }) => {
+  test('Every period of the day bar shows its target as a number in its name, and the periods list prints it (IR-23, IR-21, NFR-504)', { tag: '@critical' }, async ({ adminPage, ids }) => {
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
     const blocks = schedule.blocks;
     const count = await blocks.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       const block = blocks.nth(i);
       const label = (await block.getAttribute('aria-label')) ?? '';
-      expect(label, 'each block has its time range and target in its name').toMatch(/^\d\d:\d\d to \d\d:\d\d, (\d+(\.\d)?°|Off)$/);
+      expect(label, 'each block has its time range and target in its name').toMatch(/^\d\d:\d\d to \d\d:\d\d, \d+(\.\d)? degrees\. Adjust on the bar$/);
     }
-    // the Blocks list under the strip prints every block with its number
-    await expect(adminPage.getByRole('heading', { name: 'Blocks' })).toBeVisible();
+    // the periods list under the bar prints every period with its number
+    const rows = adminPage.locator('hw-period-list button');
+    await expect(rows).toHaveCount(count);
+    for (let i = 0; i < count; i++) await expect(rows.nth(i)).toContainText(/\d+(\.\d)?°/);
   });
 
   /**

@@ -26,11 +26,11 @@ test.describe('S-02 Room detail: boost expiry', { tag: '@e2e' }, () => {
         await world.setTemperature('Study', 26);
         const room = await openRoom('Study');
         await room.boost();
-        await expect(room.boostButton).toBeDisabled();
-        await expect(room.boostButton).toHaveText(/Boost · [45] min left/);
+        await expect(room.stopBoostButton).toHaveText(/Stop boost\s*[45] min left/);
 
-        await expect(room.boostButton).toBeEnabled({ timeout: 6 * MINUTE });
-        await expect(room.boostButton).toHaveText(/Boost 5 min/);
+        await expect(room.stopBoostButton).toBeHidden({ timeout: 6 * MINUTE });
+        await expect(room.boostButton).toBeEnabled();
+        await expect(room.boostButton).toHaveText(/Boost for 5 min/);
         await world.expectOverride('Study', null);
         await expect(room.resumeButton).toBeHidden();
         await world.expectZonesHeat('Study', (await world.room('Study')).scheduled_target as number);

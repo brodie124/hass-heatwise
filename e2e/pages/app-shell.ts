@@ -22,7 +22,8 @@ export class AppShell {
 
   /** The header's Back button on inner screens. */
   get backButton(): Locator {
-    return this.main.getByRole('button', { name: 'Back' });
+    // The redesigned nav bar (hw-nav-bar) carries a back link or button labelled "Back to <previous title>".
+    return this.page.locator('hw-nav-bar .back').or(this.main.getByRole('button', { name: 'Back' })).first();
   }
 
   /** The progress bar shown while the UI state is "loading". */

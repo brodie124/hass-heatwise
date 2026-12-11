@@ -18,11 +18,11 @@ function minutesFromNow(iso: string | null): number {
 }
 
 /**
- * @feature S-02 Room detail: duration picker (IR-26)
- * The "ends" chip and its sheet: every option leads to the right override `end`, on the WebSocket frame, in
- * Heatwise's room state and on the status line.
+ * @feature S-02 Room detail: "Keep this until" (IR-26)
+ * The row (shown only while the room is on manual) and its action sheet: every option leads to the right override
+ * `end`, on the WebSocket frame, in Heatwise's room state and on the status line.
  */
-test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
+test.describe('S-02 Room detail: Keep this until', { tag: '@e2e' }, () => {
   const CASES: { name: string; choice: EndChoice; check: (room: RoomStateLite) => void; statusEnd: RegExp; frameEnd: object | undefined }[] = [
     {
       name: 'until next schedule change (the room default: the frame carries no end)',
@@ -31,7 +31,7 @@ test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
         expect(room.override?.end_type).toBe('until_next_block');
         expect(room.override?.ends_at).not.toBeNull();
       },
-      statusEnd: /until (\w{3} )?\d/, // "until 22:30", or "until Mon 6:30" when the next change is tomorrow
+      statusEnd: /until (\w{3} )?\d\d:\d\d/, // "until 22:30", or "until Mon 06:30" when the next change is tomorrow
       frameEnd: undefined,
     },
     ...[60, 120, 180, 45].map((minutes) => ({
@@ -41,7 +41,7 @@ test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
         expect(room.override?.end_type).toBe('fixed_duration');
         expect(Math.abs(minutesFromNow(room.override?.ends_at ?? null) - minutes)).toBeLessThan(2);
       },
-      statusEnd: new RegExp(`for (${duration(minutes)}|${duration(minutes - 1)})`),
+      statusEnd: /until (\w{3} )?\d\d:\d\d/, // the end clock time (the Keep this until row says "For ...")
       frameEnd: { type: 'fixed_duration', duration_min: minutes },
     })),
     {
@@ -51,21 +51,21 @@ test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
         expect(room.override?.end_type).toBe('until_resumed');
         expect(room.override?.ends_at).toBeNull();
       },
-      statusEnd: /until you resume/,
+      statusEnd: /until you change it/,
       frameEnd: { type: 'until_resumed' },
     },
   ];
 
   for (const c of CASES) {
     /**
-     * @scenario Pick an end, then change the target
-     * @given the Study following its schedule
-     * @when the user picks an end in the duration sheet
-     * @then nothing is sent yet and the chip shows the choice
-     * @when the user then changes the target
-     * @then the command carries that end (or none when it is the room default)
-     * @and Heatwise stores an override that ends accordingly and the thermostat in Home Assistant gets the target
-     * @and the status line shows the end
+     * @scenario Change the target, then pick an end
+     * @given the Study following its schedule (no "Keep this until" row yet)
+     * @when the user changes the target
+     * @then the room is on manual, the command carries no end (the room's policy) and the row appears
+     * @when the user picks an end in the sheet
+     * @then the current target is sent again with that end (none when it is the room default)
+     * @and Heatwise stores an override that ends accordingly and the thermostat in Home Assistant keeps the target
+     * @and the row and the status line show the end
      */
     test(
       `Choosing "${c.name}" gives the next change that end (IR-26, FR-240, FR-212, FR-211)`,
@@ -75,15 +75,17 @@ test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
         const room = await openRoom('Study');
         const base = (await room.target()) as number;
 
-        await room.chooseEnd(c.choice);
-        await tap.expectStays(SET, 0, 800); // choosing an end with no override active only sets the next change's end
-        if (c.choice.type === 'until_resumed') await expect(room.endChip).toContainText('Until I resume');
-
+        await expect(room.endChip).toBeHidden(); // a room that follows its schedule has no end to choose
         await room.press('ArrowUp');
         await world.expectZonesHeat('Study', base + 0.5);
-        const sent = tap.sentOf(SET);
-        expect(sent).toHaveLength(1);
-        expect(sent[0]!.params['end']).toEqual(c.frameEnd);
+        await expect(room.endChip).toBeVisible();
+        expect(tap.sentOf(SET)[0]!.params['end']).toBeUndefined();
+
+        await room.chooseEnd(c.choice);
+        await expect.poll(() => tap.sentOf(SET).length).toBe(2);
+        expect(tap.sentOf(SET)[1]!.params['end']).toEqual(c.frameEnd);
+        await world.expectZonesHeat('Study', base + 0.5);
+        if (c.choice.type === 'until_resumed') await expect(room.endChip).toContainText('I change it');
         const state = await world.expectOverride('Study', { source: 'app', target: base + 0.5 });
         c.check(state);
         await expect(room.status).toContainText('Manual');
@@ -116,19 +118,22 @@ test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
       expect(Math.abs(minutesFromNow(state.override?.ends_at ?? null) - 120)).toBeLessThan(2);
       expect(state.override?.label_key).toBe('manual');
       await world.expectZonesHeat('Study', base - 0.5);
-      await expect(room.status).toContainText(/for (2 h|1 h 59 min)/);
+      await expect(room.endChip).toContainText('For 2 hours');
+      await expect(room.status).toContainText(/until \d\d:\d\d/);
     },
   );
 
   /**
-   * @scenario The picker is hidden while it does not apply
-   * @then it is hidden during a boost and while the dial is disabled
+   * @scenario The row is hidden while it does not apply
+   * @then it is hidden while the room follows its schedule and during a boost
    */
   test(
-    'The duration picker is hidden during a boost (IR-26)',
+    'Keep this until is hidden while following the schedule and during a boost (IR-26)',
     { tag: '@edge' },
     async ({ openRoom, ha, world }) => {
       const room = await openRoom('Study');
+      await expect(room.endChip).toBeHidden();
+      await room.press('ArrowDown');
       await expect(room.endChip).toBeVisible();
       await ha.ws.heatwise('rooms/boost/start', { room_id: await world.roomId('Study') });
       await expect(room.status).toContainText('Boost');
@@ -139,37 +144,37 @@ test.describe('S-02 Room detail: duration picker', { tag: '@e2e' }, () => {
 
 /**
  * @feature S-02 Room detail: Resume schedule and Boost
- * Boost cannot be pressed again while it runs (design decision, issue 2): the control is disabled and shows the time
- * left from the server's override end; it is available again when the boost ends, is resumed or is replaced by a
+ * While a boost runs the button reads "Stop boost" with the time left from the server's override end, and pressing it
+ * returns the room to its schedule; the idle button is back when the boost ends, is resumed or is replaced by a
  * manual change.
  */
 test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, () => {
   /**
    * @scenario Boost, once
    * @given the Study following its schedule
-   * @when the user taps "Boost 30 min"
-   * @then the control becomes disabled and shows the time left instead of "Boost 30 min"
-   * @and the status line says "Boost · NN min left", the picker is gone and Resume schedule appears
+   * @when the user taps "Boost for 30 min"
+   * @then the control reads "Stop boost" with the minutes left
+   * @and the status line says "Boosting until ...", Keep this until is gone and there is no Resume schedule (Stop boost ends it)
    * @and Home Assistant has the boost target on the thermostat and the room entity has the boost preset
-   * @and another press sends no second command
+   * @and a press on Stop boost sends no second boost command and returns the room to its schedule
    */
   test(
-    'Boost is disabled while it runs and shows the time left; one command only (issue 2, FR-215, IR-09, IR-12, FR-211)',
+    'Boost becomes Stop boost with a countdown; one boost command only (issue 2, FR-215, IR-09, IR-12, FR-211)',
     { tag: '@critical' },
     async ({ adminPage, world, openRoom, ha }) => {
       await world.setTemperature('Study', 26);
       const tap = await installWsTap(adminPage);
       const room = await openRoom('Study');
-      await expect(room.boostButton).toHaveText(/Boost 30 min/);
+      await expect(room.boostButton).toHaveText(/Boost for 30 min/);
       await expect(room.boostButton).toBeEnabled();
       await expect(room.resumeButton).toBeHidden();
 
       await room.boost();
-      await expect(room.boostButton).toBeDisabled();
-      await expect(room.boostButton).toHaveText(/Boost · (30|29) min left/);
-      await expect(room.status).toContainText(/Boost · (30|29) min left/);
+      await expect(room.stopBoostButton).toBeEnabled();
+      await expect(room.stopBoostButton).toHaveText(/Stop boost\s*(31|30|29) min left/);
+      await expect(room.status).toContainText(/Boosting until \d\d:\d\d/);
       await expect(room.endChip).toBeHidden();
-      await expect(room.resumeButton).toBeVisible();
+      await expect(room.resumeButton).toBeHidden();
       await world.expectZonesHeat('Study', 25);
       const state = await world.expectOverride('Study', { source: 'boost', label_key: 'boost', end_type: 'fixed_duration' });
       expect(Math.abs(minutesFromNow(state.override?.ends_at ?? null) - 30)).toBeLessThan(2);
@@ -179,28 +184,31 @@ test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, ()
         .poll(async () => (await ha.rest.requireState(climate as string)).attributes['preset_mode'], { message: 'room climate preset' })
         .toBe('boost');
 
-      await room.boostButton.click({ force: true }).catch(() => undefined);
+      await room.stopBoostButton.click();
+      await expect(room.stopBoostButton).toBeHidden();
+      await expect(room.boostButton).toHaveText(/Boost for 30 min/);
+      await world.expectOverride('Study', null);
       await tap.expectStays(BOOST, 1, 1_200);
     },
   );
 
   /**
-   * @scenario Boost is available again after Resume
-   * @then Resume schedule returns the room to its schedule, the thermostat follows and the Boost button is back
+   * @scenario Boost is available again after the boost ends
+   * @then Stop boost returns the room to its schedule (Resume schedule is not offered while boosting), the thermostat follows and the Boost button is back
    */
   test(
-    'Boost is available again after Resume schedule (issue 2, FR-214, FR-215, IR-12)',
+    'Boost is available again after Stop boost (issue 2, FR-214, FR-215, IR-12)',
     { tag: '@critical' },
     async ({ world, openRoom, ha }) => {
       await world.setTemperature('Study', 26);
       const room = await openRoom('Study');
       await room.boost();
-      await expect(room.boostButton).toBeDisabled();
+      await expect(room.stopBoostButton).toBeVisible();
 
-      await room.resume();
-      await expect(room.boostButton).toBeEnabled();
-      await expect(room.boostButton).toHaveText(/Boost 30 min/);
       await expect(room.resumeButton).toBeHidden();
+      await room.stopBoostButton.click();
+      await expect(room.boostButton).toBeEnabled();
+      await expect(room.boostButton).toHaveText(/Boost for 30 min/);
       await world.expectOverride('Study', null);
       const scheduled = (await world.room('Study')).scheduled_target as number;
       await world.expectZonesHeat('Study', scheduled);
@@ -222,13 +230,13 @@ test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, ()
       await world.setTemperature('Study', 26);
       const room = await openRoom('Study');
       await room.boost();
-      await expect(room.boostButton).toBeDisabled();
+      await expect(room.stopBoostButton).toBeVisible();
       await room.expectTarget(25); // the dial follows the server's boost target; it is not instant, so wait for it
 
       await room.press('ArrowDown');
       await room.expectTarget(24.5);
-      await expect(room.boostButton).toBeEnabled();
-      await expect(room.boostButton).toHaveText(/Boost 30 min/);
+      await expect(room.stopBoostButton).toBeHidden();
+      await expect(room.boostButton).toHaveText(/Boost for 30 min/);
       await expect(room.status).toContainText('Manual');
       await world.expectOverride('Study', { source: 'app', label_key: 'manual', target: 24.5 });
       await world.expectZonesHeat('Study', 24.5);
@@ -246,32 +254,31 @@ test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, ()
       await world.setTemperature('Lounge', 26);
       const room = await openRoom('Lounge');
       await room.boost();
-      await expect(room.boostButton).toBeDisabled();
+      await expect(room.stopBoostButton).toBeVisible();
       await world.expectZonesHeat('Lounge', 25);
     },
   );
 
   /**
    * @scenario Something else restarts the boost
-   * @given a boost shown as disabled
+   * @given a boost shown as Stop boost
    * @when an automation starts the boost again through Heatwise
-   * @then the server restarts the duration (09 Boost) and the control stays disabled with the time left
+   * @then the server restarts the duration (09 Boost) and the control still reads Stop boost with the time left
    */
   test(
-    'A boost restarted from outside keeps the control disabled and moves the end (issue 2, FR-215, 09 Boost)',
+    'A boost restarted from outside keeps Stop boost and moves the end (issue 2, FR-215, 09 Boost)',
     { tag: '@edge' },
     async ({ world, openRoom, ha }) => {
       await world.setTemperature('Study', 26);
       const room = await openRoom('Study');
       await room.boost();
-      await expect(room.boostButton).toBeDisabled();
+      await expect(room.stopBoostButton).toBeVisible();
       const first = (await world.expectOverride('Study', { source: 'boost' })).override?.ends_at as string;
 
       await ha.ws.heatwise('rooms/boost/start', { room_id: await world.roomId('Study') });
       const second = (await world.expectOverride('Study', { source: 'boost' })).override?.ends_at as string;
       expect(Date.parse(second)).toBeGreaterThanOrEqual(Date.parse(first));
-      await expect(room.boostButton).toBeDisabled();
-      await expect(room.boostButton).toHaveText(/Boost · (30|29) min left/);
+      await expect(room.stopBoostButton).toHaveText(/Stop boost\s*(31|30|29) min left/);
     },
   );
 
@@ -286,10 +293,10 @@ test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, ()
       await ha.ws.heatwise('settings/set', { general: { boost_duration_min: 45 } });
       try {
         const room = await openRoom('Study');
-        await expect(room.boostButton).toHaveText(/Boost 45 min/);
+        await expect(room.boostButton).toHaveText(/Boost for 45 min/);
         await adminPage.reload();
         await room.waitUntilReady();
-        await expect(room.boostButton).toHaveText(/Boost 45 min/);
+        await expect(room.boostButton).toHaveText(/Boost for 45 min/);
       } finally {
         await ha.ws.heatwise('settings/set', { general: { boost_duration_min: 30 } });
       }
@@ -316,7 +323,7 @@ test.describe('S-02 Room detail: Resume schedule and Boost', { tag: '@e2e' }, ()
       await expect(adminPage.getByRole('dialog')).toHaveCount(0);
       await expect(room.resumeButton).toBeHidden();
       await room.expectTarget(base);
-      await expect(room.status).toContainText('Following schedule');
+      await expect(room.status).not.toContainText('Manual');
       await world.expectZonesHeat('Study', base);
       await world.expectOverride('Study', null);
     },

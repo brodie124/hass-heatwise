@@ -33,7 +33,7 @@ async function motionOffenders(page: Page): Promise<string[]> {
 test.describe('Reduced motion', { tag: '@e2e' }, () => {
   test.use({ reducedMotion: 'reduce' });
 
-  for (const screen of SCREENS.filter((s) => ['Home', 'Room detail', 'Schedule day', 'Settings', 'General'].includes(s.name))) {
+  for (const screen of SCREENS.filter((s) => ['Home', 'Room detail', 'Schedule', 'Settings', 'General'].includes(s.name))) {
     test(`${screen.name}: nothing animates or transitions (IR-24, NFR-504)`, { tag: '@critical' }, async ({ signInAs, ids, probe }) => {
       const page = await signInAs(screen.role);
       await screen.open(page, ids);
@@ -43,7 +43,8 @@ test.describe('Reduced motion', { tag: '@e2e' }, () => {
     });
   }
 
-  test('Sheets and dialogs do not slide in (IR-24, NFR-504)', { tag: '@critical' }, async ({ adminPage, ids, probe }) => {
+  test('Sheets and dialogs do not slide in (IR-24, NFR-504)', { tag: '@critical' }, async ({ adminPage, ids, probe, scene }) => {
+    await scene.manual('Study', 22);
     const room = await new RoomScreen(adminPage, 'Study', ids.Study).goto();
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();
@@ -52,7 +53,7 @@ test.describe('Reduced motion', { tag: '@e2e' }, () => {
     await adminPage.keyboard.press('Escape');
 
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
     await schedule.openBlock('06:30', '22:30');
     expect(await adminPage.locator('.hw-overlay-container').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
     expect(await motionOffenders(adminPage)).toEqual([]);
@@ -101,7 +102,7 @@ test.describe('Reduced motion', { tag: '@e2e' }, () => {
 test.describe('Reduced motion baseline: motion allowed', { tag: '@e2e' }, () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test('Pending pulses and sheets slide when motion is allowed (IR-24 baseline)', { tag: '@edge' }, async ({ adminPage, ha, ids }) => {
+  test('Pending pulses and sheets slide when motion is allowed (IR-24 baseline)', { tag: '@edge' }, async ({ adminPage, ha, ids, scene }) => {
     const scenes = new PendingScenes(adminPage);
     const { tap, host } = await scenes.modeControl();
     try {
@@ -111,6 +112,7 @@ test.describe('Reduced motion baseline: motion allowed', { tag: '@e2e' }, () => 
       tap.release();
       await ha.ws.heatwise('mode/set', { mode: 'home' });
     }
+    await scene.manual('Study', 22);
     const room = await new RoomScreen(adminPage, 'Study', ids.Study).goto();
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();

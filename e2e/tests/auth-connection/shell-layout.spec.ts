@@ -5,7 +5,7 @@ import { HomePage } from '../../pages/smoke/home.page';
 /**
  * @feature App shell layout (UX issue 1: mobile layout; IR-25, NFR-505, NFR-502)
  * At 360, 390 and 412 px wide, at 200 % text and on the desktop the shell screens must not scroll sideways, clip
- * text, leave the viewport or hold controls smaller than 48 px. The probe lists every offender by name.
+ * text, leave the viewport or hold controls smaller than 44 px. The probe lists every offender by name.
  * No screenshot baselines here (the visual package owns them).
  *
  * States that need no outage are reached through the app's own code paths: pre-seeded browser storage (the
@@ -36,7 +36,7 @@ test.describe('App shell layout', { tag: '@e2e' }, () => {
    * @scenario Not found and administrators-only pages
    * @given a signed-in non-admin
    * @when they open an unknown route and an admin route
-   * @then both pages and their Back to Home link fit and the link is a 48 px target
+   * @then both pages and their Back to Home link fit and the link is a 44 px target
    */
   test('Not-found and administrators-only pages fit the viewport (NAV-01, NAV-03, NFR-505, NFR-502)', { tag: '@critical' }, async ({ userPage, pages }) => {
     const { errors } = pages(userPage);
@@ -107,7 +107,7 @@ test.describe('App shell layout', { tag: '@e2e' }, () => {
    * @scenario Toasts
    * @given a page that was updated (last seen version differs) and a worker that took over
    * @when the app shows "Updated to 1.0.0" and "Heatwise was updated · Reload"
-   * @then the toast host fits the viewport and its Reload and Dismiss buttons are 48 px targets
+   * @then the toast host fits the viewport and its Reload and Dismiss buttons are 44 px targets
    */
   test('Update toasts fit the viewport (SW-09, NFR-505, NFR-502)', { tag: '@edge' }, async ({ adminPage, pages }) => {
     const { connection } = pages(adminPage);
@@ -124,7 +124,7 @@ test.describe('App shell layout', { tag: '@e2e' }, () => {
    * @scenario The sign-out confirmation
    * @given the General settings screen
    * @when the user presses Sign out
-   * @then the confirmation dialog fits the viewport and both buttons are reachable 48 px targets
+   * @then the confirmation dialog fits the viewport and both buttons are reachable 44 px targets
    */
   test('Sign-out confirmation dialog fits the viewport (IR-11, NFR-505, NFR-502)', { tag: '@edge' }, async ({ adminPage, pages }) => {
     const { settings } = pages(adminPage);

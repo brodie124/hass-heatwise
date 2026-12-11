@@ -7,27 +7,27 @@ import { RoomEditorPage, RoomManagementPage } from '../../pages/settings-rooms-b
 import { GeneralPage } from '../../pages/settings-rooms-backup/settings.page';
 
 /**
- * @feature Touch targets of 48 x 48 CSS px (IR-20, NFR-502)
+ * @feature Touch targets of 44 x 44 CSS px (IR-20, NFR-502)
  * Every visible interactive element, on every screen and in every dialog, sheet and open list: its own box, or the area that
- * hits it (an enlarged invisible hit area such as the boundary handles'), is at least 48 x 48. Runs in every project, because
+ * hits it (an enlarged invisible hit area such as the boundary handles'), is at least 44 x 44. Runs in every project, because
  * sizes depend on the viewport and on the text size.
  */
 /**
- * UX-1 (coverage/a11y.md, open): a narrow block of the day strip is covered by the 48 px hit areas of its two boundary handles
+ * UX-1 (coverage/a11y.md, open): a narrow block of the day strip is covered by the 44 px hit areas of its two boundary handles
  * (IR-20 asks for those); the block stays reachable through the Blocks list, which is where the tests tap. Only these
  * strip block buttons are set aside, with an annotation; everything else must pass.
  */
 function withoutStripBlocks(issues: TargetIssue[]): TargetIssue[] {
-  const rest = issues.filter((i) => !/^button\.block "\d\d:\d\d to \d\d:\d\d, /.test(i.element));
+  const rest = issues.filter((i) => !/^button\.(block|segment) "\d\d:\d\d to \d\d:\d\d, /.test(i.element));
   const set = issues.length - rest.length;
-  if (set > 0) test.info().annotations.push({ type: 'open-finding', description: `UX-1: ${set} narrow strip block(s) under the 48 px boundary handles` });
+  if (set > 0) test.info().annotations.push({ type: 'open-finding', description: `UX-1: ${set} narrow strip block(s) under the 44 px boundary handles` });
   return rest;
 }
 
 test.describe('Touch targets', { tag: '@e2e' }, () => {
   for (const screen of SCREENS) {
     test(
-      `${screen.name}: every interactive element is at least 48 x 48 px (IR-20, NFR-502)`,
+      `${screen.name}: every interactive element is at least 44 x 44 px (IR-20, NFR-502)`,
       { tag: '@critical' },
       async ({ signInAs, ids, probe }) => {
         const page = await signInAs(screen.role);
@@ -51,11 +51,12 @@ test.describe('Touch targets', { tag: '@e2e' }, () => {
 
   test('Schedule: block sheet, copy sheet, discard dialog and the day chips (IR-20, NFR-502)', { tag: '@critical' }, async ({ adminPage, ids, probe }) => {
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
     const sheet = await schedule.openBlock('06:30', '22:30');
     expect(await probe(adminPage).targets('[role="dialog"]')).toEqual([]);
     await sheet.raise.click();
     await sheet.doneButton.click();
+    await schedule.showEachDay();
     await schedule.copyToButton.click();
     await expect(schedule.copySheet.root).toBeVisible();
     await probe(adminPage).settle();

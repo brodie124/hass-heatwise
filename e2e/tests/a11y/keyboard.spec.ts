@@ -118,7 +118,8 @@ test.describe('Keyboard walk-through', { tag: '@e2e' }, () => {
     await probe(adminPage).expectEscapeRestoresFocus(dialog, opener);
   });
 
-  test('Room detail: the "When should this change end?" sheet traps focus and restores it (IR-22, NFR-503)', { tag: '@critical' }, async ({ adminPage, ids, probe }) => {
+  test('Room detail: the "When should this change end?" sheet traps focus and restores it (IR-22, NFR-503)', { tag: '@critical' }, async ({ adminPage, ids, probe, scene }) => {
+    await scene.manual('Study', 22);
     const room = await new RoomScreen(adminPage, 'Study', ids.Study).goto();
     await room.endChip.click();
     await probe(adminPage).expectFocusTrapped(room.endSheet, room.endChip);
@@ -127,13 +128,14 @@ test.describe('Keyboard walk-through', { tag: '@e2e' }, () => {
 
   test('Schedule: block sheet, copy sheet and discard dialog trap focus (IR-22, NFR-503)', { tag: '@critical' }, async ({ adminPage, ids, probe }) => {
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
     const row = schedule.blockRow('06:30', '22:30');
     await row.click();
-    await probe(adminPage).expectFocusTrapped(schedule.blockSheet.root, row);
+    await probe(adminPage).expectFocusTrapped(schedule.periodSheet.root, row);
     // Done changes nothing: Escape closes and focus returns to the row
-    await probe(adminPage).expectEscapeRestoresFocus(schedule.blockSheet.root, row);
+    await probe(adminPage).expectEscapeRestoresFocus(schedule.periodSheet.root, row);
 
+    await schedule.showEachDay();
     await schedule.copyToButton.click();
     await probe(adminPage).expectFocusTrapped(schedule.copySheet.root, schedule.copyToButton);
     await probe(adminPage).expectEscapeRestoresFocus(schedule.copySheet.root, schedule.copyToButton);

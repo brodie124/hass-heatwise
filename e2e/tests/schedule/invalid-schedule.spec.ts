@@ -30,10 +30,10 @@ test.describe('S-03 invalid schedule', { tag: '@e2e' }, () => {
     const { settings } = await ha.ws.heatwise<{ settings: { general: { temp_max: number; boost_temp: number } } }>('settings/get');
     const { temp_max: oldMax, boost_temp: oldBoost } = settings.general;
     try {
-      await schedule.open('mon');
+      await schedule.open();
       const sheet = await schedule.openBlock('06:30', '08:00');
       for (let i = 0; i < 10; i++) await sheet.raise.click();
-      await expect(sheet.targetText).toHaveText('24 °C');
+      await expect(sheet.targetText).toHaveText('24.0°');
       await sheet.doneButton.click();
       await expect(schedule.unsavedBadge).toBeVisible();
 
@@ -42,28 +42,25 @@ test.describe('S-03 invalid schedule', { tag: '@e2e' }, () => {
       await schedule.saveButton.click();
 
       await expect(schedule.invalidBanner).toBeVisible();
-      await expect(schedule.violationRows).toHaveCount(1);
+      // "Same every day" edits all seven days, so every day is rejected once
+      await expect(schedule.violationRows).toHaveCount(7);
       await expect(schedule.violationRows.first()).toContainText('Monday, block 2: The temperature is outside the allowed range');
       await expect(schedule.unsavedBadge).toBeVisible();
-      await expect(schedule.block('06:30', '08:00')).toHaveAccessibleName(/, 24°$/);
+      await expect(schedule.block('06:30', '08:00')).toHaveAccessibleName(/, 24 degrees/);
       expect((await serverSchedule.get()).days.mon).toEqual(MILD_DAY);
 
-      // The week view marks the affected day and the violation opens it.
-      await schedule.allDaysButton.click();
-      await expect(schedule.dayStrip('mon')).toContainText('Has a problem to fix');
-      await expect(schedule.dayStrip('tue')).not.toContainText('Has a problem to fix');
-      await expect(schedule.page.getByText(/^Monday, block 2:/)).toBeVisible();
-      await schedule.page.getByText(/^Monday, block 2:/).click();
-      await expect(schedule.dayEditorOf('mon')).toBeVisible();
+      // The week overview flags the affected day.
+      await expect(schedule.weekRow('mon')).toContainText('Has a problem');
+      await expect(schedule.weekRow('tue')).toContainText('Has a problem');
 
       // Editing makes the list stale; a valid draft saves.
       const fix = await schedule.openBlock('06:30', '08:00');
       // The stepper clamps into the room's new range (the first step may land on 20 °C at once), so step until it is there.
-      for (let shown = (await fix.targetText.innerText()).trim(); shown !== '20 °C'; shown = (await fix.targetText.innerText()).trim()) {
+      for (let shown = (await fix.targetText.innerText()).trim(); shown !== '20.0°'; shown = (await fix.targetText.innerText()).trim()) {
         await fix.lower.click();
         await expect(fix.targetText).not.toHaveText(shown);
       }
-      await expect(fix.targetText).toHaveText('20 °C');
+      await expect(fix.targetText).toHaveText('20.0°');
       await fix.doneButton.click();
       await expect(schedule.invalidBanner).toBeHidden();
       await schedule.save();

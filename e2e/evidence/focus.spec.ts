@@ -51,28 +51,28 @@ test.describe('Focused evidence of the UX issues', { tag: ['@e2e', '@critical'] 
   });
 
   /**
-   * @scenario Split marker (issue 4)
-   * @given Monday of the Study schedule is open
-   * @then the pointer at 14:30 names the control "Split at 14:30" and the marker sits on the strip
+   * @scenario Selected period on the day bar (issue 4)
+   * @given the Study schedule is open
+   * @then the selected period shows its two handles on the bar
    */
-  test('Issue 4: Split at HH:MM marker (S-03, FR-518)', async ({ adminPage, look, ids }, testInfo) => {
+  test('Issue 4: selected period with handles (S-03, FR-518)', async ({ adminPage, look, ids }, testInfo) => {
     await look.standardWeek(ids.Study);
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
-    await schedule.hoverSplitAt(14 * 60 + 30);
-    await expect(schedule.splitMarker).toBeVisible();
+    await schedule.open();
+    await schedule.selectOnBar('08:00', '17:00');
+    await expect(schedule.handles).toHaveCount(2);
     await adminPage.screenshot({ path: join(OUT, testInfo.project.name, '11-split-marker.png'), fullPage: true, animations: 'disabled' });
   });
 
   /**
    * @scenario Split sheet (issue 5)
    * @given the daytime block of Monday
-   * @then the block sheet's split row is aligned
+   * @then the period sheet's split row is aligned
    */
-  test('Issue 5: block sheet split row (S-03, FR-518)', async ({ adminPage, look, ids }, testInfo) => {
+  test('Issue 5: period sheet split row (S-03, FR-518)', async ({ adminPage, look, ids }, testInfo) => {
     await look.standardWeek(ids.Study);
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
     await schedule.openBlock('08:00', '17:00');
     await shot(adminPage, testInfo.project.name, '12-block-sheet-split-row');
   });

@@ -54,7 +54,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
    * @scenario Everyone leaves: the house goes Away by itself
    * @given both persons are participants and at home
    * @when both leave
-   * @then Home shows Away selected with "Everyone's away" and each room tile shows an "Away" chip and a 16° target (the household default)
+   * @then Home shows Away selected with 'Everyone’s away' and each room tile shows an "Away" chip and a 16° target (the household default)
    */
   test('Both persons leave: Home shows Away, the everyone-away caption and the away temperature on the tiles (FR-302, FR-310, FR-311, FR-333)', { tag: '@critical' }, async ({ adminPage, presence }) => {
     await presence.configure(['alice', 'bob']);
@@ -67,10 +67,10 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await presence.move('bob', 'away');
 
     await expect(home.mode('Away')).toBeChecked();
-    await expect(home.caption).toHaveText("Everyone's away");
+    await expect(home.caption).toHaveText('Everyone’s away');
     for (const room of ROOMS) {
       await expect(home.presenceNote(room)).toHaveText('Away');
-      await expect(home.readout(room)).toContainText('16°');
+      await expect(home.readoutTarget(room)).toContainText('16.0°');
     }
     const g = await presence.global();
     expect([g.mode, g.mode_source, g.house_presence, g.reason_text_key]).toEqual(['away', 'presence', 'away', 'everyone_away']);
@@ -88,11 +88,11 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await home.goto();
     await presence.move('alice', 'away');
     await presence.move('bob', 'away');
-    await expect(home.caption).toHaveText("Everyone's away");
+    await expect(home.caption).toHaveText('Everyone’s away');
 
     await presence.move('alice', 'near');
 
-    await expect(home.caption).toHaveText('Someone is on the way home · following schedule');
+    await expect(home.caption).toHaveText('Someone is on the way home, following schedule');
     for (const room of ROOMS) await expect(home.presenceNote(room)).toHaveText('Arriving');
     const g = await presence.global();
     expect([g.house_presence, g.reason_text_key]).toEqual(['arriving', 'someone_arriving']);
@@ -107,7 +107,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
    * @scenario Someone gets home: the house is Home again
    * @given the house is Away because both persons left
    * @when one person arrives at home
-   * @then Home shows Home selected, no presence caption and no away note on the tiles
+   * @then Home shows Home selected, the automatic caption and no away note on the tiles
    */
   test('One person comes home: the house is Home, the away notes disappear (FR-310, FR-311, FR-302)', { tag: '@critical' }, async ({ adminPage, presence }) => {
     await presence.configure(['alice', 'bob']);
@@ -120,7 +120,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await presence.move('bob', 'home');
 
     await expect(home.mode('Home')).toBeChecked();
-    await expect(home.caption).toHaveCount(0);
+    await expect(home.caption).toHaveText('Automatic, follows who’s home');
     await expect(home.presenceNote('Lounge')).toHaveCount(0);
     const g = await presence.global();
     expect([g.mode, g.house_presence]).toEqual(['home', 'home']);
@@ -154,7 +154,7 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await presence.move('alice', 'away');
     g = await presence.waitFor('presence takes over', (s) => s.mode_source === 'presence');
     expect(g.mode).toBe('away');
-    await expect(home.caption).toHaveText("Everyone's away");
+    await expect(home.caption).toHaveText('Everyone’s away');
 
     // And back: away -> home switches the house to Home again.
     await presence.move('alice', 'home');
@@ -203,9 +203,9 @@ test.describe('Presence (geofencing)', { tag: '@e2e' }, () => {
     await presence.move('bob', 'away');
     await expect(home.mode('Away')).toBeChecked();
     await expect(home.presenceNote('Bathroom')).toHaveText('Away');
-    await expect(home.readout('Bathroom')).toContainText('15°');
+    await expect(home.readoutTarget('Bathroom')).toContainText('15.0°');
     await expect(home.presenceNote('Lounge')).toHaveText('Away');
-    await expect(home.readout('Lounge')).toContainText('14°');
+    await expect(home.readoutTarget('Lounge')).toContainText('14.0°');
     await expect(home.presenceNote('Study')).toHaveCount(0);
   });
 });

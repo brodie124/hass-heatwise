@@ -6,18 +6,20 @@ import { expect, FLAT_DAY, STANDARD_DAY, STUDY, test, today, week } from '../../
 test.describe('S-03 save', { tag: '@e2e' }, () => {
   /**
    * @scenario Save sends the whole schedule in one command
-   * @given a stored week and an editor with one boundary moved on Monday
+   * @given a stored week and an editor with one handle moved on Monday
    * @when the admin saves
-   * @then a confirmation shows, the editor returns to the week view and nothing is left to save
+   * @then the subtitle says "Schedule saved" and nothing is left to save
    * @and the stored schedule has all seven days, only Monday changed, and the revision went up by one
    */
-  test('Save stores the whole schedule once and returns to the week view (FR-518, FR-519, SCH-1, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+  test('Save stores the whole schedule once and confirms it (FR-518, FR-519, SCH-1, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
     const before = await serverSchedule.set(week(STANDARD_DAY));
-    await schedule.open('mon');
+    await schedule.open();
     await expect(schedule.saveButton).toBeDisabled();
 
+    // The 08:00-17:00 period's start handle: moving it later leaves a gap (Off) after the morning period.
+    await schedule.selectOnBar('06:30', '08:00');
     await schedule.handle(2).focus();
-    await schedule.handle(2).press('ArrowRight');
+    await schedule.handle(2).press('ArrowLeft');
     await expect(schedule.unsavedBadge).toBeVisible();
     await expect(schedule.saveButton).toBeEnabled();
     await schedule.save();
@@ -28,9 +30,18 @@ test.describe('S-03 save', { tag: '@e2e' }, () => {
     const saved = await serverSchedule.get();
     expect(saved.revision).toBe(before.revision + 1);
     expect(Object.keys(saved.days).sort()).toEqual(['fri', 'mon', 'sat', 'sun', 'thu', 'tue', 'wed']);
-    expect(saved.days.mon.map((b) => b.start)).toEqual(['00:00', '06:30', '08:15', '17:00', '22:30']);
-    expect(saved.days.tue).toEqual(STANDARD_DAY);
-    expect(saved.days.sun).toEqual(STANDARD_DAY);
+    // "Same every day" edits all seven days together (Repeat is a view, 05 § S-03): the gap is stored as an off block on each.
+    const expected = [
+      { start: '00:00', target: 17 },
+      { start: '06:30', target: 21 },
+      { start: '07:45', target: 'off' },
+      { start: '08:00', target: 17 },
+      { start: '17:00', target: 21 },
+      { start: '22:30', target: 17 },
+    ];
+    expect(saved.days.mon).toEqual(expected);
+    expect(saved.days.tue).toEqual(expected);
+    expect(saved.days.sun).toEqual(expected);
   });
 
   /**
@@ -50,10 +61,10 @@ test.describe('S-03 save', { tag: '@e2e' }, () => {
     await expect.poll(async () => (await ha.rest.requireState(STUDY.climate)).attributes.temperature, { timeout: 30_000, message: 'the zone follows the baseline schedule' }).toBe(20);
 
     const zone = (await ha.rest.config()).time_zone;
-    await schedule.open(today(zone));
+    await schedule.open();
     const sheet = await schedule.openBlock('00:00', '24:00');
     for (let i = 0; i < 5; i++) await sheet.raise.click();
-    await expect(sheet.targetText).toHaveText('22.5 °C');
+    await expect(sheet.targetText).toHaveText('22.5°');
     await sheet.doneButton.click();
     await schedule.save();
 
@@ -86,10 +97,10 @@ test.describe('S-03 save', { tag: '@e2e' }, () => {
       await expect.poll(async () => (await ha.rest.requireState(STUDY.climate)).attributes.temperature, { timeout: 30_000, message: 'the override reaches the zone' }).toBe(23);
 
       const zone = (await ha.rest.config()).time_zone;
-      await schedule.open(today(zone));
+      await schedule.open();
       const sheet = await schedule.openBlock('00:00', '24:00');
       for (let i = 0; i < 4; i++) await sheet.raise.click();
-      await expect(sheet.targetText).toHaveText('22 °C');
+      await expect(sheet.targetText).toHaveText('22.0°');
       await sheet.doneButton.click();
       await schedule.save();
 

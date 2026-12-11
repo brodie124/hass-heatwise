@@ -2,7 +2,7 @@
  * Accessibility probes (docs/05 § Accessibility IR-19..IR-25). Component object over a Page; owns no route.
  *
  *   axe()          axe-core (WCAG 2.0/2.1/2.2 A + AA and best practice) over the page or a region. Nothing is disabled.
- *   targets()      IR-20: every visible interactive element is at least 48 x 48 CSS px (an enlarged invisible hit area counts)
+ *   targets()      IR-20: every visible interactive element is at least 44 x 44 CSS px (an enlarged invisible hit area counts)
  *   walk()         IR-22: a Tab walk through the page, recording order, visible focus ring and what was reached
  *   trap()         IR-22: a dialog or sheet traps Tab and Shift+Tab, Escape closes it, focus returns to the opener
  *   animations()   IR-24: what is animating right now
@@ -133,8 +133,8 @@ export class A11yProbe {
   }
 
   /**
-   * IR-20: interactive elements smaller than 48 x 48. An element smaller than that still passes when the area that
-   * hits it (its enlarged invisible hit area, found with elementFromPoint) is 48 x 48.
+   * IR-20: interactive elements smaller than 44 x 44. An element smaller than that still passes when the area that
+   * hits it (its enlarged invisible hit area, found with elementFromPoint) is 44 x 44.
    */
   async targets(scope?: string): Promise<TargetIssue[]> {
     return this.page.evaluate((within) => {
@@ -174,7 +174,7 @@ export class A11yProbe {
         // a screen-reader-only element (1 px, clipped) is not a visible target; a visually hidden native input that
         // a visible label forwards to is covered by the label
         if (rect.width <= 1 && rect.height <= 1) continue;
-        if (rect.width >= 47.5 && rect.height >= 47.5) continue;
+        if (rect.width >= 43.5 && rect.height >= 43.5) continue;
         // enlarged hit area: how far around the centre does elementFromPoint still land on this element?
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
@@ -192,7 +192,7 @@ export class A11yProbe {
         for (let d = 0; d <= 40 && hits(cx, cy + d); d += 2) down = d;
         const hitW = left + right;
         const hitH = up + down;
-        if (hitW >= 46 && hitH >= 46) continue;
+        if (hitW >= 42 && hitH >= 42) continue;
         issues.push({
           element: describe(el),
           size: `${rect.width.toFixed(1)} x ${rect.height.toFixed(1)}`,
@@ -246,6 +246,10 @@ export class A11yProbe {
     await this.untilQuiet();
     await this.page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur();
+      // Chrome starts the next Tab after the element last clicked or focused, even after a blur: move that point to the top.
+      document.body.setAttribute('tabindex', '-1');
+      document.body.focus();
+      document.body.removeAttribute('tabindex');
       window.scrollTo(0, 0);
     });
     const steps: FocusStep[] = [];

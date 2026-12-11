@@ -11,8 +11,8 @@ test.describe('Screens', { tag: ['@e2e', '@visual', '@critical'] }, () => {
   const IDS: Record<string, string> = {
     Home: 'S-01, FR-510',
     'Room detail': 'S-02, FR-512, IR-21',
-    'Schedule week': 'S-03, FR-518',
-    'Schedule day': 'S-03, FR-518, IR-20',
+    Schedule: 'S-03, FR-518',
+    'Schedule period selected': 'S-03, FR-518, IR-20',
     Settings: 'S-05, FR-521',
     'Settings (non-admin)': 'S-05, FR-521, FR-529',
     General: 'S-05a, FR-532, FR-533',

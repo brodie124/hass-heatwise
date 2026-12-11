@@ -25,87 +25,86 @@ export function clock(minutes: number): string {
   return `${String(hours).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-/** The block sheet (bottom sheet), opened by tapping a block or its row. */
-export class BlockSheet {
+/** The period sheet (bottom sheet, "07:30 – 22:00"), opened from a period's list row or the bar's "Edit period". */
+export class PeriodSheet {
   constructor(readonly page: Page) {}
 
   get root(): Locator {
-    return this.page.getByRole('dialog', { name: /^Block \d/ });
+    return this.page.getByRole('dialog', { name: /^\d\d:\d\d – \d\d:\d\d$/ });
   }
 
   get heading(): Locator {
     return this.root.getByRole('heading', { level: 2 });
   }
 
-  get temperatureMode(): Locator {
-    return this.root.getByRole('radio', { name: 'Temperature' });
-  }
-
-  get offMode(): Locator {
-    return this.root.getByRole('radio', { name: 'Off' });
-  }
-
   get raise(): Locator {
-    return this.root.getByRole('button', { name: 'Raise by 0.5' });
+    return this.root.getByRole('button', { name: 'Raise temperature' });
   }
 
   get lower(): Locator {
-    return this.root.getByRole('button', { name: 'Lower by 0.5' });
+    return this.root.getByRole('button', { name: 'Lower temperature' });
   }
 
-  /** The target as the stepper prints it ("21 °C"), or "Off". */
+  /** The target as the sheet prints it ("21.0°"). */
   get targetText(): Locator {
-    return this.root.locator('hw-stepper .target, p.target');
+    return this.root.locator('.temperature');
   }
 
-  get startSelect(): Locator {
-    return this.root.getByRole('combobox', { name: 'Start' });
+  /** The temperature band name under the target (Frost protection, Eco, Comfort, Warm). */
+  get bandName(): Locator {
+    return this.root.locator('.band');
   }
 
-  get endSelect(): Locator {
-    return this.root.getByRole('combobox', { name: 'End' });
+  get startEarlier(): Locator {
+    return this.root.getByRole('button', { name: 'Start 15 minutes earlier' });
   }
 
-  /** The quiet "More options" disclosure (collapsed by default); absent for Off blocks. */
-  get moreOptions(): Locator {
-    return this.root.getByRole('button', { name: 'More options' });
+  get startLater(): Locator {
+    return this.root.getByRole('button', { name: 'Start 15 minutes later' });
   }
 
-  /** The "Only when someone's home" switch inside the expanded disclosure (on = respect presence, the default). */
+  get endEarlier(): Locator {
+    return this.root.getByRole('button', { name: 'End 15 minutes earlier' });
+  }
+
+  get endLater(): Locator {
+    return this.root.getByRole('button', { name: 'End 15 minutes later' });
+  }
+
+  /** The start time as the "Starts" row prints it ("07:30"). */
+  get startTime(): Locator {
+    return this.root.getByRole('group', { name: /^Starts \d/ }).locator('.time');
+  }
+
+  get endTime(): Locator {
+    return this.root.getByRole('group', { name: /^Ends \d/ }).locator('.time');
+  }
+
+  /** The "Only when someone's home" switch (on = follows presence, the default for new periods). */
   get respectPresenceToggle(): Locator {
     return this.root.getByRole('switch', { name: /Only when someone's home/ });
   }
 
-  /** The "Ignores presence" chip beside "More options"; visible even while collapsed. */
-  get ignoresPresenceChip(): Locator {
-    return this.root.getByText('Ignores presence', { exact: true });
+  /** The caption under the switch, saying what happens in the current state. */
+  get presenceCaption(): Locator {
+    return this.root.locator('hw-list-group .footer').first();
   }
 
-  /** Expands the disclosure if it is collapsed. */
-  async openMoreOptions(): Promise<void> {
-    if ((await this.moreOptions.getAttribute('aria-expanded')) !== 'true') await this.moreOptions.click();
-    await expect(this.respectPresenceToggle).toBeVisible();
+  get splitGroup(): Locator {
+    return this.root.getByRole('group', { name: /^Split at \d/ });
   }
 
-  /** Opens the split screen of the sheet ("Split this block…"); absent when the day is full. */
-  get openSplitButton(): Locator {
-    return this.root.getByRole('button', { name: 'Split this block…' });
+  /** The time the split would happen at ("12:30"). */
+  get splitTime(): Locator {
+    return this.splitGroup.locator('.time');
   }
 
-  /** Switches the sheet to the split screen, where the "Split at" select and the Split button live. */
-  async openSplit(): Promise<void> {
-    await this.openSplitButton.click();
-    await expect(this.splitSelect).toBeVisible();
+  get splitEarlier(): Locator {
+    return this.root.getByRole('button', { name: 'Split 15 minutes earlier' });
   }
 
-  /** Returns from the split screen to the block screen. */
-  async closeSplit(): Promise<void> {
-    await this.root.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(this.openSplitButton).toBeVisible();
-  }
-
-  get splitSelect(): Locator {
-    return this.root.getByRole('combobox', { name: 'Split at' });
+  get splitLater(): Locator {
+    return this.root.getByRole('button', { name: 'Split 15 minutes later' });
   }
 
   get splitButton(): Locator {
@@ -113,29 +112,23 @@ export class BlockSheet {
   }
 
   get mergePrevious(): Locator {
-    return this.root.getByRole('button', { name: 'Merge with previous' });
+    return this.root.getByRole('button', { name: /^Merge with previous/ });
   }
 
   get mergeNext(): Locator {
-    return this.root.getByRole('button', { name: 'Merge with next' });
+    return this.root.getByRole('button', { name: /^Merge with next/ });
   }
 
   get deleteButton(): Locator {
-    return this.root.getByRole('button', { name: 'Delete block' });
+    return this.root.getByRole('button', { name: 'Delete period' });
   }
 
   get doneButton(): Locator {
     return this.root.getByRole('button', { name: 'Done' });
   }
-
-  /** The bounding box of the control box of a select (its combobox button). */
-  async chooseOption(select: Locator, optionName: string): Promise<void> {
-    await select.click();
-    await this.page.getByRole('option', { name: optionName, exact: true }).click();
-  }
 }
 
-/** The "Copy to…" sheet. */
+/** The "Copy <day> to…" sheet. */
 export class CopySheet {
   constructor(readonly page: Page) {}
 
@@ -156,11 +149,16 @@ export class CopySheet {
   }
 
   day(day: DayKey): Locator {
-    return this.root.getByRole('checkbox', { name: DAY_NAMES[day] });
+    return this.root.getByRole('checkbox', { name: new RegExp(`^${DAY_NAMES[day]}`) });
   }
 
+  /** "Copy to N days", or "Choose days" (disabled) while nothing is picked. */
   get copyButton(): Locator {
-    return this.root.getByRole('button', { name: 'Copy', exact: true });
+    return this.root.getByRole('button', { name: /^(Copy to \d+ days?|Choose days)$/ });
+  }
+
+  get cancelButton(): Locator {
+    return this.root.getByRole('button', { name: 'Cancel' });
   }
 }
 
@@ -173,7 +171,7 @@ const REPEAT_LABELS: Record<RepeatKind, string> = {
 };
 
 export class SchedulePage extends BasePage {
-  readonly blockSheet: BlockSheet;
+  readonly periodSheet: PeriodSheet;
   readonly copySheet: CopySheet;
 
   constructor(
@@ -182,7 +180,7 @@ export class SchedulePage extends BasePage {
     readonly roomName: string,
   ) {
     super(page);
-    this.blockSheet = new BlockSheet(page);
+    this.periodSheet = new PeriodSheet(page);
     this.copySheet = new CopySheet(page);
   }
 
@@ -271,7 +269,7 @@ export class SchedulePage extends BasePage {
 
   /** The title of the periods list: "Monday", "Weekdays", "Weekend" or "Every day". */
   get dayTitle(): Locator {
-    return this.page.locator('hw-schedule-page hw-list-group .header');
+    return this.page.locator('hw-schedule-page hw-list-group:has(hw-period-list) .header');
   }
 
   // ---- week overview ("This week") ----
@@ -307,9 +305,12 @@ export class SchedulePage extends BasePage {
     return this.page.locator('hw-schedule-page hw-list-group .header', { hasText: DAY_NAMES[day] });
   }
 
-  get allDaysButton(): Locator {
-    // Gone with the redesign (no week/day views); kept so older page-object users compile.
-    return this.page.getByRole('button', { name: 'All days', exact: true });
+  /** The Different each day view with Monday open: the only view that offers Copy to other days. */
+  @step()
+  async showEachDay(): Promise<void> {
+    await this.chooseRepeat('each');
+    await this.dayChip('mon').click();
+    await expect(this.dayChip('mon')).toHaveAttribute('aria-pressed', 'true');
   }
 
   /** "Copy Monday to other days" (Each day only). */
@@ -377,28 +378,6 @@ export class SchedulePage extends BasePage {
     return this.page.locator('hw-schedule-page hw-list-group .footer');
   }
 
-  // Removed with the redesign: splitting happens in the period sheet. The locators stay so old specs compile.
-  get splitControl(): Locator {
-    return this.strip.getByRole('button', { name: /^Split at \d/ });
-  }
-
-  get splitMarker(): Locator {
-    return this.strip.locator('.split-marker');
-  }
-
-  get readout(): Locator {
-    return this.strip.locator('.readout');
-  }
-
-  /** Removed with the redesign (no split control on the bar): kept so older specs compile; wave 3 rewrites them. */
-  async hoverSplitAt(minutes: number): Promise<void> {
-    await this.page.mouse.move(await this.xOf(minutes), (await this.trackBox()).y);
-  }
-
-  async splitAt(minutes: number): Promise<void> {
-    await this.tapBarAt(minutes);
-  }
-
   /** The aria-valuetext of the handles of the selected period, in order. */
   async boundaryTimes(): Promise<string[]> {
     return this.handles.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-valuetext') ?? ''));
@@ -454,21 +433,21 @@ export class SchedulePage extends BasePage {
 
   /** Opens the period sheet of "from"-"to" through its list row and waits for it. */
   @step()
-  async openBlock(from: string, to: string): Promise<BlockSheet> {
+  async openBlock(from: string, to: string): Promise<PeriodSheet> {
     await this.blockRow(from, to).click();
-    await expect(this.blockSheet.root).toBeVisible();
-    await this.settled(this.blockSheet.root);
-    return this.blockSheet;
+    await expect(this.periodSheet.root).toBeVisible();
+    await this.settled(this.periodSheet.root);
+    return this.periodSheet;
   }
 
   /** Same through the bar: select the period, then "Edit period". */
   @step()
-  async tapBlock(from: string, to: string): Promise<BlockSheet> {
+  async tapBlock(from: string, to: string): Promise<PeriodSheet> {
     await this.selectOnBar(from, to);
     await this.editPeriodButton.click();
-    await expect(this.blockSheet.root).toBeVisible();
-    await this.settled(this.blockSheet.root);
-    return this.blockSheet;
+    await expect(this.periodSheet.root).toBeVisible();
+    await this.settled(this.periodSheet.root);
+    return this.periodSheet;
   }
 
   /** Waits for the toasts to time out (5 s): at 200 % text a toast can cover the controls under it. */

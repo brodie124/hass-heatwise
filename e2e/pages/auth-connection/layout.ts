@@ -16,10 +16,10 @@ export class LayoutProbe {
   constructor(readonly page: Page) {}
 
   /**
-   * Checks everything currently visible. `minTarget` is the smallest accepted button/link box (NFR-502 / IR-20: 48 px).
+   * Checks everything currently visible. `minTarget` is the smallest accepted button/link box (NFR-502 / IR-20: 44 px).
    */
   async problems(options: { minTarget?: number; scope?: Locator } = {}): Promise<LayoutProblem[]> {
-    const minTarget = options.minTarget ?? 48;
+    const minTarget = options.minTarget ?? 43.5;
     const scope = options.scope ? await options.scope.elementHandle() : null;
     return this.page.evaluate(
       ({ minTarget: min, scopeEl }) => {

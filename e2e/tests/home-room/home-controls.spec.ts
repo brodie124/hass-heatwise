@@ -15,7 +15,7 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
    * @scenario Global Off with Undo
    * @given every room follows its schedule
    * @when the admin chooses Off
-   * @then every tile shows Off with the off tint, "Heating off · Undo" appears for 8 s
+   * @then every card says "Heating off" and a "Heating off" toast with Undo appears for 8 s
    * @and every thermostat in Home Assistant, including both Lounge zones, is turned off
    * @when the admin taps Undo
    * @then the mode is Home again and every thermostat is back on its scheduled target
@@ -32,7 +32,7 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
       await expect(home.undoButton).toBeVisible();
       for (const name of ROOM_NAMES) {
         await home.expectTone(name, 'off');
-        await expect(home.readoutTarget(name)).toHaveText('Off');
+        await expect(home.readoutTarget(name)).toHaveText('Heating off');
         await world.expectZonesOff(name);
       }
       expect(await world.globalMode()).toBe('off');
@@ -84,11 +84,13 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
     async ({ home, ha, world }) => {
       await home.goto();
       await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Study'), target: 23 });
+      await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Lounge'), target: 24 });
       await expect(home.resumeAll).toBeVisible();
 
       await home.chooseMode('Off');
       await expect(home.resumeAll).toBeHidden();
       await world.expectOverride('Study', null);
+      await world.expectOverride('Lounge', null);
 
       await home.undoButton.click();
       await expect(home.modeOption('Home')).toHaveAttribute('aria-checked', 'true');
@@ -99,23 +101,24 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
 
   /**
    * @scenario Resume all
-   * @given overrides on two rooms
-   * @then the "Resume all" row appears and says how many rooms are on manual
+   * @given an override on one room, then on a second
+   * @then the "Resume all" row appears only with the second and says "2 rooms on manual"; one room has its own Resume schedule
    * @when the admin taps it
    * @then both rooms follow their schedule, every thermostat is back on the scheduled target and the row disappears
    */
   test(
-    'Resume all appears only while an override exists, resumes every room and writes the schedule back (FR-214, FR-510, IR-09, IR-12)',
+    'Resume all appears from 2 manual rooms, resumes every room and writes the schedule back (FR-214, FR-510, IR-09, IR-12)',
     { tag: '@critical' },
     async ({ home, ha, world }) => {
       await home.goto();
       await expect(home.resumeAll).toBeHidden();
 
       await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Study'), target: 23 });
-      await expect(home.resumeAll).toBeVisible();
-      await expect(home.resumeAll).toContainText('1 room on manual');
+      await expect(home.resumeSchedule('Study')).toBeVisible();
+      await expect(home.resumeAll).toBeHidden();
       await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Lounge'), target: 24 });
-      await expect(home.resumeAll).toContainText('2 rooms on manual');
+      await expect(home.resumeAll).toBeVisible();
+      await expect(home.resumeAllHost).toContainText('2 rooms on manual');
       await world.expectZonesHeat('Lounge', 24);
 
       await home.resumeAll.click();
@@ -200,6 +203,7 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
     async ({ home, adminPage, ha, world }, testInfo) => {
       test.skip(!['desktop-light', 'm360-light'].includes(testInfo.project.name), 'viewport-independent');
       await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Study'), target: 23 });
+      await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Lounge'), target: 24 });
       const tap = await installWsTap(adminPage);
       await home.goto();
       await expect(home.resumeAll).toBeEnabled();
@@ -212,6 +216,7 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
         await expect(home.modeOption('Off')).toBeDisabled();
         await expect(home.modeOption('Home')).toBeDisabled();
         await expect(home.resumeAll).toBeDisabled();
+        await expect(home.resumeSchedule('Study')).toBeDisabled();
       } finally {
         tap.restoreConnection();
       }

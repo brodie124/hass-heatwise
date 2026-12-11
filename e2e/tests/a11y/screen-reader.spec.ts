@@ -48,11 +48,11 @@ test.describe('Screen reader names and live regions', { tag: '@e2e' }, () => {
     await scene.disabled('Bathroom');
     const home = await new HomeScreen(adminPage).goto();
     await home.expectTone('Study', 'heat');
-    await expect(home.tile('Study')).toHaveAccessibleName(/^Study \d+\.\d° \d+° ?, Current temperature .* degrees, Target .* degrees, heating$/);
+    await expect(home.tile('Study')).toHaveAccessibleName(/^Study, \d+\.\d degrees, Heating to \d+\.\d° until .*\. Open room$/);
     await expect(home.flame('Study')).toBeVisible();
-    await expect(home.tile('Lounge')).toHaveAccessibleName(/^Lounge \d+\.\d° 22°, Current temperature .*, Target 22 degrees, Manual$/);
+    await expect(home.tile('Lounge')).toHaveAccessibleName(/^Lounge, \d+\.\d degrees, manual, .*22\.0°.*\. Open room$/);
     await expect(home.glyph('Lounge', 'Manual')).toBeVisible();
-    await expect(home.tile('Bathroom')).toHaveAccessibleName(/^Bathroom \d+\.\d° Disabled, .*Disabled$/);
+    await expect(home.tile('Bathroom')).toHaveAccessibleName(/^Bathroom, .*Disabled.*\. Open room$/);
   });
 
   /**
@@ -99,7 +99,7 @@ test.describe('Screen reader names and live regions', { tag: '@e2e' }, () => {
         }
         return out;
       });
-    for (const path of ['', `room/${ids.Study}`, `room/${ids.Study}/schedule?day=mon`, 'settings', 'settings/rooms']) {
+    for (const path of ['', `room/${ids.Study}`, `room/${ids.Study}/schedule`, 'settings', 'settings/rooms']) {
       await adminPage.goto(`/heatwise/${path}`);
       await expect(adminPage.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
       await expect(adminPage.getByRole('main')).not.toHaveAttribute('aria-busy', 'true');

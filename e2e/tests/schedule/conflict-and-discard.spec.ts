@@ -20,8 +20,8 @@ test.describe('S-03 revision conflict', { tag: '@e2e' }, () => {
     a: import('../../pages/schedule/schedule.page').SchedulePage,
     b: import('../../pages/schedule/schedule.page').SchedulePage,
   ): Promise<void> {
-    await a.open('mon');
-    await b.open('mon');
+    await a.open();
+    await b.open();
 
     const sheetA = await a.openBlock('06:30', '08:00');
     await sheetA.raise.click();
@@ -60,7 +60,7 @@ test.describe('S-03 revision conflict', { tag: '@e2e' }, () => {
 
     await expect(other.conflictDialog).toBeHidden();
     await expect(other.shell.toast('Showing the current schedule')).toBeVisible();
-    await expect(other.block('06:30', '08:00')).toHaveAttribute('aria-label', /, 22°$/);
+    await expect(other.block('06:30', '08:00')).toHaveAttribute('aria-label', /, 22 degrees/);
     await expect(other.unsavedBadge).toBeHidden();
     await expect(other.saveButton).toBeDisabled();
     const stored = await serverSchedule.get();
@@ -96,7 +96,7 @@ test.describe('S-03 revision conflict', { tag: '@e2e' }, () => {
    * @then the banner stays, the draft is kept, and Resolve opens the choice again
    */
   test('Conflict, Keep editing: the banner stays and Resolve reopens the choice (04 revision_conflict, S-03)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
-    await schedule.open('mon');
+    await schedule.open();
     const sheet = await schedule.openBlock('06:30', '08:00');
     await sheet.raise.click();
     await sheet.doneButton.click();
@@ -110,7 +110,7 @@ test.describe('S-03 revision conflict', { tag: '@e2e' }, () => {
     await expect(schedule.conflictDialog).toBeHidden();
     await expect(schedule.conflictBanner).toBeVisible();
     await expect(schedule.unsavedBadge).toBeVisible();
-    await expect(schedule.block('06:30', '08:00')).toHaveAttribute('aria-label', /, 21\.5°$/);
+    await expect(schedule.block('06:30', '08:00')).toHaveAttribute('aria-label', /, 21\.5 degrees/);
     expect((await serverSchedule.get()).days.mon[1]?.target).toBe(19);
 
     await schedule.conflictBanner.getByRole('button', { name: 'Resolve' }).click();
@@ -124,19 +124,21 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
   });
 
   async function makeUnsavedEdit(schedule: import('../../pages/schedule/schedule.page').SchedulePage): Promise<void> {
-    await schedule.open('mon');
+    await schedule.open();
+    await schedule.selectOnBar('06:30', '08:00');
     await schedule.handle(1).focus();
     await schedule.handle(1).press('ArrowRight');
     await expect(schedule.unsavedBadge).toBeVisible();
   }
 
   /**
-   * @scenario Leaving by the back arrow asks first, and Discard leaves without saving
+   * @scenario The back arrow asks first; Discard restores the saved schedule on the same screen
    * @given unsaved edits
    * @when the admin presses the header back arrow and chooses Discard
-   * @then "Discard changes?" appears, the room opens and nothing was saved
+   * @then "Discard changes?" appears, the schedule screen shows the stored schedule again (the prototype's Discard does not
+   *       navigate, design-spec open point 3) and nothing was saved; the back arrow is then a plain link to the room
    */
-  test('The back arrow asks "Discard changes?" and Discard leaves without saving (NAV-09, IR-11, FR-520, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+  test('The back arrow asks "Discard changes?"; Discard restores the stored schedule and the arrow then leaves (NAV-09, IR-11, FR-520, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
     const { page } = schedule;
     await makeUnsavedEdit(schedule);
 
@@ -144,8 +146,15 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     await expect(schedule.discardDialog).toBeVisible();
     await schedule.discardDialog.getByRole('button', { name: 'Discard' }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/heatwise/room/${schedule.roomId}$`));
+    await expect(schedule.discardDialog).toBeHidden();
+    await expect(page).toHaveURL(/\/schedule$/);
+    await expect(schedule.unsavedBadge).toBeHidden();
+    await expect(schedule.saveButton).toBeDisabled();
+    await expect(schedule.block('06:30', '08:00')).toBeVisible();
     expect((await serverSchedule.get()).days.mon).toEqual(STANDARD_DAY);
+
+    await schedule.shell.backButton.click();
+    await expect(page).toHaveURL(new RegExp(`/heatwise/room/${schedule.roomId}$`));
   });
 
   /**
@@ -163,21 +172,20 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     await schedule.discardDialog.getByRole('button', { name: 'Keep editing' }).click();
 
     await expect(schedule.discardDialog).toBeHidden();
-    await expect(page).toHaveURL(/\/schedule\?day=mon$/);
+    await expect(page).toHaveURL(/\/schedule$/);
     await expect(schedule.handle(1)).toHaveAttribute('aria-valuetext', '06:45');
     await expect(schedule.unsavedBadge).toBeVisible();
   });
 
   /**
-   * @scenario Changing one's mind: Keep editing first, leaving afterwards
+   * @scenario Changing one's mind: Keep editing first, discarding afterwards
    * @given unsaved edits and a first back arrow answered with Keep editing
    * @when the admin presses the back arrow again and chooses Discard
-   * @then the room opens
+   * @then the stored schedule is shown again and the back arrow leaves to the room
    *
-   * Guards NAV-BUG-1 (fixed): the pop of the dialog's own history entry used to reach the router and cancel the pending
-   * navigation, so Discard did not leave the screen.
+   * Guards NAV-BUG-1: the pop of the dialog's own history entry must not reach the router and cancel the navigation.
    */
-  test('Back arrow, Keep editing, back arrow again and Discard leaves the screen (NAV-07, NAV-09, IR-11, S-03)', { tag: '@edge' }, async ({ schedule }) => {
+  test('Back arrow, Keep editing, back arrow again, Discard, then the arrow leaves the screen (NAV-07, NAV-09, IR-11, S-03)', { tag: '@edge' }, async ({ schedule }) => {
     const { page } = schedule;
     await makeUnsavedEdit(schedule);
 
@@ -187,7 +195,9 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     await schedule.shell.backButton.click();
     await expect(schedule.discardDialog).toBeVisible();
     await schedule.discardDialog.getByRole('button', { name: 'Discard' }).click();
+    await expect(schedule.unsavedBadge).toBeHidden();
 
+    await schedule.shell.backButton.click();
     await expect(page).toHaveURL(new RegExp(`/heatwise/room/${schedule.roomId}$`));
   });
 
@@ -196,7 +206,7 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     await page.goto(`/heatwise/room/${schedule.roomId}`);
     await page.getByRole('link', { name: /Schedule/ }).first().click();
     await schedule.waitUntilReady();
-    await schedule.dayStrip('mon').click();
+    await schedule.selectOnBar('06:30', '08:00');
     await schedule.handle(1).focus();
     await schedule.handle(1).press('ArrowRight');
     await expect(schedule.unsavedBadge).toBeVisible();
@@ -212,10 +222,7 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     const { page } = schedule;
     await openFromRoomAndEdit(schedule);
 
-    // The first Back only returns from the day to the week view (edits stay); the second leaves the schedule.
-    await page.goBack();
-    await expect(schedule.weekOverview).toBeVisible();
-    await expect(schedule.unsavedBadge).toBeVisible();
+    // One Back leaves the schedule, so it hits the guard at once (the day is not a history entry any more).
     await page.goBack();
     await expect(schedule.discardDialog).toBeVisible();
     await schedule.discardDialog.getByRole('button', { name: 'Discard' }).click();
@@ -237,37 +244,32 @@ test.describe('S-03 discard guard', { tag: '@e2e' }, () => {
     const { page } = schedule;
     await openFromRoomAndEdit(schedule);
 
-    // The first Back only returns from the day to the week view; the second one hits the guard.
-    await page.goBack();
-    await expect(schedule.weekOverview).toBeVisible();
     await page.goBack();
     await expect(schedule.discardDialog).toBeVisible();
     await schedule.discardDialog.getByRole('button', { name: 'Keep editing' }).click();
 
     await expect(schedule.discardDialog).toBeHidden();
     await expect(page).toHaveURL(/\/schedule$/);
-    await schedule.openDay('mon');
-    await expect(schedule.handle(1)).toHaveAttribute('aria-valuetext', '06:45');
+    await schedule.selectOnBar('06:45', '08:00');
     await expect(schedule.unsavedBadge).toBeVisible();
   });
 
   /**
-   * @scenario Cancel discards the edits after confirmation
-   * @given unsaved edits
-   * @when the admin presses Cancel and confirms
-   * @then the strip shows the stored schedule again and there is nothing to save
+   * @scenario Undo steps back through the edits
+   * @given an unsaved handle move
+   * @when the admin presses Undo in the nav bar
+   * @then the bar shows the stored schedule again and there is nothing to save
    */
-  test('Cancel discards the unsaved edits after the confirmation (FR-520, IR-11, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+  test('Undo takes back the unsaved edit and Save is disabled again (FR-519, FR-520, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
     await makeUnsavedEdit(schedule);
 
-    await schedule.cancelButton.click();
-    await expect(schedule.discardDialog).toBeVisible();
-    await schedule.discardDialog.getByRole('button', { name: 'Discard' }).click();
+    await schedule.undoButton.click();
 
-    await expect(schedule.discardDialog).toBeHidden();
-    await expect(schedule.handle(1)).toHaveAttribute('aria-valuetext', '06:30');
+    // the stored schedule is back (06:30 to 08:00 exists again) and the selection is cleared
+    await expect(schedule.block('06:30', '08:00')).toBeVisible();
     await expect(schedule.unsavedBadge).toBeHidden();
     await expect(schedule.saveButton).toBeDisabled();
+    await expect(schedule.undoButton).toBeDisabled();
     expect((await serverSchedule.get()).days.mon).toEqual(STANDARD_DAY);
   });
 

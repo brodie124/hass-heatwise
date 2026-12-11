@@ -77,8 +77,8 @@ test.describe('PWA manifest and installability', { tag: '@e2e' }, () => {
       expect(head.manifestHref).toBe('/heatwise/manifest.webmanifest');
       expect(head.manifestCrossorigin, 'no credentials needed for the manifest (05 § PWA manifest)').toBeNull();
       expect(head.themeColors).toEqual([
-        { media: '(prefers-color-scheme: light)', content: '#F7F5F2' },
-        { media: '(prefers-color-scheme: dark)', content: '#16140F' },
+        { media: '(prefers-color-scheme: light)', content: '#F4F1EC' },
+        { media: '(prefers-color-scheme: dark)', content: '#14120F' },
       ]);
       expect(head.appleTags, 'iOS is not supported (OQ-047)').toEqual([]);
       expect(head.base).toBe('/heatwise/');

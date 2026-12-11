@@ -92,7 +92,8 @@ test.describe('axe on every screen', { tag: '@e2e' }, () => {
     await probe(adminPage).expectAxeClean();
   });
 
-  test('Room detail: "When should this change end?" sheet (IR-19, IR-22, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
+  test('Room detail: "When should this change end?" sheet (IR-19, IR-22, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids, scene }) => {
+    await scene.manual('Study', 22);
     const room = await new RoomScreen(adminPage, 'Study', ids.Study).goto();
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();
@@ -104,16 +105,17 @@ test.describe('axe on every screen', { tag: '@e2e' }, () => {
     await probe(adminPage).expectAxeClean();
   });
 
-  test('Schedule editor: a day with its boundary strip and blocks list (IR-19, IR-20, IR-21, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
+  test('Schedule editor: the day bar with a selected period and the periods list (IR-19, IR-20, IR-21, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
+    await schedule.selectOnBar('06:30', '22:30');
     await expect(schedule.handles.first()).toBeVisible();
     await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });
   });
 
-  test('Schedule editor: block sheet, copy sheet and unsaved changes (IR-19, IR-22, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
+  test('Schedule editor: period sheet, copy sheet and unsaved changes (IR-19, IR-22, NFR-501, NFR-503)', { tag: '@critical' }, async ({ adminPage, probe, ids }) => {
     const schedule = new SchedulePage(adminPage, ids.Study, 'Study');
-    await schedule.open('mon');
+    await schedule.open();
     const sheet = await schedule.openBlock('06:30', '22:30');
     await expect(sheet.root).toBeVisible();
     await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });
@@ -127,6 +129,7 @@ test.describe('axe on every screen', { tag: '@e2e' }, () => {
     await adminPage.evaluate(() => window.scrollTo(0, 0));
     await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });
 
+    await schedule.showEachDay();
     await schedule.copyToButton.click();
     await expect(schedule.copySheet.root).toBeVisible();
     await probe(adminPage).expectAxeClean({ known: [STRIP_BLOCK_UNDER_HANDLES] });

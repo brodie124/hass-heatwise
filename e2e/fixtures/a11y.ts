@@ -42,6 +42,8 @@ export class Scene {
     const zone = this._world.zones(name)[0];
     if (zone === undefined) throw new Error(`no zone for ${name}`);
     await this._poll(async () => (await this._ha.rest.requireState(zone.valve)).state === 'on', `${name} valve on`);
+    // and Heatwise has seen it: the card's flame follows the server's `heating`, which can trail the valve right after a restart
+    await this._poll(async () => (await this._world.room(name)).heating, `${name} heating in Heatwise`);
   }
 
   /** An override with an end: manual tint and the Manual glyph. */

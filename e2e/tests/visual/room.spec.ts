@@ -55,9 +55,9 @@ test.describe('Room detail', { tag: ['@e2e', '@visual', '@critical'] }, () => {
    * @scenario Boost is active (UX issue 2)
    * @given a boost on the Study
    * @when its detail is open
-   * @then Boost is disabled while active and shows its remaining time (masked), and the duration picker is hidden
+   * @then the button reads "Stop boost" with the remaining time (masked), and Keep this until and Resume schedule are hidden
    */
-  test('Boost active: disabled button with remaining time, no duration picker (issue 2, S-02, IR-09, IR-26)', async ({
+  test('Boost active: Stop boost with the remaining time, no Keep this until (issue 2, S-02, IR-09, IR-26)', async ({
     shotPage,
     scene,
     look,
@@ -68,9 +68,9 @@ test.describe('Room detail', { tag: ['@e2e', '@visual', '@critical'] }, () => {
     if (endsAt === null || endsAt === undefined) throw new Error('the boost has no end');
     // 28 min left on the page's clock whatever the server's time of day is
     const room = await open(await shotPage('admin', { now: look.nowFor(endsAt, 28) }), ids.Study);
-    await expect(room.boostButton).toBeDisabled();
+    await expect(room.stopBoostButton).toBeEnabled();
     await expect(room.endChip).toHaveCount(0);
-    await look.snap(room.page, 'boost-active');
+    await look.snap(room.page, 'boost-active', { mask: [room.status] });
   });
 
   /**
@@ -87,16 +87,18 @@ test.describe('Room detail', { tag: ['@e2e', '@visual', '@critical'] }, () => {
   });
 
   /**
-   * @scenario The duration picker sheet
-   * @given the Study follows its schedule
-   * @when the user opens the "until" chip
-   * @then the sheet with its three kinds of end matches the baseline
+   * @scenario The "Keep this until" sheet
+   * @given the Study is on a manual change (until the next schedule change)
+   * @when the user opens the "Keep this until" row
+   * @then the action sheet with its choices and Custom matches the baseline
    */
-  test('Duration picker sheet (S-02, FR-541, IR-26)', async ({ shotPage, look, ids }) => {
+  test('Keep this until sheet (S-02, FR-541, IR-26)', async ({ shotPage, scene, look, ids }) => {
+    await scene.manual('Study', 22);
     const room = await open(await shotPage(), ids.Study);
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();
-    await look.snap(room.page, 'duration-picker');
+    // the end times come from the server's clock: masked
+    await look.snap(room.page, 'keep-this-until', { mask: [room.status, room.endChip, room.endSheet.locator('.detail')] });
   });
 
   /**

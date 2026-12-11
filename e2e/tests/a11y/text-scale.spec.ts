@@ -8,7 +8,7 @@ import { GeneralPage } from '../../pages/settings-rooms-backup/settings.page';
 /**
  * @feature 200 % text size (IR-25, NFR-505)
  * Every screen, dialog, sheet and open list with the text at 200 % (root font size 200 %): no content lost, no sideways
- * scrolling, nothing clipped or broken inside a word, every control still 48 px and inside the viewport. The `text200` project
+ * scrolling, nothing clipped or broken inside a word, every control still 44 px and inside the viewport. The `text200` project
  * does this at 360 px in light; the 200 % set here runs in every project, so it also covers 390 / 412 px, the desktop width
  * and the dark theme.
  */
@@ -16,17 +16,17 @@ test.describe('200 % text', { tag: '@e2e' }, () => {
   test.use({ textScale: 2 });
 
   for (const screen of SCREENS) {
-    test(`${screen.name}: no overflow, clipping or broken words, targets stay 48 px (IR-25, NFR-505, IR-20)`, { tag: '@critical' }, async ({ signInAs, ids, probe }) => {
+    test(`${screen.name}: no overflow, clipping or broken words, targets stay 44 px (IR-25, NFR-505, IR-20)`, { tag: '@critical' }, async ({ signInAs, ids, probe }) => {
       const page = await signInAs(screen.role);
       await screen.open(page, ids);
       await probe(page).settle();
       const overflow = await documentOverflows(page);
       expect(overflow.scrollWidth, 'document scrollWidth').toBeLessThanOrEqual(overflow.clientWidth);
       const issues = await layoutIssues(page, { within: 'main' });
-      // - UX-1 (coverage/a11y.md): a narrow strip block lies under the 48 px boundary handles; the Blocks list is its control
+      // - UX-1 (coverage/a11y.md): a narrow strip block lies under the 44 px boundary handles; the Blocks list is its control
       // - a URL (the About value "http://localhost:8136") has no break opportunity: it wraps inside, there is nothing better
       const accepted = (i: (typeof issues)[number]): boolean =>
-        (i.kind === 'small-target' && /^button\.block "\d\d:\d\d to \d\d:\d\d, /.test(i.element)) ||
+        (i.kind === 'small-target' && /^button\.(block|segment) "\d\d:\d\d to \d\d:\d\d, /.test(i.element)) ||
         (i.kind === 'broken-word' && /^dd "https?:\/\//.test(i.element));
       const rest = issues.filter((i) => !accepted(i));
       if (rest.length < issues.length) test.info().annotations.push({ type: 'open-finding', description: 'UX-1 (strip blocks under the handles) and URLs wrapping inside' });
@@ -47,13 +47,14 @@ test.describe('200 % text', { tag: '@e2e' }, () => {
     expect(await layoutIssues(adminPage, { within: '[role="alertdialog"]' })).toEqual([]);
   });
 
-  test('Duration sheet: groups, minutes and Apply fit the viewport and stay reachable (IR-25, IR-26, NFR-505)', { tag: '@critical' }, async ({ adminPage, ids, probe }) => {
+  test('Keep this until sheet: its choices fit the viewport and stay reachable (IR-25, IR-26, NFR-505)', { tag: '@critical' }, async ({ adminPage, ids, probe, scene }) => {
+    await scene.manual('Study', 22);
     const room = await new RoomScreen(adminPage, 'Study', ids.Study).goto();
     await room.endChip.click();
     await expect(room.endSheet).toBeVisible();
     await probe(adminPage).settle();
     expect(await layoutIssues(adminPage, { within: '[role="dialog"]' })).toEqual([]);
-    await expect(room.endSheet.getByRole('button', { name: 'Apply' })).toBeVisible();
+    await expect(room.endSheet.getByRole('button', { name: /^Custom/ })).toBeVisible();
   });
 
   /**

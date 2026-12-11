@@ -29,7 +29,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
    * @when the user goes back to Home meanwhile
    * @then the room's tile pulses too (and only that tile)
    * @when the result arrives
-   * @then both settle on the confirmed state: no pending style, the manual tint, the new target
+   * @then both settle on the confirmed state: no pending style, the Manual chip, the new target
    */
   test(
     'Setpoint: dial says Applying... and the tile pulses in the manual tone while in flight, then settle (IR-06, IR-23, FR-515, issue 6)',
@@ -50,17 +50,15 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       await room.shell.backButton.click();
       const home = new HomeScreen(adminPage);
       await home.waitUntilReady();
-      await expect(home.tileCard('Study')).toHaveClass(/hw-pending/);
-      await expect(home.tileCard('Study')).toHaveAttribute('data-pending-tone', 'manual');
-      await expect(home.tileSurface('Study')).toHaveAttribute('aria-busy', 'true');
-      await expect(home.tileCard('Lounge')).not.toHaveClass(/hw-pending/);
-      await expect(home.readoutTarget('Study')).toHaveText(`${base}°`); // the tile shows the server state until confirmed
+      await expect(home.tileCard('Study').locator('hw-pending-dot')).toBeVisible();
+      await expect(home.tileCard('Lounge').locator('hw-pending-dot')).toHaveCount(0);
+      await expect(home.readoutTarget('Study')).toContainText(`Setting to ${(base + 0.5).toFixed(1)}°`);
+      await expect(home.readoutTarget('Study')).toContainText('waiting for the thermostat');
 
       tap.release();
-      await expect(home.tileCard('Study')).not.toHaveClass(/hw-pending/);
-      await expect(home.tileSurface('Study')).not.toHaveAttribute('aria-busy', 'true');
-      await home.expectTone('Study', 'manual');
-      await expect(home.readoutTarget('Study')).toHaveText(`${base + 0.5}°`);
+      await expect(home.tileCard('Study').locator('hw-pending-dot')).toHaveCount(0);
+      await expect(home.glyph('Study', 'Manual')).toBeVisible();
+      await expect(home.readoutTarget('Study')).toHaveText(new RegExp(`^(Heating to|Set to) ${(base + 0.5).toFixed(1)}°`));
       await world.expectZonesHeat('Study', base + 0.5);
     },
   );
@@ -82,12 +80,11 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
 
       await room.shell.backButton.click();
       const home = new HomeScreen(adminPage);
-      await expect(home.tileCard('Study')).toHaveAttribute('data-pending-tone', 'off');
+      await expect(home.tileCard('Study').locator('hw-pending-dot')).toHaveCount(0);
 
       tap.release();
-      await expect(home.tileCard('Study')).not.toHaveClass(/hw-pending/);
       await home.expectTone('Study', 'off');
-      await expect(home.readoutTarget('Study')).toHaveText('Off');
+      await expect(home.readoutTarget('Study')).toHaveText(/^Off/);
       await world.expectZonesOff('Study');
     },
   );
@@ -110,7 +107,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
 
       tap.release();
       await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true');
-      await expect(room.boostButton).toHaveText(/Boost · (30|29) min left/);
+      await expect(room.stopBoostButton).toHaveText(/Stop boost\s*(31|30|29) min left/);
       await world.expectZonesHeat('Study', 25);
     },
   );
@@ -133,10 +130,9 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
 
       await room.shell.backButton.click();
       const home = new HomeScreen(adminPage);
-      await expect(home.tileCard('Study')).toHaveAttribute('data-pending-tone', 'neutral');
+      await expect(home.tileCard('Study').locator('hw-pending-dot')).toHaveCount(0);
 
       tap.release();
-      await expect(home.tileCard('Study')).not.toHaveClass(/hw-pending/);
       await home.expectTone('Study', 'neutral');
       await world.expectOverride('Study', null);
     },
@@ -159,7 +155,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       await expect(room.pendingDial).toHaveAttribute('data-pending-tone', 'manual');
       tap.release();
       await expect(room.pendingDial).not.toHaveAttribute('aria-busy', 'true');
-      await expect(room.status).toContainText('until you resume');
+      await expect(room.status).toContainText('until you change it');
     },
   );
 
@@ -208,6 +204,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
     { tag: '@edge' },
     async ({ adminPage, home, world, ha }) => {
       await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Study'), target: 23 });
+      await ha.ws.heatwise('rooms/override/set', { room_id: await world.roomId('Lounge'), target: 24 });
       const tap = await installWsTap(adminPage, { hold: [RESUME_ALL] });
       await home.goto();
       await home.resumeAll.click();
@@ -217,6 +214,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       tap.release();
       await expect(home.resumeAll).toBeHidden();
       await world.expectOverride('Study', null);
+      await world.expectOverride('Lounge', null);
     },
   );
 
@@ -249,12 +247,14 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
 
       await room.shell.backButton.click();
       await home.waitUntilReady();
-      expect(await style(home.tileCard('Study'), 'animationName')).toBe('none');
-      expect(await style(home.tileSurface('Study'), 'outlineStyle')).toBe('dashed');
-      await expect(home.tileCard('Study').locator('.hw-pending-label')).toBeVisible();
+      // the tile's pending dot stays (the text says "Setting to ... waiting for the thermostat") but does not pulse
+      const dot = home.tileCard('Study').locator('hw-pending-dot .dot');
+      await expect(dot).toBeVisible();
+      expect(await style(dot, 'animationName')).toBe('none');
+      await expect(home.readoutTarget('Study')).toContainText('waiting for the thermostat');
 
       tap.release();
-      await expect(home.tileCard('Study')).not.toHaveClass(/hw-pending/);
+      await expect(home.tileCard('Study').locator('hw-pending-dot')).toHaveCount(0);
 
       tap.holdAgain();
       await home.chooseMode('Off');
@@ -316,7 +316,7 @@ test.describe('Pending state', { tag: '@e2e' }, () => {
       await expect(home.modeControlHost).toHaveClass(/hw-pending/);
       await expect(home.modeControlHost).not.toHaveClass(/hw-pending/, { timeout: 15_000 });
       await expect(home.modeOption('Home')).toHaveAttribute('aria-checked', 'true');
-      await expect(home.shell.toast('Mode not changed – it is still Home')).toBeVisible();
+      await expect(home.shell.toast('Mode not changed, it is still Home')).toBeVisible();
 
       // nothing reached Home Assistant: the override of the first step is untouched
       expect(tap.sentOf(SET)).toHaveLength(1);

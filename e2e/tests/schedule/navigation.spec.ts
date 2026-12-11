@@ -1,8 +1,9 @@
-import { DAYS, expect, STANDARD_DAY, test, week } from '../../fixtures/schedule';
-import { DAY_NAMES, type DayKey } from '../../pages/schedule/schedule.page';
+import { DAYS, expect, FLAT_DAY, STANDARD_DAY, test, week } from '../../fixtures/schedule';
 
 /**
- * @feature S-03 navigation: week view, ?day= deep links, history and back behaviour (05 § URL routes, NAV-07..NAV-10)
+ * @feature S-03 navigation: Repeat views, the week overview, history and back behaviour (05 § URL routes, NAV-07..NAV-10)
+ * The redesigned screen is one route: the Repeat view, the day and the selected period are local state, so there is no
+ * `?day=` and no history entry per day.
  */
 test.describe('S-03 navigation', { tag: '@e2e' }, () => {
   test.beforeEach(async ({ serverSchedule }) => {
@@ -10,151 +11,170 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
   });
 
   /**
-   * @scenario The week view shows seven day strips and a tap opens the day editor
-   * @given an admin opens /heatwise/room/<id>/schedule
-   * @when they choose Tuesday
-   * @then the URL gets ?day=tue (one pushed history entry) and the Tuesday editor shows the five blocks
+   * @scenario Repeat is a view derived from the days
+   * @given a stored week that is the same every day, then one where only the weekend differs, then one where Saturday and Sunday differ
+   * @when the admin opens the schedule
+   * @then the Repeat row says Every day, Weekdays & weekend or Each day, and the matching picker (none, a two-segment control, seven day chips) shows
    */
-  test('Week view lists seven days and opens the day editor with one history entry (S-03, NAV-10, FR-518)', { tag: '@critical' }, async ({ schedule }) => {
+  test('Repeat follows from the days: Same every day, Weekdays & weekend, Different each day (S-03, FR-518)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+    await schedule.open();
+    await expect(schedule.repeatRow).toContainText('Every day');
+    await expect(schedule.dayTitle).toHaveText('Every day');
+    await expect(schedule.weekdaysSegment).toHaveCount(0);
+    await expect(schedule.dayChip('mon')).toHaveCount(0);
+
+    await serverSchedule.set(week(STANDARD_DAY, { sat: FLAT_DAY, sun: FLAT_DAY }));
+    await schedule.open();
+    await expect(schedule.repeatRow).toContainText('Weekdays & weekend');
+    await expect(schedule.weekdaysSegment).toBeChecked();
+    await expect(schedule.dayTitle).toHaveText('Weekdays');
+    await schedule.weekendSegment.click();
+    await expect(schedule.dayTitle).toHaveText('Weekend');
+
+    await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
+    await schedule.open();
+    await expect(schedule.repeatRow).toContainText('Each day');
+    for (const day of DAYS) await expect(schedule.dayChip(day)).toBeVisible();
+  });
+
+  /**
+   * @scenario Choosing a Repeat view never changes the data
+   * @given a week that is the same every day
+   * @when the admin chooses Different each day, then Weekdays & weekend, then Same every day again
+   * @then the pickers change, Save stays disabled and nothing is unsaved
+   */
+  test('Choosing a Repeat view is view-only: nothing becomes unsaved (S-03, 05 § S-03 Repeat)', { tag: '@critical' }, async ({ schedule }) => {
+    await schedule.open();
+    await schedule.chooseRepeat('each');
+    await expect(schedule.dayChip('mon')).toBeVisible();
+    await schedule.chooseRepeat('split');
+    await expect(schedule.weekdaysSegment).toBeVisible();
+    await schedule.chooseRepeat('all');
+    await expect(schedule.dayChip('mon')).toHaveCount(0);
+    await expect(schedule.saveButton).toBeDisabled();
+    await expect(schedule.unsavedBadge).toBeHidden();
+  });
+
+  /**
+   * @scenario The week overview lists seven days and a tap opens that day on the same screen
+   * @given a week whose Sunday differs (Different each day)
+   * @when the admin taps Tuesday in "This week"
+   * @then Tuesday's periods show with no new history entry and no ?day= in the URL
+   */
+  test('The week overview lists seven days; a row opens that day without a history entry (S-03, NAV-10, FR-518)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+    await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
     const { page } = schedule;
     await schedule.open();
-    await expect(schedule.subtitle).toHaveText('Schedule');
-    for (const day of DAYS) await expect(schedule.dayStrip(day)).toBeVisible();
+    await expect(schedule.subtitle).toHaveText('Study');
+    for (const day of DAYS) await expect(schedule.weekRow(day)).toBeVisible();
+    await expect(schedule.weekRow('sun')).not.toContainText('Differs'); // Different each day: nothing differs from anything
+    // Under a grouped view the row that no longer matches the first day of its group says so (the data are untouched)
+    await schedule.chooseRepeat('split');
+    await expect(schedule.weekRow('sun')).toContainText('Differs');
+    await expect(schedule.weekRow('sat')).not.toContainText('Differs');
+    await schedule.chooseRepeat('each');
     await expect(schedule.saveButton).toBeDisabled();
 
     const before = await page.evaluate(() => history.length);
-    await schedule.openDay('tue');
-
-    await expect(page).toHaveURL(/\/schedule\?day=tue$/);
-    await expect(schedule.subtitle).toHaveText('Schedule');
+    await schedule.openDay('sun');
+    await expect(schedule.dayTitle).toHaveText('Sunday');
+    await expect(schedule.dayChip('sun')).toHaveAttribute('aria-pressed', 'true');
+    await expect(schedule.blocks).toHaveCount(1);
+    await schedule.weekRow('tue').click();
     await expect(schedule.dayTitle).toHaveText('Tuesday');
     await expect(schedule.blocks).toHaveCount(5);
-    await expect(schedule.handles).toHaveCount(4);
-    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    await expect(page).toHaveURL(/\/schedule$/);
+    expect(await page.evaluate(() => history.length)).toBe(before);
   });
 
   /**
-   * @scenario ?day=mon…sun opens the matching day editor
-   * @given a deep link per weekday
-   * @when the admin opens each
-   * @then that day's editor shows, its chip is pressed and an unknown ?day= shows the week
+   * @scenario A day with no heating is flagged
+   * @given a week whose Wednesday is off all day
+   * @then its overview row says "No heating"
    */
-  test('?day=mon…sun deep links open that day editor, an unknown day opens the week (05 URL routes, FR-518)', { tag: '@critical' }, async ({ schedule }) => {
-    const { page } = schedule;
-    for (const day of DAYS as readonly DayKey[]) {
-      await schedule.open(day);
-      await expect(schedule.dayEditorOf(day)).toBeVisible();
-      await expect(schedule.dayTitle).toHaveText(DAY_NAMES[day]);
-      await expect(schedule.dayChip(day)).toHaveAttribute('aria-pressed', 'true');
-    }
-
-    await page.goto(`/heatwise/${schedule.path}?day=someday`);
-    await schedule.waitUntilReady();
-    await expect(schedule.weekOverview).toBeVisible();
-    await expect(schedule.handles).toHaveCount(0);
+  test('A day without periods is flagged "No heating" in the week overview (S-03, FR-518)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
+    await serverSchedule.set(week(STANDARD_DAY, { wed: [{ start: '00:00', target: 'off' }] }));
+    await schedule.open();
+    await expect(schedule.weekRow('wed')).toContainText('No heating');
+    await expect(schedule.weekRow('mon')).not.toContainText('No heating');
   });
 
   /**
-   * @scenario Switching days replaces; All days pops the entry pushed by opening the day
-   * @given the week view, then Monday opened from it
-   * @when the admin picks Wednesday and then All days
-   * @then the day changes without a new entry, the week returns, and the history keeps the length it had in the day view
+   * @scenario Switching days is local state
+   * @given the Different each day view
+   * @when the admin picks Wednesday
+   * @then the day changes without a history entry or a URL change
    */
-  test('Switching days replaces, All days pops the pushed entry (NAV-10, S-03)', { tag: '@edge' }, async ({ schedule }) => {
+  test('Switching days adds no history entry (NAV-10, S-03)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
+    await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
     const { page } = schedule;
     await schedule.open();
-    await schedule.openDay('mon');
+    await schedule.dayChip('mon').click();
     const before = await page.evaluate(() => history.length);
 
     await schedule.dayChip('wed').click();
-    await expect(page).toHaveURL(/day=wed$/);
     await expect(schedule.dayChip('wed')).toHaveAttribute('aria-pressed', 'true');
     await expect(schedule.dayChip('mon')).toHaveAttribute('aria-pressed', 'false');
-    expect(await page.evaluate(() => history.length)).toBe(before);
-
-    await schedule.allDaysButton.click();
-    await expect(schedule.weekOverview).toBeVisible();
     await expect(page).toHaveURL(/\/schedule$/);
-    // history.back(): the stack does not grow, and the day entry is still there to go forward to.
     expect(await page.evaluate(() => history.length)).toBe(before);
   });
 
   /**
-   * @scenario Back from a day opened from the week returns to the week; a further Back leaves
-   * @given the room opened in-app, then its schedule week view, then Tuesday
-   * @when the admin presses the browser Back button twice
-   * @then the first lands on the week view, the second on the room
+   * @scenario Back from the schedule goes to the room, in one step
+   * @given the room opened in-app, then its schedule, then another day picked
+   * @when the admin presses the browser Back button once
+   * @then the room shows (the day pick added no entry)
    */
-  test('Browser Back from a day returns to the week, a second Back leaves (NAV-10, S-03)', { tag: '@critical' }, async ({ schedule }) => {
+  test('Browser Back after picking a day leaves the schedule in one step (NAV-10, S-03)', { tag: '@critical' }, async ({ schedule, serverSchedule }) => {
+    await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
     const { page } = schedule;
     await page.goto(`/heatwise/room/${schedule.roomId}`);
     await page.getByRole('link', { name: /Schedule/ }).first().click();
     await schedule.waitUntilReady();
-    await schedule.openDay('tue');
-
-    await page.goBack();
-    await expect(schedule.weekOverview).toBeVisible();
-    await expect(page).toHaveURL(/\/schedule$/);
+    await schedule.weekRow('tue').click();
 
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/heatwise/room/${schedule.roomId}$`));
   });
 
   /**
-   * @scenario The header back arrow in a day opened from the week returns to the week first
-   * @given the room opened in-app, then its schedule, then Tuesday
-   * @when the admin presses the header back arrow
-   * @then the week view shows (not the room)
-   */
-  test('Header back arrow in a day opened from the week returns to the week (NAV-07, NAV-10, S-03)', { tag: '@edge' }, async ({ schedule }) => {
-    const { page } = schedule;
-    await page.goto(`/heatwise/room/${schedule.roomId}`);
-    await page.getByRole('link', { name: /Schedule/ }).first().click();
-    await schedule.waitUntilReady();
-    await schedule.openDay('tue');
-
-    await schedule.shell.backButton.click();
-
-    await expect(schedule.weekOverview).toBeVisible();
-    await expect(page).toHaveURL(/\/schedule$/);
-  });
-
-  /**
-   * @scenario The block sheet pushes a history entry; Back closes the sheet, not the screen
-   * @given the Monday editor
-   * @when the admin opens a block and presses the browser Back button
+   * @scenario The period sheet pushes a history entry; Back closes the sheet, not the screen
+   * @given the schedule
+   * @when the admin opens a period and presses the browser Back button
    * @then the sheet closes and the schedule screen stays
    */
-  test('Browser Back closes the block sheet instead of leaving the screen (NAV-08, FR-518)', { tag: '@critical' }, async ({ schedule }) => {
+  test('Browser Back closes the period sheet instead of leaving the screen (NAV-08, FR-518)', { tag: '@critical' }, async ({ schedule }) => {
     const { page } = schedule;
-    await schedule.open('mon');
+    await schedule.open();
     const before = await page.evaluate(() => history.length);
 
     await schedule.openBlock('08:00', '17:00');
     expect(await page.evaluate(() => history.length)).toBe(before + 1);
 
     await page.goBack();
-    await expect(schedule.blockSheet.root).toBeHidden();
-    await expect(schedule.dayEditorOf('mon')).toBeVisible();
-    await expect(page).toHaveURL(/\/schedule\?day=mon$/);
+    await expect(schedule.periodSheet.root).toBeHidden();
+    await expect(schedule.strip).toBeVisible();
+    await expect(page).toHaveURL(/\/schedule$/);
   });
 
   /**
    * @scenario The copy sheet is a sheet too (NAV-08)
    * @given the Monday editor
-   * @when the admin opens "Copy to…" and presses Back
+   * @when the admin opens "Copy Monday to other days" and presses Back
    * @then the sheet closes and nothing was copied
    */
-  test('Browser Back closes the copy sheet (NAV-08, FR-519)', { tag: '@edge' }, async ({ schedule }) => {
+  test('Browser Back closes the copy sheet (NAV-08, FR-519)', { tag: '@edge' }, async ({ schedule, serverSchedule }) => {
+    await serverSchedule.set(week(STANDARD_DAY, { sun: FLAT_DAY }));
     const { page } = schedule;
-    await schedule.open('mon');
+    await schedule.open();
+    await schedule.dayChip('mon').click();
     await schedule.copyToButton.click();
     await expect(schedule.copySheet.root).toBeVisible();
 
     await page.goBack();
 
     await expect(schedule.copySheet.root).toBeHidden();
-    await expect(schedule.dayEditorOf('mon')).toBeVisible();
+    await expect(schedule.strip).toBeVisible();
     await expect(schedule.unsavedBadge).toBeHidden();
   });
 
@@ -202,18 +222,19 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
    * @scenario A non-admin sees the schedule read-only
    * @given the signed-in household user (not an administrator)
    * @when they open the Monday editor
-   * @then there is no Save, no boundary handle, no split control and no Copy, and blocks are not buttons
+   * @then there is no Save, no handle, no Add heating period and no Copy, and the bar's periods are disabled
    */
   test('A non-admin gets the read-only schedule (IR-13, FR-208, P4, S-03)', { tag: '@critical' }, async ({ openSchedule }) => {
     const user = await openSchedule('user');
-    await user.open('mon');
+    await user.open();
 
     await expect(user.readOnlyHint).toBeVisible();
     await expect(user.saveButton).toHaveCount(0);
     await expect(user.copyToButton).toHaveCount(0);
     await expect(user.handles).toHaveCount(0);
-    await expect(user.splitControl).toHaveCount(0);
-    await expect(user.blocks).toHaveCount(0);
-    await expect(user.strip.getByRole('img')).toHaveCount(5);
+    await expect(user.addPeriodButton).toHaveCount(0);
+    await expect(user.blocks).toHaveCount(5);
+    await expect(user.blocks.first()).toBeDisabled();
+    await expect(user.gaps).toHaveCount(0);
   });
 });

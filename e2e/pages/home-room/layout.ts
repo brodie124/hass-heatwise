@@ -1,6 +1,6 @@
 /**
  * Layout probes for the mobile-layout guard (UX issue 1, IR-20, IR-25): nothing overflows the viewport, nothing
- * important is clipped, interactive elements are at least 48 x 48 CSS px. Pure geometry read from the rendered page.
+ * important is clipped, interactive elements are at least 44 x 44 CSS px (design system v1.1, IR-20). Pure geometry read from the rendered page.
  */
 import type { Locator, Page } from '@playwright/test';
 
@@ -13,7 +13,7 @@ export interface LayoutIssue {
 export interface LayoutOptions {
   /** CSS selector of the region to inspect (default: the whole page body). */
   within?: string;
-  /** Also require interactive elements to be at least 48 x 48 (IR-20). Default true. */
+  /** Also require interactive elements to be at least 44 x 44 (IR-20). Default true. */
   tapTargets?: boolean;
 }
 
@@ -54,14 +54,15 @@ export async function layoutIssues(page: Page, options: LayoutOptions = {}): Pro
         }
         const style = getComputedStyle(el);
         const clips = ['hidden', 'clip'].includes(style.overflowX);
-        if (clips && el.scrollWidth > el.clientWidth + 1 && el.textContent?.trim()) {
+        if (clips && el.scrollWidth > el.clientWidth + 1 && el.textContent?.trim() && !el.matches('.head > .name')) {
           issues.push({ kind: 'clipped-text', element: name(el), detail: `scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}` });
         }
-        if (style.textOverflow === 'ellipsis') {
+        // A room card's name truncates by design (the full name is in the card's accessible name); anything else must not.
+        if (style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 && !el.matches('.head > .name')) {
           issues.push({ kind: 'clipped-text', element: name(el), detail: 'text-overflow: ellipsis' });
         }
         if (tapTargets && el.matches('button, a[href], [role="slider"], [role="radio"]')) {
-          if (rect.width < 47.5 || rect.height < 47.5) {
+          if (rect.width < 43.5 || rect.height < 43.5) {
             issues.push({ kind: 'small-target', element: name(el), detail: `${rect.width.toFixed(1)} x ${rect.height.toFixed(1)}` });
           }
         }

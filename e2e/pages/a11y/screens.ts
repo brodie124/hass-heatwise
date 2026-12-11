@@ -48,19 +48,22 @@ export const SCREENS: readonly ScreenCase[] = [
     },
   },
   {
-    name: 'Schedule week',
-    role: 'admin',
-    open: async (page, ids) => {
-      await new SchedulePage(page, ids.Study, 'Study').open();
-    },
-  },
-  {
-    name: 'Schedule day',
+    name: 'Schedule',
     role: 'admin',
     open: async (page, ids) => {
       const schedule = new SchedulePage(page, ids.Study, 'Study');
-      await schedule.open('mon');
-      await expect(schedule.handles.first()).toBeVisible();
+      await schedule.open();
+      await expect(schedule.weekOverview).toBeVisible();
+    },
+  },
+  {
+    name: 'Schedule period selected',
+    role: 'admin',
+    open: async (page, ids) => {
+      const schedule = new SchedulePage(page, ids.Study, 'Study');
+      await schedule.open();
+      await schedule.blocks.first().click();
+      await expect(schedule.handles).toHaveCount(2);
     },
   },
   {

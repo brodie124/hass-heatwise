@@ -273,7 +273,7 @@ test.describe('S-02 Room detail: the dial', { tag: '@e2e' }, () => {
       const scheduled = (await room.target()) as number;
       await ha.rest.setClimateTarget(THERMOSTATS.study.climate, scheduled - 2);
 
-      await expect(room.status).toContainText('Manual – set in Home Assistant', { timeout: 30_000 });
+      await expect(room.status).toContainText('Manual in HA', { timeout: 30_000 });
       await room.expectTarget(scheduled - 2);
       await expect(room.resumeButton).toBeVisible();
       const state = await world.expectOverride('Study', { source: 'external', target: scheduled - 2 });

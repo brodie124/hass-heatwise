@@ -33,7 +33,7 @@ export class ErrorPages {
   }
 
   get backToHome(): Locator {
-    return this.shell.main.getByRole('link', { name: 'Back to Home' });
+    return this.shell.main.getByRole('link', { name: 'Back to Home' }).filter({ hasText: 'Back to Home' });
   }
 
   get roomGoneHeading(): Locator {
