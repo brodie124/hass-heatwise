@@ -2,11 +2,13 @@ import { ActivatedRouteSnapshot, ViewTransitionInfo } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import {
   NAV_ATTRIBUTE,
+  PageScroll,
   createViewTransitionHandler,
   navigationDirection,
   pathDepth,
   shouldSkipViewTransition,
   snapshotPath,
+  urlPath,
   withPageTransitions,
 } from './app-view-transitions';
 
@@ -139,32 +141,46 @@ describe('view transitions', () => {
       expect(el.style.getPropertyValue('--hw-nav-width')).toBe('');
     });
 
-    it('starts a forward page at the top and restores the scroll of the page it goes back to', async () => {
+    it('the transition scrolls inside its update and claims the navigation', async () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.end('room/1');
+      win.scrollY = 300;
+      scroll.start(false);
       const el = document.createElement('div');
-      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-      const scrollY = vi.spyOn(window, 'scrollY', 'get');
-      const handler = createViewTransitionHandler(() => false, () => false, el);
-      scrollY.mockReturnValue(300);
-      const forward = info(root('room', '1'), root('room', '1', 'schedule'));
-      handler(forward);
-      await forward.transition.updateCallbackDone;
-      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
-      scrollY.mockReturnValue(50);
-      const back = info(root('room', '1', 'schedule'), root('room', '1'));
-      handler(back);
-      await back.transition.updateCallbackDone;
-      expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
-      scrollTo.mockRestore();
-      scrollY.mockRestore();
+      const i = info(root('room', '1'), root('room', '1', 'schedule'));
+      createViewTransitionHandler(() => false, () => false, el, scroll)(i);
+      expect(win.scrollTo).not.toHaveBeenCalled();
+      await i.transition.updateCallbackDone;
+      expect(win.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+      scroll.end('room/1/schedule');
+      expect(win.scrollTo).toHaveBeenCalledOnce();
     });
 
-    it('does not touch the scroll for query-only changes', async () => {
-      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-      const i = info(root('room', '1'), root('room', '1'));
-      createViewTransitionHandler(() => false, () => false, document.createElement('div'))(i);
+    it('a back transition restores the scroll of the page it returns to, also with reduced motion', async () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.end('room/1');
+      win.scrollY = 300;
+      scroll.start(false);
+      scroll.end('room/1/schedule');
+      scroll.start(false);
+      const i = info(root('room', '1', 'schedule'), root('room', '1'));
+      createViewTransitionHandler(() => true, () => false, document.createElement('div'), scroll)(i);
       await i.transition.updateCallbackDone;
-      expect(scrollTo).not.toHaveBeenCalled();
-      scrollTo.mockRestore();
+      expect(win.scrollTo).toHaveBeenLastCalledWith(0, 300);
+    });
+
+    it('does not claim or scroll for query-only changes', async () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.end('room/1');
+      scroll.start(false);
+      const i = info(root('room', '1'), root('room', '1'));
+      createViewTransitionHandler(() => false, () => false, document.createElement('div'), scroll)(i);
+      await i.transition.updateCallbackDone;
+      scroll.end('room/1');
+      expect(win.scrollTo).not.toHaveBeenCalled();
     });
 
     it('is back for a shallower route', () => {
@@ -220,4 +236,87 @@ describe('view transitions', () => {
     const second = factory({ get: (token: unknown) => (token === undefined ? undefined : { startViewTransition: undefined }) }, root('a'), root('b'), false);
     expect(second === undefined || second instanceof Promise).toBe(true);
   });
+
+  describe('PageScroll (navigations without a transition)', () => {
+    it('does not scroll the first navigation (the browser restores a reload)', () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.start(false);
+      scroll.end('');
+      expect(win.scrollTo).not.toHaveBeenCalled();
+      expect(win.history.scrollRestoration).toBe('auto');
+    });
+
+    it('goes to the top on forward and restores on back (popstate or not)', () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.end('');
+      win.scrollY = 500;
+      scroll.start(false);
+      scroll.end('room/1');
+      expect(win.scrollTo).toHaveBeenLastCalledWith(0, 0);
+      win.scrollY = 20;
+      scroll.start(true);
+      scroll.end('');
+      expect(win.scrollTo).toHaveBeenLastCalledWith(0, 500);
+    });
+
+    it('restores for a sibling reached through popstate and goes to the top otherwise', () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.end('room/1');
+      win.scrollY = 80;
+      scroll.start(false);
+      scroll.end('room/2');
+      expect(win.scrollTo).toHaveBeenLastCalledWith(0, 0);
+      scroll.start(true);
+      scroll.end('room/1');
+      expect(win.scrollTo).toHaveBeenLastCalledWith(0, 80);
+    });
+
+    it('does not scroll when only the query changes, also on popstate', () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.end('room/1');
+      win.scrollY = 120;
+      scroll.start(true);
+      scroll.end('room/1');
+      expect(win.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('takes the browser scroll restoration over from the second navigation and gives it back on pagehide', () => {
+      const win = fakeWindow();
+      const scroll = new PageScroll(win);
+      scroll.start(false);
+      scroll.end('');
+      expect(win.history.scrollRestoration).toBe('auto');
+      scroll.start(false);
+      expect(win.history.scrollRestoration).toBe('manual');
+      scroll.watch({ events: { subscribe: () => undefined } } as never);
+      win.fire('pagehide');
+      expect(win.history.scrollRestoration).toBe('auto');
+      win.fire('pageshow', { persisted: true });
+      expect(win.history.scrollRestoration).toBe('manual');
+    });
+
+    it('does not touch the real history (no leak between specs)', () => {
+      expect(window.history.scrollRestoration).not.toBe('manual');
+    });
+
+    it('urlPath drops the query and fragment', () => {
+      expect(urlPath('/room/1?x=1#a')).toBe('room/1');
+      expect(urlPath('/')).toBe('');
+    });
+  });
 });
+
+function fakeWindow() {
+  const listeners = new Map<string, (e: unknown) => void>();
+  return {
+    scrollY: 0,
+    scrollTo: vi.fn(),
+    history: { scrollRestoration: 'auto' as ScrollRestoration },
+    addEventListener: (type: string, fn: (e: unknown) => void) => listeners.set(type, fn),
+    fire: (type: string, event: unknown = {}) => listeners.get(type)?.(event),
+  } as unknown as Window & { scrollY: number; fire: (type: string, event?: unknown) => void };
+}
