@@ -167,6 +167,36 @@ async def test_manual_away_holds_across_arriving_until_next_change(
     assert glob["mode"] == "home" and glob["mode_source"] == "presence"
 
 
+async def test_mode_auto_returns_to_presence_and_persists(
+    hass, hass_storage, sim, freezer
+):
+    """FR-312: mode/auto drops the manual hold; the mode follows the house."""
+    env = await _env(hass, hass_storage, sim, freezer)
+    await _all_leave(hass, env)
+    env.service.set_mode("home", env.ctx())  # manual Home although everyone is away
+    await env.advance(seconds=1)
+    assert env.data["global"]["mode_source"] == "manual"
+
+    result = env.service.set_mode_auto(env.ctx())
+    await env.advance(seconds=1)
+    glob = env.data["global"]
+    assert glob["mode"] == "away" and glob["mode_source"] == "presence"
+    assert result["global_state"]["mode_source"] == "presence"
+    assert _state(env)["reason_text_key"] == "everyone_away"
+
+    # presence drives it again: someone comes home -> Home
+    _person(hass, A, "home")
+    await env.advance(seconds=2)
+    assert env.data["global"]["mode"] == "home"
+
+    # Off is left too: automatic follows who is home
+    env.service.set_mode("off", env.ctx())
+    env.service.set_mode_auto(env.ctx())
+    await env.advance(seconds=1)
+    glob = env.data["global"]
+    assert glob["mode"] == "home" and glob["mode_source"] == "presence"
+
+
 async def test_manual_hold_ends_the_running_arrival_lift(
     hass, hass_storage, sim, freezer
 ):

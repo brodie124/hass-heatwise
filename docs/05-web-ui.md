@@ -47,7 +47,7 @@ Screen IDs (`S-xx`) are used in [Navigation](#navigation), [Data flow](#data-flo
 **Content ([DC-3](design-constraints.md#dc-3)):**
 
 - A **large title** "Home" with the **settings icon** on the same row. For admins the icon carries a red dot when there are pending prompts (new thermostats, data reset).
-- **Global mode control** under the title: a three-segment control **Home | Away | Off** ([global mode](00-overview.md#glossary)). In MVP only **Home | Off** are shown. The **Away** segment appears in P2 ([Phasing](#phasing)). A one-line caption under the control says where the current state came from (for example "Everyone is away"). The text comes from the server ([09 – Presence and away](09-control-logic.md#presence-and-away)). **"Use automatic" is not offered** next to a manual mode caption: the backend has no command that hands the mode back to presence, and the UI does not invent one.
+- **Global mode control** under the title: a three-segment control **Home | Away | Off** ([global mode](00-overview.md#glossary)). In MVP only **Home | Off** are shown. The **Away** segment appears in P2 ([Phasing](#phasing)). A one-line caption under the control says where the current state came from (for example "Everyone is away"). The text comes from the server ([09 – Presence and away](09-control-logic.md#presence-and-away)). **"Use automatic"** (13/600, accent colour, 44 px hit area, caption row at least 32 px tall) sits at the right of the caption row exactly while the caption says "Set manually" and the user may control. It sends `heatwise/mode/auto`, which ends the manual hold ([FR-312](03-functional-requirements.md)) and hands the mode back to presence; the control pulses until the server answers, the caption then reads "Automatic, follows who's home", and a failure shows an error toast and leaves the manual caption.
 - A **"N rooms on manual" row with Resume all**, shown between the mode control and the list **only from 2 manual rooms**. With exactly one manual room the row is not shown, because that room's own card already carries Resume schedule ([03 §6](03-tado-app-analysis.md#6-resume-schedule)).
 - **Room list**: one **room card** per active room, in the admin-defined order, the whole card linking to S-02. A card has three rows:
   1. the room name, then chips (never wrapping; the name truncates), then a chevron;
@@ -86,7 +86,7 @@ Humidity on the card is the small droplet value only. Battery, history sparkline
 │ ┌──────────┬──────────┬──────────┐     │
 │ │  ● Home  │   Away   │   Off    │     │  ← global mode
 │ └──────────┴──────────┴──────────┘     │
-│ Set manually                           │  ← caption (no "Use automatic")
+│ Set manually                           │  ← caption + "Use automatic" at the right
 │ ✋ 2 rooms on manual      Resume all   │  ← only from 2 manual rooms
 │ ┌────────────────────────────────────┐ │
 │ │ Living room  [✋ Manual]         › │ │
@@ -524,7 +524,7 @@ Rules are numbered (`IR-xx`) so requirements and tests can cite them. All numeri
 - **IR-06 Optimistic UI with rollback.** After sending, the UI shows the new value at once with a subtle "sending" indicator. When the server's state for that room arrives after the command's success result, it replaces the optimistic value. If the command fails, times out (10 s) or is rejected with `ERR_CONNECTION_LOST`, the UI **rolls back** to the last server state and shows a toast: "Not sent – Living room is still 21°". The UI must not retry control commands automatically. Dropping a command is safer than applying it late (the same principle as [DC-5](design-constraints.md#dc-5): control commands are never queued).
 - **IR-07 One command in flight per room.** A newer value for the same room waits until the previous command resolves, then only the latest value is sent.
 - **IR-08 No control while not live.** In the reconnecting, unreachable, stale and signed-out states ([UI states](#ui-states)), all controls (dial, Resume, Boost, global mode, schedule save, admin actions) are disabled. The library itself would hold calls made while disconnected until the reconnect ([home-assistant-js-websocket connection.ts](https://raw.githubusercontent.com/home-assistant/home-assistant-js-websocket/master/lib/connection.ts), Verified, accessed 2026-11-21). The UI must not rely on that, so that a control command is never applied late.
-- **IR-09 Contextual actions only.** Resume schedule appears only while a room is overridden. Resume all appears only from 2 manual rooms. "Keep this until" appears only while the room is overridden. Boost shows its remaining time while active. "Use automatic" is not offered, because there is no backend command for it.
+- **IR-09 Contextual actions only.** Resume schedule appears only while a room is overridden. Resume all appears only from 2 manual rooms. "Keep this until" appears only while the room is overridden. Boost shows its remaining time while active. "Use automatic" appears only beside the "Set manually" caption (`heatwise/mode/auto`).
 - **IR-10 Global Off has undo, not a confirmation.** Choosing Off applies at once and shows a "Heating off" toast with Undo for 8 s. Undo restores the previous global mode. Away and Home apply without confirmation.
 - **IR-26 "Keep this until" (S-02).** The picker never interrupts a change: release-to-commit (IR-02) and debouncing (IR-03) are unchanged, and a change is sent with whatever end the chip shows at that moment.
   - The row is shown only while an override is active, and shows that override's end. Before the first change the end is the room's override policy and is not shown.
@@ -852,7 +852,7 @@ The command catalogue (names, parameters, results, errors, permissions) is owned
 
 | Screen | Reads | Writes / actions |
 |---|---|---|
-| S-01 Home | `heatwise/subscribe` | `heatwise/mode/set` (global mode; any user), `heatwise/overrides/resume_all` (Resume all; any user) |
+| S-01 Home | `heatwise/subscribe` | `heatwise/mode/set` (global mode; any user), `heatwise/mode/auto` (Use automatic; any user), `heatwise/overrides/resume_all` (Resume all; any user) |
 | S-02 Room detail | `heatwise/subscribe` (room slice) | `heatwise/rooms/override/set` (target or Off; optional `end` from "Keep this until", IR-26), `heatwise/rooms/override/resume`, `heatwise/rooms/boost/start` (any user) |
 | S-03 Schedule | `heatwise/schedules/get` | `heatwise/schedules/set` (Admin; whole schedule; with `expected_revision`, `revision_conflict` on a concurrent change) |
 | S-04 History | Room entity IDs from the snapshot; HA `history/history_during_period` and `recorder/statistics_during_period` (Verified to exist and be readable by non-admins: [history websocket_api.py](https://github.com/home-assistant/core/blob/dev/homeassistant/components/history/websocket_api.py), [recorder websocket_api.py](https://github.com/home-assistant/core/blob/dev/homeassistant/components/recorder/websocket_api.py), accessed 2026-11-21) | None |

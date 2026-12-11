@@ -50,6 +50,30 @@ test.describe('S-01 Home controls', { tag: '@e2e' }, () => {
   );
 
   /**
+   * @scenario Use automatic hands the mode back to presence
+   * @given the mode was set by hand (caption "Set manually")
+   * @when the admin taps "Use automatic"
+   * @then the caption becomes "Automatic, follows who's home", the action disappears and the mode is Home again
+   */
+  test(
+    'Use automatic ends the manual hold and the caption follows presence (FR-312, IR-09)',
+    { tag: '@critical' },
+    async ({ home, world }) => {
+      await home.goto();
+      await home.chooseMode('Off');
+      await expect(home.modeCaption).toHaveText('Set manually');
+      await expect(home.useAutomatic).toBeVisible();
+
+      await home.useAutomatic.click();
+
+      await expect(home.useAutomatic).toBeHidden();
+      await expect(home.modeCaption).toHaveText('Automatic, follows who’s home');
+      await expect(home.modeOption('Home')).toHaveAttribute('aria-checked', 'true');
+      expect(await world.globalMode()).toBe('home');
+    },
+  );
+
+  /**
    * @scenario The Undo is offered for 8 seconds only
    * @when the admin chooses Off and does nothing else
    * @then the toast disappears after about 8 s and the heating stays off

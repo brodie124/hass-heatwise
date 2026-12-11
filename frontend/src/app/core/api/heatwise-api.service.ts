@@ -184,6 +184,11 @@ export class HeatwiseApiService {
     return this.send<GlobalStateResult>('heatwise/mode/set', { mode }, 'write');
   }
 
+  // Ends the manual hold: the mode goes back to following who is home (FR-312).
+  public setModeAutoAsync(): Promise<ApiResult<GlobalStateResult>> {
+    return this.send<GlobalStateResult>('heatwise/mode/auto', {}, 'write');
+  }
+
   // --- Settings and notices -------------------------------------------------------------------------------
 
   public getSettingsAsync(): Promise<ApiResult<SettingsResult>> {
@@ -279,7 +284,9 @@ export class HeatwiseApiService {
     }
   }
 
-  private async refreshRoleFlagsAsync(connection: NonNullable<ReturnType<ConnectionService['connection']>>): Promise<void> {
+  private async refreshRoleFlagsAsync(
+    connection: NonNullable<ReturnType<ConnectionService['connection']>>,
+  ): Promise<void> {
     try {
       this._store.applySnapshot(await connection.sendMessagePromise<Snapshot>({ type: 'heatwise/state/get' }));
     } catch {

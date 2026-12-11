@@ -56,6 +56,7 @@ export class HomePageComponent {
   private readonly _roomCommands = inject(RoomCommandService);
 
   private readonly _resumingAll = signal(false);
+  private readonly _switchingAutomatic = signal(false);
   private readonly _modeControl = viewChild(SegmentedControlComponent);
 
   protected readonly s = inject(STRINGS);
@@ -81,8 +82,7 @@ export class HomePageComponent {
   ];
 
   // One line under the control, worded from the server's `reason_text_key` and `mode_source` (IR-01: nothing is derived
-  // here). The design's "Use automatic" action has no server command behind it yet (every mode set is a manual hold,
-  // FR-312), so it is not offered.
+  // here). "Use automatic" sits beside the manual caption (see `useAutomaticLabel`).
   protected readonly caption = computed<string | null>(() => {
     const global = this._store.global();
     if (global === null)
@@ -105,6 +105,13 @@ export class HomePageComponent {
     return global.house_presence === 'arriving' ? this.s.home.captionArriving : this.s.home.captionAutomatic;
   });
 
+  // "Use automatic" ends the manual hold (`heatwise/mode/auto`, FR-312): offered exactly while the caption says "Set
+  // manually", and only to users who may control (same rule as the mode control itself).
+  protected readonly useAutomaticLabel = computed<string | null>(() =>
+    this.canAct() && this.caption() === this.s.home.captionSetManually ? this.s.home.useAutomatic : null,
+  );
+  protected readonly switchingAutomatic = this._switchingAutomatic.asReadonly();
+
   // Rooms with a manual change or Boost in force (the rule of each card's Resume schedule row).
   protected readonly overrideCount = computed(() => this.rooms().filter(room => hasResumableOverride(room)).length);
   // "N rooms on manual" + Resume all from two rooms on; a single manual room has its own Resume schedule row.
@@ -125,6 +132,10 @@ export class HomePageComponent {
   protected onModeChange(value: OptionValue): void {
     if (value === 'home' || value === 'away' || value === 'off')
       void this.changeModeAsync(value, true);
+  }
+
+  protected useAutomatic(): void {
+    void this.useAutomaticAsync();
   }
 
   protected resumeAll(): void {
@@ -186,6 +197,20 @@ export class HomePageComponent {
       send: () => this._api.resumeRoomAsync(room.room_id),
       onRollback: () => this._toast.show({ message: this.s.home.resumeRoomFailed(room.name), tone: 'alert' }),
     });
+  }
+
+  // The caption and mode change when the server's global state arrives; the control pulses meanwhile (IR-06).
+  private async useAutomaticAsync(): Promise<void> {
+    if (!this.canAct() || this.modeBusy() || this._switchingAutomatic())
+      return;
+
+    this._switchingAutomatic.set(true);
+    const result = await this._api.setModeAutoAsync();
+    this._switchingAutomatic.set(false);
+    if (result.ok)
+      this._store.applyGlobalState(result.value.global_state);
+    else
+      this._toast.show({ message: this.s.home.useAutomaticFailed, tone: 'alert' });
   }
 
   private async resumeAllAsync(): Promise<void> {

@@ -456,6 +456,10 @@ def _mode_set(call: Call) -> Any:
     return call.service.set_mode(call.msg["mode"], call.context)
 
 
+def _mode_auto(call: Call) -> Any:
+    return call.service.set_mode_auto(call.context)
+
+
 def _settings_get(call: Call) -> Any:
     result = call.service.get_settings()
     if not call.user.is_admin:
@@ -650,6 +654,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         TIER_CONTROL,
         _mode_set,
     )
+    reg(hass, "heatwise/mode/auto", {}, TIER_CONTROL, _mode_auto)
 
     # Settings and notices
     reg(hass, "heatwise/settings/get", {}, TIER_READ, _settings_get)

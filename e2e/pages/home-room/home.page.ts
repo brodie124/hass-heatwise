@@ -39,6 +39,16 @@ export class HomeScreen extends BasePage {
     return this.page.locator('hw-segmented-control').first();
   }
 
+  /** The 13 pt line under the control ("Set manually", "Automatic, follows who's home", ...). */
+  get modeCaption(): Locator {
+    return this.modeControlHost.locator('.caption-text');
+  }
+
+  /** "Use automatic" at the right of the caption row; present only while the caption says "Set manually" (IR-09). */
+  get useAutomatic(): Locator {
+    return this.page.getByRole('button', { name: 'Use automatic' });
+  }
+
   /** "Heating off" toast with its Undo (IR-10). */
   get heatingOffToast(): Locator {
     return this.shell.toast('Heating off');

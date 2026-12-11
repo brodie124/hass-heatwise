@@ -29,6 +29,13 @@ function makeApi() {
     setModeAsync: vi.fn((mode: 'home' | 'off') =>
       Promise.resolve(success<GlobalStateResult>({ global_state: makeGlobalState({ mode }) })),
     ),
+    setModeAutoAsync: vi.fn(() =>
+      Promise.resolve(
+        success<GlobalStateResult>({
+          global_state: makeGlobalState({ mode_source: 'presence', reason_text_key: null }),
+        }),
+      ),
+    ),
     resumeAllAsync: vi.fn(() => Promise.resolve(success({ resumed: [
       'r1',
     ] }))),
@@ -793,9 +800,77 @@ describe('mode control caption', () => {
     expect(caption(arriving.el)).toBe('Someone is on the way home');
   });
 
-  it('offers no "Use automatic" action: the server has no command for it (every mode set is a manual hold)', async () => {
-    const { el } = await setup(rooms(makeRoomState('a', 'Room')));
-    expect(el.querySelector('.caption-action')).toBeNull();
+  describe('Use automatic (FR-312)', () => {
+    const action = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.caption-action');
+
+    it('is offered at the right of the caption exactly while the caption says "Set manually"', async () => {
+      const { el, store, fixture } = await setup(rooms(makeRoomState('a', 'Room')));
+      expect(caption(el)).toBe('Set manually');
+      expect(action(el)?.textContent?.trim()).toBe('Use automatic');
+
+      store.applyGlobalState(makeGlobalState({ mode_source: 'presence', reason_text_key: null }));
+      fixture.detectChanges();
+      expect(action(el)).toBeNull();
+    });
+
+    it('is hidden for the automatic captions', async () => {
+      const { el } = await setup({
+        global: makeGlobalState({ mode: 'away', mode_source: 'presence', reason_text_key: 'everyone_away' }),
+        ...rooms(makeRoomState('a', 'Room')),
+      });
+      expect(action(el)).toBeNull();
+    });
+
+    it('calls heatwise/mode/auto, then shows the automatic caption and no action', async () => {
+      const { el, api, flush } = await setup(rooms(makeRoomState('a', 'Room')));
+      (action(el) as HTMLButtonElement).click();
+      await flush();
+
+      expect(api.setModeAutoAsync).toHaveBeenCalledTimes(1);
+      expect(api.setModeAsync).not.toHaveBeenCalled();
+      expect(caption(el)).toBe('Automatic, follows who’s home');
+      expect(action(el)).toBeNull();
+    });
+
+    it('pulses the control and ignores a second tap while the command is in flight', async () => {
+      const { el, api, flush } = await setup(rooms(makeRoomState('a', 'Room')));
+      let release: (value: unknown) => void = () => undefined;
+      api.setModeAutoAsync.mockImplementationOnce(
+        () => new Promise(resolve => void (release = resolve)) as never,
+      );
+      (action(el) as HTMLButtonElement).click();
+      await flush();
+      expect((el.querySelector('hw-segmented-control') as HTMLElement).classList.contains('hw-pending')).toBe(true);
+      (action(el) as HTMLButtonElement).click();
+      await flush();
+      expect(api.setModeAutoAsync).toHaveBeenCalledTimes(1);
+
+      release(success<GlobalStateResult>({ global_state: makeGlobalState({ mode_source: 'presence' }) }));
+      await flush();
+      expect((el.querySelector('hw-segmented-control') as HTMLElement).classList.contains('hw-pending')).toBe(false);
+    });
+
+    it('keeps the manual caption and shows an error toast when the command fails', async () => {
+      const { el, api, toast, flush } = await setup(rooms(makeRoomState('a', 'Room')));
+      api.setModeAutoAsync.mockResolvedValueOnce(failure('unknown_error'));
+      (action(el) as HTMLButtonElement).click();
+      await flush();
+
+      expect(caption(el)).toBe('Set manually');
+      expect(action(el)).not.toBeNull();
+      expect(toast.toasts().map(t => t.message)).toEqual([
+        'Could not switch to automatic. Try again.',
+      ]);
+    });
+
+    it('is not offered to a read-only user', async () => {
+      const { el } = await setup({
+        user: { id: 'u', is_admin: false, can_control: false },
+        ...rooms(makeRoomState('a', 'Room')),
+      });
+      expect(caption(el)).toBe('Set manually');
+      expect(action(el)).toBeNull();
+    });
   });
 });
 
