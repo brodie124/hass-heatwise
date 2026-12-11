@@ -311,6 +311,7 @@ export class ConnectionService {
           connection,
           storage: localStore(),
           unavailableForMs: now - this._unavailableSince,
+          now,
         }));
     if (this._connection() !== connection) {
       return; // Torn down or replaced while asking Home Assistant.

@@ -10,7 +10,7 @@ import { makeSnapshot } from '../testing/fixtures';
 import { UiStateService } from '../ui-state/ui-state.service';
 import { UI_BUILD_VERSION } from '../version';
 import { PING_INTERVAL_MS, ConnectionService } from './connection.service';
-import { SEEN_LOADED_KEY, STARTING_GRACE_MS, STARTING_RETRY_MS } from './starting-detection';
+import { SEEN_LOADED_KEY, SEEN_LOADED_MAX_AGE_MS, STARTING_GRACE_MS, STARTING_RETRY_MS } from './starting-detection';
 import { VersionEndpointService, VersionFetchResult } from './version-endpoint.service';
 
 // Committed sources hold the 0.0.0-dev placeholder; pin a release-like UI version for the version guard.
@@ -260,7 +260,7 @@ describe('FR-814 / FR-815 / FR-527 connection service', () => {
     });
 
     it('running HA and no entry -> NotSetUp, even if this browser saw Heatwise before', async () => {
-      localStorage.setItem(SEEN_LOADED_KEY, '1');
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now()));
       const h = setup({ version: { kind: 'not-found' } });
       h.connection.entries = [];
       await h.service.startAsync();
@@ -277,13 +277,59 @@ describe('FR-814 / FR-815 / FR-527 connection service', () => {
     });
 
     it('non-admin who saw Heatwise before -> Starting within the grace period, NotSetUp after it', async () => {
-      localStorage.setItem(SEEN_LOADED_KEY, '1');
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now()));
       const h = setup({ version: { kind: 'not-found' } });
       await h.service.startAsync();
       expect(h.ui.state()).toBe('starting');
 
       await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS + STARTING_RETRY_MS);
       expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('a loaded component that does not answer is Starting only within the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'RUNNING', components: [
+        'heatwise',
+      ] };
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS + STARTING_RETRY_MS);
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('a long setup_retry entry is Starting only within the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.entries = [
+        { domain: 'heatwise', state: 'setup_retry', disabled_by: null },
+      ];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS + STARTING_RETRY_MS);
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('HA core not RUNNING stays Starting beyond the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'STARTING', components: [] };
+      await h.service.startAsync();
+      await vi.advanceTimersByTimeAsync(STARTING_GRACE_MS * 3);
+      expect(h.ui.state()).toBe('starting');
+    });
+
+    it('a seen-before flag older than 7 days does not count', async () => {
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now() - SEEN_LOADED_MAX_AGE_MS - 1000));
+      const h = setup({ version: { kind: 'not-found' } });
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('every successful handshake refreshes the seen-before timestamp', async () => {
+      localStorage.setItem(SEEN_LOADED_KEY, String(Date.now() - 1000));
+      const before = Number(localStorage.getItem(SEEN_LOADED_KEY));
+      const h = setup();
+      await vi.advanceTimersByTimeAsync(5000);
+      await h.service.startAsync();
+      expect(Number(localStorage.getItem(SEEN_LOADED_KEY))).toBeGreaterThan(before);
     });
 
     it('never seen, HA running, no information -> NotSetUp', async () => {

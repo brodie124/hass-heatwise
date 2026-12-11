@@ -19,8 +19,12 @@ export function markSeenLoaded(store: StorageLike | null, now: number): void {
   writeItem(store, SEEN_LOADED_KEY, String(now));
 }
 
-export function hasSeenLoaded(store: StorageLike | null): boolean {
-  return readItem(store, SEEN_LOADED_KEY) !== null;
+// The flag holds the time Heatwise last answered; older than SEEN_LOADED_MAX_AGE_MS it no longer counts.
+export const SEEN_LOADED_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function hasSeenLoaded(store: StorageLike | null, now: number): boolean {
+  const seenAt = Number(readItem(store, SEEN_LOADED_KEY));
+  return Number.isFinite(seenAt) && seenAt > 0 && now - seenAt < SEEN_LOADED_MAX_AGE_MS;
 }
 
 interface HaConfig {
@@ -57,26 +61,31 @@ export interface StartingInputs {
   storage: StorageLike | null;
   // Time since Heatwise was first seen unavailable in this episode.
   unavailableForMs: number;
+  now: number;
 }
 
 // Decides "starting" vs "not set up" for an unavailable Heatwise, from the strongest signal to the weakest:
-//  1. get_config `state` (HA core: NOT_RUNNING / STARTING / RUNNING / STOPPING ...) is not RUNNING;
-//  2. HA is running: `heatwise` already in `components`, or (admin) its config entry is being set up / not loaded yet;
-//     no entry, or a disabled one, means really not set up;
-//  3. memory: loaded in this browser before and still within the grace period.
+//  1. get_config `state` (HA core: NOT_RUNNING / STARTING / RUNNING / STOPPING ...) is not RUNNING: no time limit;
+//  2. HA is running: `heatwise` already in `components`, or (admin) its config entry is being set up / not loaded yet,
+//     both only within the grace period; no entry, or a disabled one, means really not set up;
+//  3. memory: loaded in this browser within the last 7 days and still within the grace period.
 export async function isHeatwiseStartingAsync(input: StartingInputs): Promise<boolean> {
   const config = await readHaConfigAsync(input.connection);
   if (typeof config?.state === 'string' && config.state !== 'RUNNING') {
     return true;
   }
+  const withinGrace = input.unavailableForMs < STARTING_GRACE_MS;
   if (Array.isArray(config?.components) && config.components.includes('heatwise')) {
-    return true;
+    return withinGrace;
   }
   const entries = await readEntriesAsync(input.connection);
   if (entries !== null) {
-    return entries.some(
-      entry => entry.disabled_by == null && typeof entry.state === 'string' && LOADING_ENTRY_STATES.has(entry.state),
+    return (
+      withinGrace
+      && entries.some(
+        entry => entry.disabled_by == null && typeof entry.state === 'string' && LOADING_ENTRY_STATES.has(entry.state),
+      )
     );
   }
-  return hasSeenLoaded(input.storage) && input.unavailableForMs < STARTING_GRACE_MS;
+  return withinGrace && hasSeenLoaded(input.storage, input.now);
 }

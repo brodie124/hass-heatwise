@@ -94,9 +94,10 @@ test.describe('States', { tag: ['@e2e', '@visual', '@critical'] }, () => {
   /**
    * @scenario Heatwise is not set up
    * @given the Heatwise config entry is disabled
-   * @then the "not set up" screens of an admin and a non-admin match their baselines
+   * @then the "not set up" screen of an admin and the "starting" screen of a non-admin who used the app before
+   *       (no config entry access, seen-before flag within the grace period) match their baselines
    */
-  test('Not set up: admin and non-admin screens (S-08, FR-528)', async ({ shotPage, ha, world, look }) => {
+  test('Not set up (admin) and starting (non-admin) screens (S-08, FR-528)', async ({ shotPage, ha, world, look }) => {
     const user = await shotPage('user');
     const states = new SetupStatesPage(user);
     await states.goto();
@@ -105,8 +106,8 @@ test.describe('States', { tag: ['@e2e', '@visual', '@critical'] }, () => {
     await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
     try {
       await user.reload();
-      await expect(states.notSetUpUser).toBeVisible();
-      await look.snap(user, 'not-set-up-user');
+      await expect(states.starting).toBeVisible();
+      await look.snap(user, 'starting-user');
       const admin = await shotPage('admin');
       const adminStates = new SetupStatesPage(admin);
       await adminStates.goto();
