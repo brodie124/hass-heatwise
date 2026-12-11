@@ -531,6 +531,19 @@ async def test_mode_set(env, user_ws, admin_ws):
     )
 
 
+async def test_mode_auto(env, user_ws, admin_ws):
+    """FR-312: mode/auto ends a manual hold and hands the mode back to presence."""
+    off = (await ok(user_ws, "heatwise/mode/set", mode="off"))["global_state"]
+    assert off["mode"] == "off" and off["mode_source"] == "manual"
+    auto = (await ok(user_ws, "heatwise/mode/auto"))["global_state"]
+    assert auto["mode"] == "home" and auto["mode_source"] == "presence"
+    # already automatic: a no-op that still answers with the state
+    again = (await ok(admin_ws, "heatwise/mode/auto"))["global_state"]
+    assert again["mode"] == "home" and again["mode_source"] == "presence"
+    state = await ok(user_ws, "heatwise/state/get")
+    assert state["global"]["mode_source"] == "presence"
+
+
 # --- settings and notices ----------------------------------------------------------------------
 
 
@@ -688,6 +701,7 @@ CONTROL_COMMANDS: list[tuple[str, dict[str, Any]]] = [
     ("heatwise/rooms/boost/start", {}),
     ("heatwise/overrides/resume_all", None),
     ("heatwise/mode/set", None),
+    ("heatwise/mode/auto", None),
 ]
 
 
@@ -722,6 +736,7 @@ async def test_not_loaded_without_entry(env, admin_ws):
         ("heatwise/rooms/list", {}),
         ("heatwise/rooms/override/set", {"room_id": "x", "target": 20}),
         ("heatwise/mode/set", {"mode": "off"}),
+        ("heatwise/mode/auto", {}),
         ("heatwise/settings/get", {}),
         ("heatwise/suggestions/list", {}),
     ):

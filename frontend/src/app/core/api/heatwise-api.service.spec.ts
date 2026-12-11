@@ -70,6 +70,12 @@ describe('FR-514 / FR-526 / NFR-514 typed WebSocket API service', () => {
     expect(send).toHaveBeenCalledWith({ type: 'heatwise/mode/set', mode: 'away' });
   });
 
+  it('FR-312: Use automatic sends mode/auto with no mode', async () => {
+    const { api, send } = setup(true, vi.fn().mockResolvedValue({ global_state: {} }));
+    await api.setModeAutoAsync();
+    expect(send).toHaveBeenCalledWith({ type: 'heatwise/mode/auto' });
+  });
+
   it('IR-26: omits `end` when the picker is at the room default', async () => {
     const { api, send } = setup(true, vi.fn().mockResolvedValue({ room_state: {} }));
     await api.setOverrideAsync('r1', 20);

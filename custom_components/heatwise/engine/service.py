@@ -47,6 +47,7 @@ Method index (04 command -> method; all return the 04 result object as a ``dict`
 ``heatwise/overrides/resume_all`` :meth:`HeatwiseService.resume_all`
 ``heatwise/rooms/boost/start``  :meth:`HeatwiseService.start_boost`
 ``heatwise/mode/set``           :meth:`HeatwiseService.set_mode`
+``heatwise/mode/auto``          :meth:`HeatwiseService.set_mode_auto`
 ``heatwise/settings/get``       :meth:`HeatwiseService.get_settings`
 ``heatwise/settings/set``       :meth:`HeatwiseService.set_settings`
 ``heatwise/notices/ack``        :meth:`HeatwiseService.ack_notice`
@@ -78,6 +79,7 @@ from ..const import (
     MIN_CLIENT_API_VERSION,
     ConfigChangeKind,
     GlobalMode,
+    HousePresence,
     ModeSource,
     NoticeId,
     OverridePolicyType,
@@ -557,6 +559,41 @@ class HeatwiseService:
                     self._c.hub.global_changed()
 
         # While rooms are still being reconciled the change waits for them (FR-233).
+        self._control(None, apply, context)
+        return {"global_state": dict(self._c.builder.global_state())}
+
+    def set_mode_auto(self, context: Context | None = None) -> dict[str, Any]:
+        """``heatwise/mode/auto`` -> ``{global_state}`` (``mode_source = presence``).
+
+        Ends a manual hold (FR-312) and hands the mode back to presence. The mode is
+        what presence would pick now: Away when the house is away (or arriving while
+        already Away, which the arrival lift then handles), else Home. Off is left
+        by this too: automatic means following who is home. A no-op when the mode is
+        already presence-driven.
+        """
+
+        def apply() -> None:
+            glob = self._data["global"]
+            if glob["mode_source"] == ModeSource.PRESENCE.value:
+                return
+            old = GlobalMode(glob["mode"])
+            house = self._c.house_presence
+            away = house is HousePresence.AWAY or (
+                house is HousePresence.ARRIVING and old is GlobalMode.AWAY
+            )
+            new = GlobalMode.AWAY if away else GlobalMode.HOME
+            glob["mode_source"] = ModeSource.PRESENCE.value
+            glob["changed_by_user_id"] = self._uid(context)
+            if old != new:
+                glob["mode"] = new.value
+                glob["changed_at"] = self._now_iso()
+                self._c.runtime.async_schedule_save()
+                self._c.overrides.clear_for_mode_change(old, new)
+            else:
+                self._c.runtime.async_schedule_save()
+            # The arrival lift may start now (presence-sourced Away while arriving).
+            self._c.mode_changed(context)
+
         self._control(None, apply, context)
         return {"global_state": dict(self._c.builder.global_state())}
 

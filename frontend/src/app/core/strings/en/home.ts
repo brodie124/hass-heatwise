@@ -24,6 +24,8 @@ export const HOME_STRINGS = {
   captionEveryoneAway: 'Everyone’s away',
   captionSomeoneArriving: 'Someone is on the way home, following schedule',
   captionSetManually: 'Set manually',
+  useAutomatic: 'Use automatic',
+  useAutomaticFailed: 'Could not switch to automatic. Try again.',
   captionArriving: 'Someone is on the way home',
   captionAutomatic: 'Automatic, follows who’s home',
   // Presence chip in the name row (neutral, house icon).

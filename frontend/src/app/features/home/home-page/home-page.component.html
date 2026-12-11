@@ -10,9 +10,11 @@
     [options]="modeOptions"
     [value]="mode()"
     [caption]="caption()"
-    [hwPending]="modePendingTone()"
-    [disabled]="!canAct() || modeBusy()"
+    [captionAction]="useAutomaticLabel()"
+    [hwPending]="modePendingTone() ?? (switchingAutomatic() ? 'neutral' : null)"
+    [disabled]="!canAct() || modeBusy() || switchingAutomatic()"
     (valueChange)="onModeChange($event)"
+    (captionActionClick)="useAutomatic()"
   />
 
   <h2 class="section-header">{{ s.home.roomsHeader }}</h2>
