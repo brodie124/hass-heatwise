@@ -20,12 +20,14 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withPageTransitions(),
     ),
-    providePageScroll(),
     // NAV-08: first of all, so its popstate listener runs before the router's (it hides the pop of its own history
     // entries from the router, which would otherwise cancel a navigation that waits on a "Discard changes?" dialog).
     provideAppInitializer(() => {
       inject(OverlayHistoryService);
     }),
+    // After the overlay history: this initializer injects the Router, and the router's popstate listener must not
+    // come before the overlay's (NAV-BUG-1 / NAV-BUG-2).
+    providePageScroll(),
     // Theme next, so there is no flash of the wrong theme.
     provideAppInitializer(() => inject(ThemeService).init()),
     // Awaited: the OAuth code exchange and the NAV-04 cleanup of the URL finish before the router starts.

@@ -112,3 +112,10 @@
   color: var(--hw-action);
   font: var(--hw-type-chip);
 }
+
+// On the pending tint the accent colour falls below 4.5:1 (IR-19): the action takes the caption colour, underlined so it
+// still reads as an action.
+:host(.hw-pending) .caption-action {
+  color: var(--hw-pending-caption);
+  text-decoration: underline;
+}

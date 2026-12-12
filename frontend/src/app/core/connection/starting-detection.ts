@@ -66,8 +66,9 @@ export interface StartingInputs {
 
 // Decides "starting" vs "not set up" for an unavailable Heatwise, from the strongest signal to the weakest:
 //  1. get_config `state` (HA core: NOT_RUNNING / STARTING / RUNNING / STOPPING ...) is not RUNNING: no time limit;
-//  2. HA is running: `heatwise` already in `components`, or (admin) its config entry is being set up / not loaded yet,
-//     both only within the grace period; no entry, or a disabled one, means really not set up;
+//  2. HA is running: (admin) its config entry is being set up / not loaded yet, or loaded while `heatwise` is in
+//     `components`; (non-admin, no entry access) `heatwise` in `components`; all only within the grace period; for an
+//     admin no entry, or a disabled one, means really not set up;
 //  3. memory: loaded in this browser within the last 7 days and still within the grace period.
 export async function isHeatwiseStartingAsync(input: StartingInputs): Promise<boolean> {
   const config = await readHaConfigAsync(input.connection);
@@ -75,17 +76,23 @@ export async function isHeatwiseStartingAsync(input: StartingInputs): Promise<bo
     return true;
   }
   const withinGrace = input.unavailableForMs < STARTING_GRACE_MS;
-  if (Array.isArray(config?.components) && config.components.includes('heatwise')) {
-    return withinGrace;
-  }
+  // An admin can read the config entry, which is the better signal: Home Assistant keeps `heatwise` in `components`
+  // after its entry was disabled or unloaded, so `components` alone would show "starting" for a disabled entry.
   const entries = await readEntriesAsync(input.connection);
   if (entries !== null) {
-    return (
-      withinGrace
-      && entries.some(
-        entry => entry.disabled_by == null && typeof entry.state === 'string' && LOADING_ENTRY_STATES.has(entry.state),
-      )
-    );
+    const live = entries.filter(entry => entry.disabled_by == null);
+    if (live.length === 0) {
+      return false;
+    }
+    if (live.some(entry => typeof entry.state === 'string' && LOADING_ENTRY_STATES.has(entry.state))) {
+      return withinGrace;
+    }
+    // Loaded (or failed) entry: only the component list can still say "on its way".
+    return withinGrace && Array.isArray(config?.components) && config.components.includes('heatwise')
+      && live.every(entry => entry.state === 'loaded');
+  }
+  if (Array.isArray(config?.components) && config.components.includes('heatwise')) {
+    return withinGrace;
   }
   return withinGrace && hasSeenLoaded(input.storage, input.now);
 }
