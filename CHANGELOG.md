@@ -6,6 +6,36 @@ where they apply ([docs/11 – Changelog](docs/11-updates-and-versioning.md#chan
 Versions are computed from git ([docs/11 – Computed version](docs/11-updates-and-versioning.md#computed-version));
 add notes under `## [Unreleased]` and the Prepare release workflow turns it into the release entry.
 
+## [Unreleased]
+
+### Added
+
+- "Use automatic" under Home, Away and Off when the mode was set by hand. It hands the mode back to presence: Away while everyone is away, otherwise Home.
+- A "Heatwise is starting…" screen while Home Assistant or Heatwise is still starting, in place of the "not set up" screen. The app checks again every few seconds and opens on its own once Heatwise is ready.
+
+### Changed
+
+- Moving between screens now slides like iOS: a new screen pushes in from the right, Back slides it away, and screens no longer overlap while they change. Going forward starts at the top of the page, and Back returns to where you were.
+- "Keep this until" on a room uses a slider again, from 5 minutes to 12 hours, then Next schedule change and Until I change it.
+- Shorter presence captions on a schedule period, such as "16° when everyone's away."
+
+### Fixed
+
+- An admin whose Heatwise entry is disabled now sees the "not set up" screen instead of "starting".
+- "Keep editing" after the browser's Back button no longer opens the "Discard changes?" dialog twice.
+- "Use automatic" keeps a 4.5 to 1 contrast while a mode change is being sent.
+
+### Removed
+
+- The week overview on the schedule.
+- The "Heating is off outside these times" sentence under the schedule.
+- The "Heatwise is starting…" banner and toast on the "not set up" screen.
+- The Custom length in "Keep this until", which the slider replaces.
+
+### Compatibility
+
+- New websocket command `heatwise/mode/auto` (control permission) returns the global mode to presence. Stored data is unchanged.
+
 ## [1.0.0-beta.70] - 2026-12-11
 
 ### Added
