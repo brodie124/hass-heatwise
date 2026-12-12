@@ -114,7 +114,7 @@ test.describe('S-08 Setup and empty states', { tag: '@e2e' }, () => {
    * @scenario Not loaded, seen by a non-admin who used the app before
    * @given a non-admin opened the app while Heatwise was loaded, then the integration is disabled
    * @when they reload
-   * @then the non-admin cannot ask Home Assistant about the config entry, but this browser has seen Heatwise loaded
+   * @then the non-admin is refused the config entry list (simulated: `hideConfigEntries`), but this browser has seen Heatwise loaded
    *       and the grace period has not passed, so the calm "Heatwise is starting…" screen shows: no set-up button, no
    *       not-set-up text
    */
@@ -125,6 +125,7 @@ test.describe('S-08 Setup and empty states', { tag: '@e2e' }, () => {
     const entryId = await world.heatwiseEntryId();
     await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
     try {
+      await states.hideConfigEntries();
       await userPage.reload();
       await expect(states.starting).toBeVisible();
       await expect(states.setUpButton).toHaveCount(0);
