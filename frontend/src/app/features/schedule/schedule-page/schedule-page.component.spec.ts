@@ -401,6 +401,9 @@ describe('S-03 schedule editor page (redesign v1.1)', () => {
       ] }))));
       await create({ day: 'mon' });
       page['chooseRepeat']('split');
+      // "Split" opens on today's group; the differing day (Tue) is a weekday, so select that group explicitly
+      // (otherwise the test fails on a weekend, when today's group is the weekend).
+      page['pickGroup']('weekdays');
       await settle();
       expect(footer()).toBe('These days currently differ. Editing here makes them all match.');
 
