@@ -24,7 +24,7 @@ test.describe('S-03 navigation', { tag: '@e2e' }, () => {
     await expect(schedule.dayChip('mon')).toHaveCount(0);
 
     await serverSchedule.set(week(STANDARD_DAY, { sat: FLAT_DAY, sun: FLAT_DAY }));
-    await schedule.open();
+    await schedule.open('mon'); // the editor opens on today's group unless a day is given (a weekend run would start on Weekend)
     await expect(schedule.repeatRow).toContainText('Weekdays & weekend');
     await expect(schedule.weekdaysSegment).toBeChecked();
     await expect(schedule.dayTitle).toHaveText('Weekdays');

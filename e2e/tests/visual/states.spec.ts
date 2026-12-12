@@ -105,6 +105,7 @@ test.describe('States', { tag: ['@e2e', '@visual', '@critical'] }, () => {
     const entryId = await world.heatwiseEntryId();
     await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
     try {
+      await states.hideConfigEntries();
       await user.reload();
       await expect(states.starting).toBeVisible();
       await look.snap(user, 'starting-user');

@@ -9,6 +9,29 @@ export class SetupStatesPage extends BasePage {
   get path(): string {
     return '';
   }
+  /**
+   * Makes Home Assistant refuse `config_entries/get` for pages of this context opened from now on (the answer a user without
+   * access gets). Home Assistant 2026.11 lets every user read the entry list, and the app trusts the entry over its other
+   * signals (a disabled entry is "not set up"), so the "starting" screen of the no-access path (seen-before memory within the
+   * grace period) can only be reached this way.
+   */
+  async hideConfigEntries(): Promise<void> {
+    await this.page.context().routeWebSocket(/\/api\/websocket$/, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((message) => {
+        if (typeof message === 'string') {
+          const frame = JSON.parse(message) as { id?: number; type?: string };
+          if (frame.type === 'config_entries/get') {
+            ws.send(JSON.stringify({ id: frame.id, type: 'result', success: false, error: { code: 'unauthorized', message: 'Unauthorized' } }));
+            return;
+          }
+        }
+        server.send(message);
+      });
+      server.onMessage((message) => ws.send(message));
+    });
+  }
+
   /** Ready when any of the S-08 headings (or the room list) is shown. */
   get ready(): Locator {
     return this.notSetUp.or(this.starting).or(this.noRoomsAdmin).or(this.noRoomsUser).or(this.notSetUpUser).or(this.roomList);

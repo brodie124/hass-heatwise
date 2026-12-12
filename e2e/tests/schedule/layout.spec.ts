@@ -20,6 +20,7 @@ test.describe('S-03 layout', { tag: '@e2e' }, () => {
   test('Week view fits the viewport with no horizontal scroll (IR-25, IR-19, FR-518, issue 1)', { tag: '@critical' }, async ({ schedule }) => {
     const { page } = schedule;
     await schedule.open();
+    await schedule.showEachDay(); // the day chips only exist in the Each day view
     await expect(schedule.dayChip('mon')).toBeVisible();
 
     const { page: sideways, offenders } = await schedule.overflow();

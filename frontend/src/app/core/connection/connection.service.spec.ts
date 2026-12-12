@@ -276,6 +276,30 @@ describe('FR-814 / FR-815 / FR-527 connection service', () => {
       expect(h.ui.state()).toBe('not-set-up');
     });
 
+    it('a disabled entry is NotSetUp even though Home Assistant still lists the heatwise component', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'RUNNING', components: [
+        'heatwise',
+      ] };
+      h.connection.entries = [
+        { domain: 'heatwise', state: 'not_loaded', disabled_by: 'user' },
+      ];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('not-set-up');
+    });
+
+    it('a loaded entry whose component is listed but does not answer is Starting within the grace period', async () => {
+      const h = setup({ version: { kind: 'not-found' } });
+      h.connection.haConfig = { state: 'RUNNING', components: [
+        'heatwise',
+      ] };
+      h.connection.entries = [
+        { domain: 'heatwise', state: 'loaded', disabled_by: null },
+      ];
+      await h.service.startAsync();
+      expect(h.ui.state()).toBe('starting');
+    });
+
     it('non-admin who saw Heatwise before -> Starting within the grace period, NotSetUp after it', async () => {
       localStorage.setItem(SEEN_LOADED_KEY, String(Date.now()));
       const h = setup({ version: { kind: 'not-found' } });

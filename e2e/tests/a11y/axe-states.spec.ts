@@ -126,6 +126,7 @@ test.describe('axe on states', { tag: '@e2e' }, () => {
     const entryId = await world.heatwiseEntryId();
     await ha.ws.send('config_entries/disable', { entry_id: entryId, disabled_by: 'user' });
     try {
+      await states.hideConfigEntries();
       await userPage.reload();
       // A non-admin cannot read the config entry, but this browser saw Heatwise load: the calm starting screen.
       await expect(states.starting).toBeVisible();

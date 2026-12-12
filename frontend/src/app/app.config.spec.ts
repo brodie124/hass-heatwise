@@ -13,5 +13,7 @@ describe('NAV-07 / NAV-08 app config: navigation services exist before the route
     expect(overlay).toBeLessThan(config.indexOf('inject(ThemeService)'));
     expect(overlay).toBeLessThan(config.indexOf('inject(AuthService)'));
     expect(overlay).toBeLessThan(config.indexOf('inject(ConnectionService)'));
+    // providePageScroll() injects the Router in its initializer: it must come after the overlay history (NAV-BUG-2).
+    expect(overlay).toBeLessThan(config.indexOf('providePageScroll(),'));
   });
 });

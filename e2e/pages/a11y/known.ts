@@ -10,7 +10,7 @@ import type { KnownFinding } from './probe';
  */
 export const STRIP_BLOCK_UNDER_HANDLES: KnownFinding = {
   rule: 'target-size',
-  target: /button\[(_ngcontent-ng-c\d+="")?\]:nth-child\(\d+\)|button\[aria-label="\d\d:\d\d to \d\d:\d\d, [^"]*"\]/,
+  target: /\.segment:nth-child\(\d+\)[^|]*\| <button[^>]*aria-label=\"\d\d:\d\d to \d\d:\d\d|button\[(_ngcontent-ng-c\d+="")?\]:nth-child\(\d+\)|button\[aria-label="\d\d:\d\d to \d\d:\d\d, [^"]*"\]/,
   reason: 'UX-1: a narrow strip block is covered by the 44 px boundary handles; equivalent control: the Blocks list',
 };
 

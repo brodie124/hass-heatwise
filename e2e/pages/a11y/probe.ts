@@ -27,7 +27,7 @@ export interface AxeFinding {
  */
 export interface KnownFinding {
   rule: string;
-  /** Matches the element target (and the failure summary) of the violation node. */
+  /** Matches the element target, the failure summary and, after " | ", the HTML of the violation node. */
   target: RegExp;
   /** Why it stays open (a reference to coverage/a11y.md). */
   reason: string;
@@ -108,7 +108,10 @@ export class A11yProbe {
       rule: v.id,
       impact: v.impact ?? 'unknown',
       help: v.help,
-      targets: v.nodes.map((n) => `${n.target.join(' ')}: ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 220)}`),
+      // The element's HTML follows the summary after " | ": a selector alone cannot tell the day bar's block buttons from a segmented control's.
+      targets: v.nodes.map(
+        (n) => `${n.target.join(' ')}: ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 220)} | ${n.html.replace(/\s+/g, ' ').slice(0, 300)}`,
+      ),
     }));
   }
 

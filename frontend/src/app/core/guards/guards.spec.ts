@@ -40,6 +40,9 @@ describe('FR-534 / NAV-03 admin guard', () => {
   it('waits for the role on a deep link, then decides', async () => {
     const pending = run();
     store.applySnapshot(makeSnapshot({ user: { id: 'u', is_admin: false, can_control: false } }));
+    // toObservable() emits from an effect: flush it now instead of relying on the scheduler (which starves under load
+    // and let the guard's 5 s role wait expire first).
+    TestBed.tick();
     expect((await pending) instanceof UrlTree).toBe(true);
   });
 
